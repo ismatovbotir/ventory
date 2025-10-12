@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('flats', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('holding_id')->constrained();
+            //$table->foreignUuid('holding_id')->constrained();
             $table->foreignUuid('building_id')->constrained();
             $table->integer('value')->default(1);
             $table->string('name')->nullable();

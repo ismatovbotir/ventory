@@ -17,6 +17,9 @@ return new class extends Migration
             
 
             $table->string('name');
+            $table->string('tax_id')->nullable();
+            $table->text('address')->nullable();
+
             $table->string('brand')->nullable();
             $table->foreignUuid('user_id')->constrained();
 

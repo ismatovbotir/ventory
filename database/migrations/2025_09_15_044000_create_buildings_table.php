@@ -16,6 +16,8 @@ return new class extends Migration
             $table->foreignUuid('holding_id')->constrained();
             $table->string('name');
             $table->integer('flats')->default(1);
+            $table->foreignId('city_id')->constrained();
+            $table->json('location')->nullable();
             $table->string('address')->nullable();
             $table->foreignUuid('user_id')->constrained();
             $table->timestamps();

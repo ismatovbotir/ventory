@@ -13,7 +13,10 @@ return new class extends Migration
     {
         Schema::create('roles', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('uz');
+            $table->string('ru');
+            $table->string('en');
+            
             $table->timestamps();
         });
     }

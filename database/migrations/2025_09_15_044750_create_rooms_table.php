@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('rooms', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignUuid('holding_id')->constrained();
-            $table->foreignUuid('company_id')->constrained();
-            $table->foreignUuid('building_id')->constrained();
+            //$table->foreignUuid('holding_id')->constrained();
+            //$table->foreignUuid('company_id')->constrained();
+            //$table->foreignUuid('building_id')->constrained();
             $table->foreignUuid('flat_id')->nullable()->constrained();
             $table->string('name')->default('room 1');
             $table->integer('room_number')->default(1);

@@ -13,14 +13,18 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->uuid('id')->primary();
+            $table->foreignUuid('holding_id');
             $table->foreignId('category_id')->constrained();
-            $table->string('nameUz');
-            $table->string('nameRu')->nullable();
-            $table->string('nameEn')->nullable();
-            $table->integer('rate')->default(12);
+            $table->string('uz');
+            $table->string('ru')->nullable();
+            $table->string('en')->nullable();
+            $table->integer('rate')->nullable();
 
             $table->string('part_number')->nullable();
             $table->string('gtin')->nullable();
+            $table->string('mark')->nullable();
+            $table->foreignUuid('user_id')->constrained();
+
 
             $table->timestamps();
         });

@@ -12,16 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('asset_transitions', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->string('type')->default('in'); //in,transfer,assign,repair,out
+            $table->id();
+            $table->string('type')->default('new'); //in,transfer,assign,repair,out
             $table->foreignUuid('holding_id')->constrained();
-            $table->foreignUuid('asset_item_id')->constrained();
+            $table->foreignUuid('company_id')->constrained();
+            $table->foreignUuid('asset_id')->constrained();
             $table->foreignUuid('user_id')->constrained();
             $table->foreignUuid('building_id')->nullable()->constrained();
             $table->foreignUuid('flat_id')->nullable()->constrained();
-            $table->foreignUuid('room_id')->nullalbe()->constrained();
-            $table->uuid('assign_user')->nullable();
-            $table->foreign('assign_user')->references('id')->on('users')->cascadeOnDelete();
+            $table->foreignUuid('room_id')->nullable()->constrained();
+            //$table->uuid('assign_user')->nullable();
+            //$table->foreign('assign_user')->references('id')->on('users')->cascadeOnDelete();
 
             $table->text('comment')->nullable();
 

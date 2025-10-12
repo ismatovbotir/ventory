@@ -13,7 +13,9 @@ return new class extends Migration
     {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
-            $table->json('name');
+            $table->string('uz');
+            $table->string('ru');
+            $table->string('en');
             $table->integer('rate');
             $table->timestamps();
         });
