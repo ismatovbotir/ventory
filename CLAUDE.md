@@ -1,0 +1,287 @@
+# CLAUDE.md — Ventory (Laravel app)
+
+Instructions for Claude Code (and any developer) working in this repository from VS Code.
+
+## What Ventory is
+Multi-tenant SaaS for **equipment inventory**, launching in Uzbekistan. POS equipment (cash registers, scanners, scales, label printers) is the starting market, and retail chains are the main customers. But the product must work for **any equipment** (IT, office, etc.).
+- Keep models, categories, tables and UI text general: "device", "equipment", "model", "category". Don't use POS-only names such as `cash_register_id`.
+
+## Product docs (read before building a module)
+They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
+- `CLAUDE.md`: full v1/v2 scope.
+- `laravel/00…12-*.md`: step-by-step build prompts, one per module, in order. `README.md` explains the order.
+- `docs/decisions/`: decisions already made, such as: Claude is the AI provider, used only by the super admin with a $100/month budget; spare parts are tracked by serial number in their own warehouse; the thermal head km counter; the v2 marketplace has suppliers only.
+- `mockup/ventory-admin-mock.html`: clickable mock, **the UI reference for every screen**. Open it in a browser. It covers the tenant admin, service center portal, super admin, Telegram bot and signup.
+
+## Working rules
+- **Before starting a new module, ask clarifying questions first, then build.** Each build prompt lists its open questions.
+- Record each significant decision as a new file in `../claude/ventory/docs/decisions/`.
+- Stay within v1 scope unless a change is agreed.
+- Every new feature gets feature tests. Run `php artisan test` before you finish.
+- Format PHP with `./vendor/bin/pint` (dirty files only).
+
+## Stack
+- **Migrations:** we are in development, so edit the original `create_*` migration instead of adding `add_*` ones, then rebuild the dev database.
+- Laravel **13**, PHP **8.3+**, Blade, Vite + Tailwind 4 (`npm run dev` / `npm run build`).
+- `laravel/ui` handles auth (login, register, password reset, verify).
+- Livewire 4 is installed but not used yet.
+- SQLite in development (`database/database.sqlite`).
+- Time zone: `Asia/Tashkent`, also in the database. Don't use SQL's own clock (`CURRENT_TIMESTAMP`, `useCurrent()`): it is UTC in SQLite.
+- Primary keys: **ULIDs** on every entity table (`users`, `holdings`, `companies`, `locations`, `assets`…; time-ordered, so indexes stay compact), integer ids on lookup tables (`roles`, `countries`, `regions`, `cities`, `categories`, `brands`). Use `$table->ulid('id')->primary()`, `foreignUlid()` and `use HasUlids` on the model. New entity tables use ULIDs too.
+- Start everything at once with `composer dev` (server, queue, logs, vite).
+
+## UI / design
+- The design system is ported from the mock and lives in `resources/css/app.css`.
+  - Classes: `.card`, `.btn` / `.btn.p` (primary) / `.btn.sm`, `.tbl` + `table`, `.badge b-grn|b-amb|b-red|b-blue|b-gry|b-acc`, `.grid g2..g5`, `.kpi`, `.ph` (page header), `.filters`, `.fld` (form field), `.tabs`, `.modal`, `.drawer`, `.empty`.
+  - Reuse these classes and copy the matching markup from the mock rather than inventing new styles.
+  - Modals: `<div class="ov" id="x" data-modal hidden>` > `.modal` > `.mh` / `.mb` / `.mf`, opened by `data-open-modal="x"`, closed by `data-close-modal`, a click outside or Esc (`resources/js/app.js`).
+  - Add and edit share one modal (see the model catalog). `data-close-href` returns to the list after `?edit=`. Tailwind utilities are available for small tweaks.
+  - **List pages** follow the Model catalog: the list is full width, the "Add …" button sits in the page header, and add/edit is a modal. Use `<x-form-modal id=… :title :action :editing :back :delete>` (`resources/views/components/form-modal.blade.php`); edit with `?edit=<id>`.
+- Layouts:
+  - `layouts/app.blade.php`: top bar, sidebar and `@yield('content')`, for signed-in pages.
+  - `layouts/guest.blade.php`: centred card, for auth pages and the welcome page.
+- Sidebar: `resources/views/layouts/sidebar.blade.php` holds the menu, in the mock's order. A group (`['group', label, icon, [items]]`) shows a heading with indented items (Receipts → Devices, Consumables). Sections and groups fold (native `<details>`; closed ones are kept in localStorage; the one with the current page always opens). One link is `layouts/sidebar-item.blade.php`.
+  - Each item names a route (e.g. `stock.index`). It shows dimmed until that route exists, so **name your module's routes to match**.
+- Country, region and city: `@include('partials.place-fields', ['value' => $record])` (needs `$regions` with country and cities). Regions follow the country; the city is disabled until a region is chosen and lists only that region's cities. It also has the optional free-text `district` (street and building go there too). The **address is never typed**: `App\Support\Address::compose()` builds it from country, region, city and district when the form is saved; the form shows it disabled. Used by Locations and the company profile (copied to the central warehouse on approval).
+- Form fields: `@include('partials.field', ['name' => ..., 'label' => __('...'), 'type' => ...])`.
+
+## Languages (important)
+- Supported languages: `uz`, `en`, `ru`, `kk` (Kazakh), `tg` (Tajik). They are defined in `App\Http\Middleware\SetLocale::LOCALES`.
+- Each user has their own language (`users.locale`, default **uz**). Signed-in users pick any of the 5 in the top bar (saved to their account); admins set it for team members on `/users`. Guest pages show only **UZ / EN / RU** (`SetLocale::VISIBLE`). All 5 **must always be complete**.
+- Translations are JSON files in `lang/{code}.json`, keyed by the English text, e.g. `{{ __('Serial stock') }}`.
+- **Every new UI string must be added to all 5 files.** `tests/Feature/LanguagesTest.php` fails if any file is missing a key.
+- For DB values, use dotted keys such as `status.new` and `move.transfer`.
+- Database name columns follow the same idea: `uz`, `ru`, `en` (see `roles`, `regions`, `products`). Use `Role::label()` for the current-language pattern.
+- Have a native speaker check Kazakh and Tajik texts.
+- The super admin can edit every interface text in all 5 languages at `/admin/translations`. Edits are stored in `translations` and override the JSON files (`App\Support\TranslationLoader` + `TranslationOverrides`, cached); "Back to the original" removes them. Placeholders (`:count`) must stay. The JSON files stay the source: add new keys there as before.
+
+## Roles, signup and approval
+- Roles live in `roles` with a `key` (`config/ventory.php` → `roles`): `super_admin`, `owner`, and the company roles `admin`, `regional` (regional manager, linked to regions via `region_user`), `warehouse`, `branch` (branch staff, linked to branches via `branch_user`), `technician`, `viewer`. Check roles by key (`$user->hasRole(Role::OWNER, Role::ADMIN)`, `isSuperAdmin()`), never by id.
+- **Permissions:** `config/ventory.php` → `permissions` maps abilities to roles (`team.manage`, `branches.manage`, `stock.manage`, `service.manage`…). They are registered as gates in `AppServiceProvider`: use `can:stock.manage` on routes, `@can` in Blade, `$user->can()` in code. The owner may do everything in their company. Add a new ability there rather than checking role keys in controllers.
+- **Super admin** is created by `php artisan db:seed` from `.env` (`SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`). It has no tenant (`users.holding_id` is null) and nobody can sign up as one.
+- **Signup** (`/register`): name, email, password and one or more company types: `retail`, `service`, `seller` (`config/ventory.php` → `company_types`). They are stored as a JSON list in `holdings.types`; a seller that also repairs has `["seller","service"]`. Check with `$holding->hasType('service')`, never by comparing one value. Signup creates the tenant (`holdings`, status `draft`) and its owner.
+- **Company status** (`holdings.status`): `draft` → `pending` (owner sent the profile on `/company`) → `active` (super admin approved) or `rejected` (owner can fix it and send it again).
+- The profile includes the region (required) and city from the system directories. On approval, `Holding::approve()` also creates the company's **central warehouse** there (once; responsible: the owner). No branch is created.
+- Until a company is `active`, its users can open only `/company`. The `approved` middleware sends them there. Put every tenant route inside the `approved` group in `routes/web.php`.
+- Super admin: `/admin/tenants` lists companies and approves or rejects them. Routes use the `role:super_admin` middleware.
+- The owner and admins manage users on `/users` ("Users and roles", `can:team.manage`): give a company role, link branch staff to branches, change roles, deactivate. Nobody can make an owner, change the owner, or deactivate themself.
+- **Users are never deleted, only deactivated** (`users.deactivated_at`): documents and history keep their name. Deactivating signs them out everywhere (`EnsureUserActive`, tokens deleted), blocks sign-in (web and API), gives their warehouses to the owner and leaves their branches and open tickets without a responsible person; Activate brings them back. Use `User::active()` wherever a person is chosen.
+- **Employees** (`employees`, `/employees`, `employees.manage`): everyone who can be responsible for devices and areas; a login (`user_id`) is optional. `User::saved` keeps each user's employee in step (name, phone, deactivation); never create users with events off without `Employee::syncFrom()`. "Add team member" can give a login to an existing employee. Employees are never deleted, only deactivated. Choose people with `Employee::active()` and `partials/employee-options`.
+  - `badge_code` confirms handovers, so treat it as a secret: only on the Employees page and printed badges (`/employees/badges`, QR + Code 128 from `App\Support\Barcode`). Never put it on other pages, in the API or in logs.
+- Owner's guide: `/help` ("Instructions"), open to owners before approval too. The text is in `lang/{uz,en,ru,kk,tg}/guide.php`, with the same sections and step counts in every language (`GuideTest`). When you add an owner feature, add it to the guide in all 5 languages, and use the exact screen labels in `<b>`.
+
+## System directories (super admin)
+- System-wide lists that only the super admin edits, at `/admin/directories/{type}`, and every tenant uses:
+  - **Equipment:** categories and brands.
+  - **Locations:** countries, regions and cities.
+- They're configured in `App\Support\Directories`: name columns (`uz/ru/en`, or just `name` for brands), parent (subcategory → category, region → country, city → region), extra columns, image upload, icon picker, and the tables that block deleting an entry still in use. Add a new directory there; the controller and view are shared. The side menu has one item per directory, grouped; the page has no tabs.
+- Categories have two levels: a category and its subcategories (`categories.parent_id`). Each can have an icon from the icon set and an uploaded image. Products link to `brand_id`; the old free-text `mark` column is gone.
+- Uploaded images go to the `public` disk (`storage/app/public/directories/...`). Run `php artisan storage:link` once per machine. SVG uploads are refused because they can carry scripts.
+- Use `$model->label()` for the name in the current language (`HasTranslatedName`; brands return `name`).
+- `DirectorySeeder` (run by `db:seed`) adds 3 countries (Uzbekistan, Kazakhstan, Tajikistan), their regions (14 + 20 incl. Astana/Almaty/Shymkent + 5) and their main cities (218, the region's centre listed first in `REGIONS`), 4 categories with subcategories and icons, and 25 brands. It's safe to run again.
+- Categories have a **Uses consumables** checkbox (`categories.uses_consumables`, a `flags` entry in `Directories`). Only ticked categories are offered as "Fits category" in the consumable form (`Category::forConsumables()`). Printing devices are ticked when first seeded.
+- `categories.rate` is read as "depreciation, % per year" and is optional. Confirm before building on it.
+
+## Icons
+- The inventory icon set is in `App\Support\Icons`: 59 line icons on a 24×24 grid that use the current text colour. Render one with `<x-icon name="scale" size="20" />`.
+- `php artisan icons:export` writes them to `public/icons/inventory/*.svg` (for the Telegram bot, a mobile app, documents).
+- Add a new icon in the same style (stroke 1.75, round caps, no fill) and run the export again.
+
+## API (mobile app)
+- The mobile app is a separate React Native (Expo) project. This app is its backend: a JSON API in `routes/api.php` under `/api/v1`. See `docs/decisions/2026-12-20-mobile-app-react-native.md`.
+- Auth: Laravel Sanctum tokens. `POST /api/v1/auth/login` takes `email`, `password` and `device_name` and returns a token; the app sends `Authorization: Bearer <token>`.
+- Controllers are in `App\Http\Controllers\Api\V1` and output goes through `App\Http\Resources`. Never return models directly.
+- Put tenant endpoints inside the `approved` group; it answers 403 JSON for companies that aren't approved. Every API error is JSON (`bootstrap/app.php`).
+- Language comes from the `Accept-Language` header (`SetLocale` is also on the API group).
+- Keep the business rules in one place that both web and API controllers call. Don't copy logic between them.
+- Never change a released `/api/v1` response in a breaking way; add fields, or start `/api/v2`.
+- Every endpoint gets a feature test (see `tests/Feature/ApiTest.php`).
+
+## Multi-tenancy
+- One domain for everyone; the company comes from the signed-in user. One user belongs to one company (`users.holding_id`).
+- Every model with a `holding_id` must `use BelongsToTenant` (`App\Models\Concerns`): queries see only the user's company (other companies' records are 404), new rows get the company automatically, and saving into another company throws.
+- No scope for the super admin, the console, seeders and queued jobs: filter by `holding_id` yourself there. `Tenant::asSystem(fn () => …)` runs code across companies on purpose (seeders, dev login); never around user input.
+- Tables without `holding_id` (e.g. rows under a branch) are reached through their tenant-scoped parent.
+- Every data module gets tenant-isolation tests like `tests/Feature/TenancyTest.php`.
+- **Locations** (`locations` table, `/locations`, decided 2026-12-21): a company's warehouses and branches in one table with `type` = `warehouse` | `branch` (fixed after creation; names are unique per type).
+  - `App\Models\Warehouse` and `App\Models\Branch` extend `Location` with a type scope; use them everywhere. Other tables keep `warehouse_id` / `branch_id`, both pointing to `locations`: `->constrained('locations')`, and in validation `Rule::exists('locations', 'id')->where('type', 'warehouse')`.
+  - Each company has one central warehouse (`is_central`, `Location::centralFor()`); it can't be deleted. Every branch needs a serving warehouse (`warehouse_id`); the central one is the default.
+  - Responsible person: a warehouse has a **user** (`user_id`, default the owner; its tickets go to them); a branch has the **employee** of its main area (`Branch::responsible`, saved by `LocationController::saveResponsible()`), optional.
+  - `district` is a free-text level below the city (optional).
+  - `LocationController` handles both types in one modal (`?add=branch`, `?edit=<id>`). `/warehouses` redirects there. `/locations/{id}` shows one location: details, areas and spots, devices, waiting handovers.
+  - Inside a branch: **areas** (`areas`, `Area`: name, `size` m², responsible `employee_id`) and in them **spots** (`spots`, `Spot`: lane, room, desk). A main area (`is_main`) is created with every branch and can't be deleted; a spot without an area goes there. Warehouses have no areas. Managed on the branch's page (`/locations/{id}`, `AreaController`, `branches.manage`); Devices only shows and filters them (`&area=`).
+  - Selects offer both together: `@include('partials.area-options')`, value `a:<id>` / `s:<id>`, read with `Area::split()`; `StockService::inside()` resolves area and spot. `data-inside="<branch select id>"` narrows the select to the chosen branch.
+- Branch staff see only their branches (enforce per module with `$user->branches`).
+
+## Serial stock and warehouses (module 02)
+- Tables:
+  - `products`: the company's equipment models ("Model catalog"), with a category and brand.
+  - `locations` (warehouses and branches, see Multi-tenancy)
+  - `assets`: one row per physical unit, with serial, inventory number, status, place (`warehouse_id` or `branch_id`) and the optional purchase, warranty, supplier and invoice fields.
+  - `asset_movements`: append-only history; updating or deleting a row throws.
+- Unit statuses (`Asset::STATUSES`): `in_wh`, `faulty`, `installed`, `in_service` (module 05), `written_off`, `returned`. Movement types: `receive`, `transfer`, `issue`, `return` (reason `working`/`faulty`), `writeoff`, `to_supplier`.
+- **All changes go through `App\Services\StockService`** (`receive()`, `move()`): it checks which action is allowed from which status (`StockService::ACTIONS`), runs all-or-nothing in a transaction and logs every movement with user and time. Never update `assets.status` or the place directly.
+- Receiving is a **receipt document** (`stock_receipts`, `RC-000001` per company; `/stock/receive` → `/receipts`, `/receipts/{id}`, printable).
+  - Header: date (default today), warehouse, supplier INN, invoice, warranty, comment.
+  - Lines: one row per model in the form (model typed with suggestions, quantity, price, sum). Its devices open in a modal from the **IDs** button: the list is read-only, and one input on top fills serials top to bottom (scan + Enter, or paste a column); click a line to refill it, ✕ clears a serial; the input is disabled when all have one. Inventory numbers are the system ULIDs; ERP numbers are matched later on `/stock/erp`. Each device is still posted as one `lines[]` entry, so saving is unchanged. Several models per document.
+  - Each line: model, inventory number (default: the system ULID, which is also the unit's id; an ERP number may be typed over it), optional serial, price.
+  - **Status draft → posted** (`stock_receipts.status`). A draft keeps its lines in `stock_receipts.lines` (JSON, no devices yet) and is edited in the same form (`/receipts/{id}/edit`; buttons Check / Save draft / Post). `StockService::saveReceipt()`, `postReceipt()` (creates the devices, all or nothing); `receiveDocument()` = save + post. Posting needs the supplier INN and invoice number; without them a receipt can only be saved as a draft.
+  - A posted receipt is **locked**. `unpostReceipt()` ("Return to draft") works only while every device is untouched (still in that warehouse, only its `receive` movement, nothing refers to it); it removes those devices and turns them back into draft lines with the same ids. Any later change is a new document (Correction). Drafts can be deleted; posted receipts can't.
+  - The receipts list has a status filter, Edit on drafts, and checkboxes on posted receipts for group label printing (button shows once `labels.index` exists).
+  - Units point to the document (`assets.receipt_id`).
+- **Correction** documents (`stock_corrections`, `CR-000001`; `/corrections`, menu Corrections, permission `stock.correct` = admin). One **type** per document (`StockCorrection::TYPES`, text `correction.*`), decided 2026-12-21:
+  - `opening` ("Opening balance", ввод начальных остатков): the devices a company already has. Same lines as a receipt (one row per model, IDs modal; shared `partials/device-lines` with `$places`) plus a place per row: a warehouse (working / faulty) or a branch (installed, responsible employee). Lines can be loaded from Excel/CSV (`/corrections/template`: model; serial; inventory_number; place = warehouse or branch name; responsible = employee name; price; faulty); unknown models are skipped and listed.
+  - `writeoff` ("Write-off", списание): missing devices, scanned, each with a reason.
+  - "Fix device data" was dropped: inventory numbers are changed on the device page, ERP numbers on `/stock/erp`; a wrong model/serial is written off and entered again.
+  - **Draft → posted** like receipts: `StockService::saveCorrection()`, `postCorrection()` (all or nothing), `unpostCorrection()`, `deleteCorrection()` (drafts only). A draft keeps `stock_corrections.lines` (JSON). Posted lines (`stock_correction_lines`) are immutable and keep `changes`; device history gets a `correction` movement whose comment starts with the document code. "Return to draft" only while untouched: opening = each device has only that movement and nothing refers to it (devices are removed again, same ids); write-off = device still written off (it goes back to its place, kept in `changes`).
+- **Inventory count** (`stocktakes`, `IC-000001`; `/stocktakes`, menu Inventory count): one warehouse or branch per count, devices only.
+  - All rules are in `App\Services\StocktakeService`: `start()` (one open count per location; writes a `stocktake_items` row for every device registered there), `scan()` (serial, inventory/ERP number, ULID or the QR label link), `see()` (marked by hand), `undo()`, `submit()`, `reopen()`, `finish()`. Status `counting` → `review` → `finished`.
+  - Nothing in stock changes before `finish()`: found installed devices are verified, ticked devices from elsewhere are moved here (`StockService::placeByCount()`, movement `count`), the missing ones go into a **draft** write-off correction (`stocktakes.correction_id`). An admin posts it.
+  - Results (`StocktakeItem::RESULTS`, text `count.*`) are live while open (`state()`) and fixed when finished; a device moved away during the count is `left`, not missing.
+  - Permissions: `stocktake.count` (own locations only), `stocktake.finish` (admin).
+- Model catalog: rows have checkboxes, and the buttons on top act on the ticked models (receive opens one line per model; labels come next). Counts link to the filtered serial stock.
+- Supplier: only the **Supplier INN** is saved (`supplier_inn`, 9 or 14 digits). The suppliers directory and the hippo.uz lookup wait for the API docs.
+- `StockService::renumber()` changes an inventory number later (logged as `renumber`).
+- **ERP numbers** (`assets.erp_number`, unique per company when given) sit next to the system inventory number; they don't replace it. Set them on `/stock/erp` ("ERP numbers", `stock.manage`): find a device by serial, inventory number, ULID or ERP number, type the ERP number (scanner friendly). `StockService::setErpNumber()` logs an `erp` movement. `Asset::identifiedBy()` and the Devices search find devices by it.
+- Look up a device with `Asset::identifiedBy($code)` (serial, inventory number, ERP number or ULID).
+- Serials are trimmed and upper-cased. When given, they are unique per company and model. Inventory numbers are unique per company.
+- Stock levels are counted from serials (`StockService::levels()`), never stored.
+- Import: `App\Services\StockImport` reads CSV (`,` or `;`) and XLSX (OpenSpout). It checks every row, keeps the preview in the session, and imports only the rows without errors. `/stock/import/template` downloads the column template.
+- Branch staff see only units at their branches: `Asset::visibleTo($user)`. Use it in every list, page and count.
+- Permissions: viewing is open to every company role; `stock.manage` (receive, move), `catalog.manage`, `warehouses.manage`.
+
+## Regions, branches and installed base (module 03)
+- **One page, "Devices" (`/stock`, menu: Overview)**: serial stock, installed base and regions/branches were merged on 2026-12-20.
+  - The tree on the left (all devices, warehouses, regions → branches, with counts) filters the list.
+  - Filters: status, model, search and "not verified for N days".
+  - A chosen branch shows its details, areas and spots, plus the consumables issued there. Add and Edit branch open Locations.
+  - One bar works on the ticked devices: move (`stock.manage`) and on-site check (`installed.verify`).
+  - `/regions` and `/installed` redirect to it (`?place=br:<id>`, `?status=installed&days=N`).
+- `/regions` ("Regions and branches"): tree of regions → branches with installed counts; areas and spots are managed on Locations.
+- `/installed` ("Installed base"): devices at branches, filters by region/branch/model and "not verified for N days"; bulk on-site check (`stock.verify`, permission `installed.verify`).
+- Issue to a branch takes an optional area or spot (default: the main area), and install date (default today), but **no person**: a device gets a responsible person only with a handover (`StockService` refuses `employee_id` in moves and returns from service; only opening balances record one). `relocate` changes the spot inside the same branch. Branch → branch goes through a warehouse (return, then issue).
+- Who sees what: `App\Support\Visibility` (branch staff: their branches; regional managers: their regions). Use the `visibleTo($user)` scopes on `Asset`, `Branch`, `Warehouse`; `StockService` refuses actions outside the user's reach.
+- Places (company profile, warehouses, branches) take an optional **Yandex Maps link** (`map_url`) instead of typed coordinates; `App\Support\MapLink` checks it is a yandex.<tld>/maps link and reads coordinates from `pt=`/`ll=` into `location` when present. Warehouses also have area (m²) and a responsible person (default: the owner).
+- Date fields on documents default to today.
+
+## Handover
+- `/handovers` (`handovers`, `handover_items`, `HO-000001` per company). Types (`Handover::TYPES`, text `handover.*`): `give` (warehouse → person at a branch), `assign` (another person in the same branch), `return` (person → warehouse, each device working or faulty).
+- **Badge is a company setting** (`holdings.handover_badge`, Company profile, retail chains, owner only), **off by default**: the person is chosen from the list and `create()` moves the devices at once (`confirmed`). A document keeps the setting it was made with (`handovers.badge`).
+- All rules are in `App\Services\HandoverService`. With the badge on: `create()` → `waiting`, `confirm()` with the badge (receiver; for `return` the person giving back) → `confirmed`, or `cancel()` → `cancelled`. Devices move only through `StockService::handOver()` (movements `issue`, `assign`, `return` with the document code).
+- Devices of a waiting document are **reserved**: `StockService::assertFree()` refuses every other move. Call it in any new code that moves devices.
+- `assign` without a place keeps area and spot. In tests, use the `HandsOver` trait (`handTo()`) to make a person responsible.
+- **QR codes of areas and spots** (`/locations/{id}/codes`, `App\Support\PlaceCode`) hold their ULID: scanned on a handover they choose the place, in the Devices search they show what is there. Not secret, never a confirmation.
+- Permissions: `handovers.manage` (make, cancel), `handovers.confirm` (also branch staff). Confirming is throttled.
+
+## Labels
+- **Consumable sizes** are a super admin directory (`/admin/directories/labels`; `label_templates`: name, `type` label/price_tag/receipt, width/height mm, `length_m`, `columns`, `mark`; seeded from `DirectorySeeder::LABEL_SIZES`, `PRICE_TAG_SIZES` and `RECEIPT_SIZES`). The width is the whole row: 80×40 with 4 columns = four 20×40 labels without a gap. Sizes with several columns are not offered for printing device labels.
+- `/labels` (`stock.manage`): QR labels for ticked devices (Devices bulk bar), all devices of ticked models (Model catalog) or of ticked posted receipts (Receipts list), or one device (device page). Choose size, roll (one label per page, `@page` = label size) or A4 sheet, and copies; printed with the browser (Save as PDF works). Label: QR, company brand, inventory number, model, serial, phone.
+- QR codes are inline SVG from `App\Support\Qr` (bacon/bacon-qr-code). Each device gets a random `assets.label_token` when first printed (`LabelService`); "New QR code" on the device page renews it, and old labels stop working.
+- The QR opens `/d/{token}` (public, no login, throttled): the device, the company's phone, and a form (name, phone, message) to report a problem or order consumables. It opens a ticket with `source = qr` for the device's branch, routed like any ticket (serving warehouse). Only for devices installed at a branch.
+
+## Consumables (module 04)
+- `/consumables`: a company's consumable items only. Each has a **type** (`Consumable::TYPES`: `label`, `price_tag`, `receipt`, `ribbon`; text `ctype.*`) and a size: labels and price tags have width × height (mm) and pieces per roll; receipt paper and ribbons have width (mm) and length (m) (`sizeLabel()`). For labels, price tags and receipt paper the form shows the **Consumable sizes** directory (`label_templates.type`) as drawings to pick from; another size can be typed. Labels also store `columns`; price tags store the mark between tags (`LabelTemplate::MARKS`: `notch_sides`, `notch_center`, `black_mark` with perforation) and the notch width `mark_mm`. The drawing is `<x-label-view :width :height :type :columns :mark :mark-mm scale|max>`: labels are white on a light yellow liner, price tags are cardboard without a liner, receipt paper (`:length`, m) is a roll standing on its end, thicker when longer, ribbons share one drawing (black roll, paper core) with the size as a caption, all in true proportions with the size on them; also in the list, on the item page and in the super admin's Consumable sizes. Also unit (super admin `units` directory), minimum, **fits category** (`category_id`, subcategories included, empty = any device; `Consumable::fitsModel()`), stock per warehouse, ≈ use per month, low-stock status, and one form to receive / transfer / issue / write off.
+- **Codes** on consumables and on Model catalog items (trait `HasItemCodes`: rules and labels; fields in `partials/item-codes`), all optional: `official_name` (for the accountant: the name in invoices; every company type enters its own; shown on receipts and sale documents), `erp_code` (unique per company) and `accounting_code` for everyone; `class_code` (MXIK, 17 digits) and `package_code` **only for suppliers** (`hasType('seller')`): others don't see them and their input is dropped.
+- All changes go through `App\Services\ConsumableService`; `consumable_movements` is append-only and stock is counted from it (`levels()`), never stored.
+- **Deliveries are consumable receipts** (`consumable_receipts`, `CN-000001`; `/consumable-receipts`, menu Receipts → Consumables; "Receive consumables" on Consumables opens one with the ticked items). Header like device receipts, lines in `lines` JSON (consumable, quantity, price per unit). Draft → posted with the same rules: posting needs supplier INN and invoice, writes one `receive` movement per line (`consumable_movements.consumable_receipt_id`); a posted one is locked, "Return to draft" only while the warehouse still holds the delivered quantities. `ConsumableService::saveReceipt()/postReceipt()/unpostReceipt()`. The move form no longer receives (transfer, issue, write-off only).
+- Issue goes to a branch (counts as used), optionally for an installed device by serial. Low stock: dashboard, list, and a warning after a movement.
+
+## Spare parts (module 10)
+- Spare parts are **Model catalog items with type `part`** (`products.type`: `equipment` | `part`; decided 2026-12-20). Their category is the equipment category they fit, subcategories included (`Product::fitsModel()`, `fittingCategories()`). Extra fields: price, warranty months, minimum stock, `resets_counter` (print head).
+- Their units are **assets** like any device: received with Receipts, fixed with Corrections, shown on Devices, labelled. A part fitted in a device has status `fitted` and `assets.parent_id` = the device; only replacements change that.
+- All replacements go through `App\Services\SparePartService::replace()`. It records a `part_replacements` row (immutable):
+  - a unit from a warehouse is fitted in the device, or a part bought separately is named;
+  - the removed part goes to a warehouse as `faulty` (keeping its serial; a unit is created if it was never registered), or is written off;
+  - cost and warranty default to the part's price and warranty months;
+  - parts with `resets_counter` add a reset counter reading;
+  - the device and both parts get a `part` movement.
+- Pages: `/stock/{asset}/replace` (`parts.replace` permission; linked from a failed maintenance report), `/parts` (search, total cost, warranty ending within 30 days, also on the dashboard).
+- Service centers: finishing a repair turns each part into a replacement (`performer_holding_id`, `service_request_id`). With `service_links.parts` (the chain ticks "May use our spare parts"), the center may fit units from the chain's stock, and the removed part goes back to the same warehouse.
+
+## Tickets (internal requests, CRM style)
+- `/tickets` (menu: Operations → Tickets): a branch's requests inside the company. Types (`Ticket::TYPES`): `device` (a problem with a device, by serial/inventory/ERP number; branch taken from where it is installed, description required; the page shows the device's details), `consumables` (item + quantity, or just a scanned device: the page shows its ID and the type, and the handler picks an item that fits the device when issuing), `equipment` (model + quantity). Priority low/normal/high. Number `TK-000001` per company.
+- Statuses (`Ticket::STATUSES`, text `ticket.*`): `new` → `in_progress` → `waiting` → `done`, or `rejected` (reason required); done/rejected can be reopened. Allowed moves: `TicketService::FLOW`.
+- **All changes go through `App\Services\TicketService`**: `open()`, `take()` (take responsibility), `assign()` (only to users with `tickets.manage`), `setStatus()`, `comment()`, and the finishing actions `issueConsumables()` (ConsumableService issue to the branch), `issueDevices()` (StockService issue), `toService()` (creates a service request, ticket waits). Whoever changes a ticket nobody is responsible for takes it.
+- **Serving warehouse:** a branch has `warehouse_id` ("Served by warehouse", required, set on Locations); `Branch::servedBy()` falls back to the central warehouse. A new ticket stores that warehouse (`tickets.warehouse_id`, filter on the list) and is assigned to its responsible person (`warehouses.user_id`) if they handle tickets; it stays `new` until they take it.
+- History `ticket_events` is append-only (created, taken, assigned, status, comment, issued, service) with user and time.
+- Tabs: Open, Mine, Nobody responsible, Closed, All. Branch staff/regional managers see their branches only (`Ticket::visibleTo`). Permissions `tickets.open` (open, comment) and `tickets.manage` (handle).
+- `source` = `web` | `qr` | `telegram`; `open()` accepts `$by = null` + holding for QR tickets (contact name/phone). The public QR page comes with the labels module, the bot later.
+- Service requests (`/service`) stay the chain ↔ service center process; a device ticket links to one (`tickets.service_request_id`).
+
+## Messages to the super admin
+- **Write to Ventory** (top bar, `support/window`) on every company page, before approval too (`company` middleware). `support_requests` (`SR-000001`, one sequence for the platform) with `support_messages`; status `new` → `answered` → `closed`; writing again makes it `new`. Not to be confused with tickets (inside a company).
+- All changes go through `App\Services\SupportService`. Company side `/support` (own requests; `support.all` = whole company), super admin `/admin/support`. Menu counters: unread answers / new requests.
+- `SendSupportAlert` (queued) tells the super admin in Telegram when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_ID` are set; keep the token out of exceptions and logs.
+
+## Sales between companies
+- A **seller** sells to a **client**, both approved companies on Ventory (`sales`, `SL-000001` per seller). `holding_id` = seller, `buyer_holding_id` = client; the model's own scope shows it to the client only once sent. Statuses `draft` → `sent` → `accepted` | `rejected` (reason; corrected and sent again); the seller can take a sent one back.
+- All rules are in `App\Services\SaleService`. The seller keeps **no stock**: serials are entered in the document and required to send. Consumables by quantity in the same document.
+- The client is found by **exact INN** (`clients()`, throttled; chains and service centers only). Never offer a list of companies. An unknown INN can stay in a draft.
+- `send()` stores a `snapshot` (both companies, items, class and package codes). The client's pages read only that, never the seller's catalog.
+- Seller: `/sales` (`sales.manage`). Client: **Incoming sales** `/purchases` (`stock.manage`): chooses a warehouse and its own item per line (remembered in `sales.mapping`; "new" needs `catalog.manage`). `accept()` creates and posts the receipts, all or nothing, with the seller's INN and invoice (default: the SL number). `version` stops accepting a document changed since the page was opened.
+- `SendSaleAlert` (queued, one job per person, no prices in it) tells the client's users with `stock.manage` who connected Telegram.
+- Receipts made this way keep `sale_id` (another company's record, so no foreign key) and can't go back to draft.
+
+## Telegram bot
+- `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.
+- A user connects on Incoming sales: `TelegramLink::url()` makes a one-time code (15 minutes) for `t.me/<bot>?start=…`; the webhook `POST /api/telegram/webhook` (secret header) saves `users.telegram_chat_id`. `/stop` or a blocked bot disconnects. Private chats only.
+- Per server, once: `php artisan telegram:webhook` (needs a public https address). Commands (stock, device search…) aren't built yet.
+
+## Service centers (module 05)
+- Chain:
+  - `/service-centers`: find centers by region and model, ranked by the support level the super admin set. Connect (the center accepts), or add an outside center. Allow maintenance tests per connection at chosen branches.
+  - `/service`: repair requests.
+- Center:
+  - `/repairs`: incoming requests, connection requests, clients.
+  - `/coverage`: hours, regions, the equipment it repairs.
+- Super admin: `/admin/centers` checks each coverage item and sets `authorized` > `certified` > `basic` (`declared`/`rejected` are hidden from chains).
+- All rules are in `App\Services\ServiceRequestService`:
+  - status flow, optional quote (repair only after approval), return destination chosen by the chain.
+  - The device moves via `StockService::toService()`/`fromService()`.
+- `service_links` and `service_requests` use `SharedWithCenter`: the chain and the center see them, others get 404. Load the other side's records with `Tenant::asSystem` only after that check.
+- Permissions: `service.request` (chain steps), `service.manage` (center steps), `service.partners` (connections, coverage).
+- A center's maintenance report keeps `holding_id` = chain and `performer_holding_id` = center.
+
+## Maintenance tests (module 09, built early)
+- Super admin manages everything: **test tools** directory (`/admin/directories/tools`, `calibration_months`) and **global templates** (`/admin/maintenance`): categories, interval days and/or counter (e.g. every 25 km), ordered steps (`check`, `measure`, `count`, `photo`, `text`; min/max; required tool; one counter step).
+- Companies: `/maintenance/templates` (switch off or copy a global one, own templates by category/model), `/maintenance/tools` (own instruments with certificates), `/maintenance` (overdue / 14 days / planned / reports), run a test, counter readings on the device page.
+- All rules are in `App\Services\MaintenanceService` (templates, due dates, record a test, readings). `MaintenanceTemplate` has its own scope: companies see global (`holding_id` null) + own, and can't save a global one.
+- Reports and their results are immutable and keep a snapshot of the template. Permissions: `maintenance.run`, `maintenance.manage`.
+- Steps can have an instruction (`maintenance_steps.help`, uz/ru/en) shown on the test form.
+- **Photos live in Telegram**, not on disk: `App\Services\TelegramMedia` posts them to the media group and returns the `file_id`, which is all we store (`maintenance_results.photo_id`); `maintenance.photo` streams it back. Settings in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MEDIA_CHAT_ID`, `TELEGRAM_ADMIN_ID`. Without a token, local/testing fall back to the public disk (`local:` ids); production refuses the photo.
+- `MaintenanceSeeder` (run by `db:seed`) adds 2 test tools and 4 global templates (scales weekly, receipt printer head, label printer, scanner).
+
+## Panels per company type
+- `resources/views/layouts/sidebar.blade.php` chooses the menu:
+  - **super admin**: platform and directories
+  - **company not approved yet**: profile only
+  - **retail chain**: the full mock menu
+  - **service center**: repair requests, maintenance, spare parts, service area
+  - **equipment seller**: tenders, products
+  - A company with several types gets every matching section; a page shared by two types appears once.
+- Name a new module's routes to match its menu item. Before building the service center or seller modules, check the open questions in `docs/decisions/`.
+
+## Development login and role switcher
+- In local, `db:seed` also runs `DevCompanySeeder`: one approved test company per type (`App\Support\DevCompanies`), each with a filled profile, a building, an owner and a staff member (password `password`):
+  - **SavdoMart**, retail chain: `owner@` and `staff@ventory.local` (warehouse staff)
+  - **TexServis**, service center: `service@` and `service-staff@ventory.local` (technician)
+  - **POS Market**, equipment seller that also repairs (two types): `seller@` and `seller-staff@ventory.local` (administrator)
+- The top-bar switcher picks a persona (`super_admin`, `retail.owner`, `service.staff`, …) and opens that panel.
+- With `APP_ENV=local`, you are signed in automatically, so there's no login screen (`App\Http\Middleware\DevAutoLogin`, `App\Support\DevLogin`).
+- If `roles` is empty, it creates the roles from `config/ventory.php` → `roles`. Dev users belong to an approved "Dev holding" (the super admin has none), and the default dev user is the owner.
+- Set `DEV_AUTO_LOGIN=false` in `.env` to test the real login.
+- **Never active outside `APP_ENV=local`**: `tests/Feature/DevLoginTest.php` checks production. Don't weaken this check.
+- When panels per role are built, switch the sidebar menu based on `auth()->user()->role`.
+
+## Known gaps / TODO
+- Signup is a single page. The mock's 4-step signup (company → owner → structure → plan) and tariffs aren't built yet.
+- No email verification yet (needs mail settings). Turn it on with `MustVerifyEmail` on `User`.
+
+## Useful commands
+```
+composer install && npm install
+php artisan migrate --seed  # creates roles and the super admin from .env
+composer dev                # run everything
+php artisan test            # all tests
+./vendor/bin/pint --dirty   # format changed PHP files
+```

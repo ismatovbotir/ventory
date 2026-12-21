@@ -1,246 +1,212 @@
-<div class="nk-sidebar nk-sidebar-fixed is-dark " data-content="sidebarMenu">
-    <div class="nk-sidebar-element nk-sidebar-head">
-        <div class="nk-menu-trigger">
-            <a href="#" class="nk-nav-toggle nk-quick-nav-icon d-xl-none" data-target="sidebarMenu"><em
-                    class="icon ni ni-arrow-left"></em></a>
-            <a href="#" class="nk-nav-compact nk-quick-nav-icon d-none d-xl-inline-flex"
-                data-target="sidebarMenu"><em class="icon ni ni-menu"></em></a>
-        </div>
-        <div class="nk-sidebar-brand">
-            <a href="html/index.html" class="logo-link nk-sidebar-logo">
-                <img class="logo-light logo-img" src="./images/logo.png" srcset="./images/logo2x.png 2x" alt="logo">
-                <img class="logo-dark logo-img" src="./images/logo-dark.png" srcset="./images/logo-dark2x.png 2x"
-                    alt="logo-dark">
-            </a>
-        </div>
-    </div><!-- .nk-sidebar-element -->
-    <div class="nk-sidebar-element nk-sidebar-body">
-        <div class="nk-sidebar-content">
-            <div class="nk-sidebar-menu" data-simplebar>
-                <ul class="nk-menu">
-                    <li class="nk-menu-item">
-                        <a href="html/crm/index.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-dashboard-fill"></em></span>
-                            <span class="nk-menu-text">Dashboard</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-users-fill"></em></span>
-                            <span class="nk-menu-text">Lead</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/people.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">People</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/organizations.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Organization</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/customer-list.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-user-list-fill"></em></span>
-                            <span class="nk-menu-text">Customers</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-cart-fill"></em></span>
-                            <span class="nk-menu-text">Sales</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/invoices.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Invoices</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/payment.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Payment</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/recent-sale.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Recent Sale</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/estimates.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Estimates</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/expenses.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Expenses</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-tranx"></em></span>
-                            <span class="nk-menu-text">Transaction</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/deposit.html" class="nk-menu-link"><span class="nk-menu-text">Recent
-                                        Deposits</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/transaction.html" class="nk-menu-link"><span class="nk-menu-text"> All
-                                        Transaction</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/transfer-report.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Transfer Report</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-task-fill-c"></em></span>
-                            <span class="nk-menu-text">Task</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/running-task.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Running Task</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/archive-task.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Archived Task</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-coin"></em></span>
-                            <span class="nk-menu-text">Account</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/client-payment.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Client Payment</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/expense-management.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Expense Management</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-truck"></em></span>
-                            <span class="nk-menu-text">Product Management</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/products.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Products</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/warehouse.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Warehouse</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/product-transfer.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Product Transfer</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-growth-fill"></em></span>
-                            <span class="nk-menu-text">Report</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/dealing-info.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Dealing Info</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/client-report.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Client Report</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/expense-report.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Expense Report</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/employee.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-layers-fill"></em></span>
-                            <span class="nk-menu-text">Employees</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/projects.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-list-index-fill"></em></span>
-                            <span class="nk-menu-text">Projects</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item has-sub">
-                        <a href="#" class="nk-menu-link nk-menu-toggle">
-                            <span class="nk-menu-icon"><em class="icon ni ni-coins"></em></span>
-                            <span class="nk-menu-text">Payroll</span>
-                        </a>
-                        <ul class="nk-menu-sub">
-                            <li class="nk-menu-item">
-                                <a href="html/crm/salary-grade.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Salary grade</span></a>
-                            </li>
-                            <li class="nk-menu-item">
-                                <a href="html/crm/employee-salary-list.html" class="nk-menu-link"><span
-                                        class="nk-menu-text">Employee Salary List</span></a>
-                            </li>
-                        </ul><!-- .nk-menu-sub -->
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/time-history.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-calendar-check-fill"></em></span>
-                            <span class="nk-menu-text">Attendance</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/subscription.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-invest"></em></span>
-                            <span class="nk-menu-text">Subscription</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/notice-board.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-notice"></em></span>
-                            <span class="nk-menu-text">Notice Board</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/support.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-chat-circle-fill"></em></span>
-                            <span class="nk-menu-text">Support</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/crm/settings.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-setting-alt-fill"></em></span>
-                            <span class="nk-menu-text">Settings</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-heading">
-                        <h6 class="overline-title text-primary-alt">Return to</h6>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/index.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-dashlite-alt"></em></span>
-                            <span class="nk-menu-text">Main Dashboard</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                    <li class="nk-menu-item">
-                        <a href="html/components.html" class="nk-menu-link">
-                            <span class="nk-menu-icon"><em class="icon ni ni-layers-fill"></em></span>
-                            <span class="nk-menu-text">All Components</span>
-                        </a>
-                    </li><!-- .nk-menu-item -->
-                </ul><!-- .nk-menu -->
-            </div><!-- .nk-sidebar-menu -->
-        </div><!-- .nk-sidebar-content -->
-    </div><!-- .nk-sidebar-element -->
-</div>
+@php
+    $user = auth()->user();
+    // Messages to the super admin, with the number of unread answers.
+    $support = ['support.index', 'Messages to Ventory', '✉', null, [], $user && ! $user->isSuperAdmin() ? \App\Models\SupportRequest::unreadFor($user)->count() : 0];
+
+    if ($user?->isSuperAdmin()) {
+        // Super admin navigation (mock: "super" panel).
+        $nav = [
+            ['sec', 'Platform'],
+            ['admin.tenants.index', 'Clients (tenants)', 'building'],
+            ['admin.support.index', 'Support requests', '✉', null, [], \App\Models\SupportRequest::where('status', \App\Models\SupportRequest::NEW)->count()],
+            ['admin.centers.index', 'Service centers', 'wrench'],
+            ['admin.translations.index', 'Translations', 'globe'],
+            ['sec', 'Equipment'],
+            ['admin.directories.index', 'Categories', 'box', null, ['type' => 'categories']],
+            ['admin.directories.index', 'Brands', 'tag', null, ['type' => 'brands']],
+            ['admin.directories.index', 'Units of measure', 'box', null, ['type' => 'units']],
+            ['admin.directories.index', 'Consumable sizes', 'tag', null, ['type' => 'labels']],
+            ['sec', 'Maintenance'],
+            ['admin.maintenance.index', 'Maintenance templates', 'maintenance'],
+            ['admin.directories.index', 'Test tools', 'scale', null, ['type' => 'tools']],
+            ['sec', 'Locations'],
+            ['admin.directories.index', 'Countries', 'globe', null, ['type' => 'countries']],
+            ['admin.directories.index', 'Regions', 'map', null, ['type' => 'regions']],
+            ['admin.directories.index', 'Cities', 'map-pin', null, ['type' => 'cities']],
+        ];
+    } elseif ($user && ! $user->hasActiveCompany()) {
+        // Company not approved yet: only the profile page.
+        $nav = [
+            ['sec', 'Setup'],
+            ['company.edit', 'Company profile', '▣'],
+            $support,
+            ['help.index', 'Instructions', 'help', 'owner'],
+        ];
+    } else {
+        // Tenant panel, built from the company's types (a company can have several,
+        // e.g. an equipment seller that also repairs). Retail items follow the mock.
+        // Items with a route that does not exist yet are shown as "soon".
+        $holding = $user?->holding;
+        $nav = [['sec', 'Overview'], ['home', 'Dashboard', '◧']];
+        // Sales that sellers sent to this company, with the number that wait for an answer.
+        $purchases = ['purchases.index', 'Incoming sales', '⇩', 'stock.manage', [], $user ? \App\Models\Sale::boughtBy($user)->where('status', \App\Models\Sale::SENT)->count() : 0];
+
+        if ($holding?->hasType('retail')) {
+            array_push($nav,
+                ['stock.index', 'Devices', '▤'], // under Overview: serial stock, installed base, regions and branches
+                ['sec', 'Equipment'],
+                ['catalog.index', 'Model catalog', '☰'],
+                ['consumables.index', 'Consumables', '◫'],
+                ['sec', 'Operations'],
+                ['tickets.index', 'Tickets', '✉'],
+                $purchases,
+                ['group', 'Receipts', '⇣', [
+                    ['receipts.index', 'Devices', '▤'],
+                    ['consumable-receipts.index', 'Consumables', '◫'],
+                ]],
+                ['corrections.index', 'Corrections', '±'],
+                ['stock.erp', 'ERP numbers', '#'],
+                ['handovers.index', 'Handover', '⇆'],
+                ['stocktakes.index', 'Inventory count', '☑'],
+                ['service.index', 'Service requests', '⚒'],
+                ['maintenance.index', 'Maintenance', '✓'],
+                ['parts.index', 'Spare part replacements', '⛭'],
+                ['labels.index', 'Labels', '▦'],
+                ['movements.index', 'Movement log', '⇄'],
+                ['sec', 'B2B'],
+                ['centers.index', 'Service centers', '✚'],
+                ['market.index', 'Marketplace', '🛒'],
+            );
+        }
+
+        if ($holding?->hasType('service')) {
+            // Service center (mock: "sc" portal): repairs sent by retail chains.
+            array_push($nav,
+                ['sec', 'Service'],
+                ['repairs.index', 'Repair requests', 'wrench'],
+                $purchases,
+                ['maintenance.index', 'Maintenance', 'maintenance'],
+                ['catalog.index', 'Model catalog', '☰'],
+                ['consumables.index', $holding->hasType('seller') ? 'Consumables' : 'Spare parts warehouse', 'spare-part'],
+            );
+        }
+
+        if ($holding?->hasType('seller')) {
+            // Equipment seller: tenders from retail chains and what the seller offers.
+            array_push($nav,
+                ['sec', 'Sales'],
+                ['sales.index', 'Sales documents', '⇧', 'sales.manage', [], \App\Models\Sale::soldBy($user)->where('status', \App\Models\Sale::REJECTED)->count()],
+                ['tenders.index', 'Tenders', 'tag'],
+                ['products.index', 'Products', 'box'],
+                ['catalog.index', 'Model catalog', '☰'], // both with the class (MXIK) and package codes
+                ['consumables.index', 'Consumables', '◫'],
+            );
+        }
+
+        $nav[] = ['sec', 'Setup'];
+        $nav[] = ['company.edit', 'Company profile', '▣'];
+
+        if ($holding?->hasType('retail')) {
+            array_push($nav,
+                ['mtemplates.index', 'Maintenance templates', '☷'],
+                ['tools.index', 'Test tools', '⚖'],
+                ['locations.index', 'Locations', '▣'],
+            );
+        }
+
+        if ($holding?->hasType('service')) {
+            array_push($nav,
+                ['mtemplates.index', 'Maintenance templates', '☷'],
+                ['tools.index', 'Test tools', '⚖'],
+            );
+        }
+
+        if ($holding?->hasType('service')) {
+            $nav[] = ['coverage.index', 'Service area and models', 'map'];
+        }
+
+        if ($holding?->hasType('retail')) {
+            $nav[] = ['employees.index', 'Employees', '♟', 'employees.manage'];
+        }
+
+        array_push($nav,
+            ['users.index', 'Users and roles', '☺', 'team.manage'],
+            ['settings.index', 'Settings', '⚙'],
+            $support,
+            ['help.index', 'Instructions', 'help', 'owner'],
+        );
+
+        // A page shared by two types appears once, in its first section.
+        $seen = [];
+        $nav = array_values(array_filter($nav, function ($item) use (&$seen) {
+            if ($item[0] === 'sec') {
+                return true;
+            }
+
+            return ! in_array($item[0], $seen, true) && ($seen[] = $item[0]);
+        }));
+        // Drop section titles left empty by that.
+        $nav = array_values(array_filter($nav, fn ($item, $i) => $item[0] !== 'sec' || (isset($nav[$i + 1]) && $nav[$i + 1][0] !== 'sec'), ARRAY_FILTER_USE_BOTH));
+    }
+
+    // A 4th value limits an item to a permission (config/ventory.php → permissions) or a role key.
+    // A 5th value holds route parameters, a 6th a counter shown when it is not zero.
+    // The 3rd value is a name from the inventory icon set (App\Support\Icons) or a text glyph.
+    $icons = \App\Support\Icons::all();
+    $allowed = fn ($item) => empty($item[3]) || (Gate::has($item[3]) ? $user?->can($item[3]) : $user?->hasRole($item[3]));
+    $isActive = fn ($item) => request()->routeIs($item[0])
+        && collect($item[4] ?? [])->every(fn ($v, $k) => request()->route($k) === $v);
+
+    // Menu tree: sections ('sec') → items or groups (['group', label, icon, [items]]).
+    $menu = [];
+    foreach ($nav as $item) {
+        if ($item[0] === 'sec') {
+            $menu[] = ['label' => $item[1], 'active' => false, 'entries' => []];
+
+            continue;
+        }
+        if ($item[0] === 'group') {
+            $items = array_values(array_filter($item[3], $allowed));
+            $entry = $items ? ['label' => $item[1], 'icon' => $item[2], 'items' => $items, 'active' => collect($items)->contains($isActive)] : null;
+        } else {
+            $entry = $allowed($item) ? $item : null;
+        }
+        if ($entry) {
+            $last = array_key_last($menu);
+            $menu[$last]['entries'][] = $entry;
+            $menu[$last]['active'] = $menu[$last]['active'] || ($entry['active'] ?? (isset($entry[0]) && $isActive($entry)));
+        }
+    }
+    $menu = array_filter($menu, fn ($section) => $section['entries']);
+@endphp
+{{-- Sections and groups fold (native <details>); closed ones are remembered in this browser.
+     The one with the current page always opens. --}}
+<nav class="side">
+    @foreach ($menu as $section)
+        @if ($section['label'])
+            <details class="fold" data-fold="{{ $section['label'] }}" {{ $section['active'] ? 'data-current' : '' }} open>
+                <summary class="sec">{{ __($section['label']) }}</summary>
+        @endif
+        @foreach ($section['entries'] as $entry)
+            @if (isset($entry['items']))
+                <details class="fold" data-fold="{{ $section['label'].'/'.$entry['label'] }}" {{ $entry['active'] ? 'data-current' : '' }} open>
+                    <summary class="grp"><span class="ic">{{ $entry['icon'] }}</span>{{ __($entry['label']) }}</summary>
+                    @foreach ($entry['items'] as $item)@include('layouts.sidebar-item', ['sub' => true])@endforeach
+                </details>
+            @else
+                @include('layouts.sidebar-item', ['item' => $entry, 'sub' => false])
+            @endif
+        @endforeach
+        @if ($section['label'])</details>@endif
+    @endforeach
+    <script>
+        // Runs before the menu is painted, so closed sections don't flash open.
+        (() => {
+            const key = 'ventory.menu.closed', read = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
+            const closed = read();
+            document.querySelectorAll('.side details[data-fold]').forEach(d => {
+                if (closed.includes(d.dataset.fold) && !('current' in d.dataset)) d.open = false;
+                d.querySelector('summary').addEventListener('click', () => {
+                    const rest = read().filter(k => k !== d.dataset.fold); // d.open is still the old state here
+                    try { localStorage.setItem(key, JSON.stringify(d.open ? [...rest, d.dataset.fold] : rest)); } catch {}
+                });
+            });
+        })();
+    </script>
+
+    <div class="sec"></div>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit" class="logout"><span class="ic">⎋</span>{{ __('Logout') }}</button>
+    </form>
+</nav>

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('uz');
             $table->string('ru');
             $table->string('en');
-            
+
             $table->timestamps();
         });
     }

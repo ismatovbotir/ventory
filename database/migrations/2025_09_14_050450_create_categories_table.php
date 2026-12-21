@@ -13,10 +13,16 @@ return new class extends Migration
     {
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('parent_id')->nullable()->constrained('categories'); // subcategory of
             $table->string('uz');
             $table->string('ru');
             $table->string('en');
-            $table->integer('rate');
+            $table->integer('rate')->nullable(); // depreciation, % per year
+            $table->string('image')->nullable(); // path on the "public" disk
+            $table->string('icon')->nullable(); // name from the inventory icon set (App\Support\Icons)
+            // Equipment of this category uses consumables (receipt paper, labels, ribbons);
+            // only these are offered in the consumable form. DirectorySeeder ticks printing devices.
+            $table->boolean('uses_consumables')->default(false);
             $table->timestamps();
         });
     }

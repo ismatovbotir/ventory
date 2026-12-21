@@ -1,28 +1,19 @@
-@extends('layouts.app')
+@extends('layouts.guest')
+
+@section('title', __('Verify Your Email Address'))
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Verify Your Email Address') }}</div>
+    <h1>{{ __('Verify Your Email Address') }}</h1>
 
-                <div class="card-body">
-                    @if (session('resent'))
-                        <div class="alert alert-success" role="alert">
-                            {{ __('A fresh verification link has been sent to your email address.') }}
-                        </div>
-                    @endif
+    @if (session('resent'))
+        <div class="flash">{{ __('A fresh verification link has been sent to your email address.') }}</div>
+    @endif
 
-                    {{ __('Before proceeding, please check your email for a verification link.') }}
-                    {{ __('If you did not receive the email') }},
-                    <form class="d-inline" method="POST" action="{{ route('verification.resend') }}">
-                        @csrf
-                        <button type="submit" class="btn btn-link p-0 m-0 align-baseline">{{ __('click here to request another') }}</button>.
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+    <p class="sub">{{ __('Before proceeding, please check your email for a verification link.') }}</p>
+
+    <form method="POST" action="{{ route('verification.resend') }}">
+        @csrf
+        <p class="small muted">{{ __('If you did not receive the email') }}:</p>
+        <button type="submit" class="btn p">{{ __('Send the link again') }}</button>
+    </form>
 @endsection

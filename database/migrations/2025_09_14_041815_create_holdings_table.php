@@ -12,8 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('holdings', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->ulid('id')->primary();
             $table->string('name')->default('My Holding');
+            $table->json('types'); // one or more of: retail, service, seller (config/ventory.php)
+            $table->string('status')->default('draft'); // draft, pending, active, rejected
+            $table->unsignedInteger('inventory_seq')->default(0); // last auto inventory number (INV-000001…)
+            $table->boolean('handover_badge')->default(false); // handovers wait for the person's badge; off = done when saved
+            $table->timestamp('approved_at')->nullable();
             $table->timestamps();
         });
     }

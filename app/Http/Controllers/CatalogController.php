@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+/** "Model catalog": the company's equipment models, with unit counts per status. */
+class CatalogController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'integer'],
+            'brand' => ['nullable', 'integer'],
+            'type' => ['nullable', Rule::in([Product::EQUIPMENT, Product::PART])],
+        ]);
+
+        $counts = Asset::visibleTo($request->user())
+            ->selectRaw('product_id, status, count(*) as total')
+            ->groupBy('product_id', 'status')
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn ($rows) => $rows->pluck('total', 'status'));
+
+        // A main category includes its subcategories.
+        $categoryIds = filled($filters['category'] ?? null)
+            ? Category::where('id', $filters['category'])->orWhere('parent_id', $filters['category'])->pluck('id') : null;
+        $products = Product::with(['category.parent', 'brand'])
+            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->whereAny(['name', 'part_number', ...Product::CODES], 'like', "%{$term}%"))
+            ->when($categoryIds, fn ($q) => $q->whereIn('category_id', $categoryIds))
+            ->when($filters['brand'] ?? null, fn ($q, $brand) => $q->where('brand_id', $brand))
+            ->orderBy('name')
+            ->get();
+
+        return view('catalog.index', [
+            'products' => $products,
+            'filters' => $filters,
+            'counts' => $counts,
+            'editing' => $request->query('edit') ? Product::findOrFail($request->query('edit')) : null,
+            'categories' => Category::whereNull('parent_id')->with('children')->orderBy('ru')->get(),
+            'brands' => Brand::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Gate::authorize('catalog.manage');
+        $product = Product::create($this->validated($request) + ['user_id' => $request->user()->id]);
+
+        return redirect()->route('catalog.index')->with('status', __('Model added: :name', ['name' => $product->name]));
+    }
+
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        Gate::authorize('catalog.manage');
+        $product->update($this->validated($request, $product));
+
+        return redirect()->route('catalog.index')->with('status', __('Saved.'));
+    }
+
+    public function destroy(Product $product): RedirectResponse
+    {
+        Gate::authorize('catalog.manage');
+
+        if ($product->assets()->exists()) {
+            return back()->with('error', __('This model has units and cannot be deleted.'));
+        }
+
+        $product->delete();
+
+        return redirect()->route('catalog.index')->with('status', __('Deleted.'));
+    }
+
+    private function validated(Request $request, ?Product $product = null): array
+    {
+        $data = $request->validate([
+            // A model with devices can't change type (devices vs. spare part units).
+            'type' => ['nullable', Rule::in([Product::EQUIPMENT, Product::PART]), function ($attr, $value, $fail) use ($product) {
+                if ($product && $value !== $product->type && $product->assets()->exists()) {
+                    $fail(__('The type cannot change after units were received.'));
+                }
+            }],
+            'price' => ['nullable', 'numeric', 'min:0', 'max:9999999999'],
+            'warranty_months' => ['nullable', 'integer', 'min:0', 'max:240'],
+            'min_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'resets_counter' => ['nullable', 'boolean'],
+            'name' => ['required', 'string', 'max:255', Rule::unique('products')->where('holding_id', $request->user()->holding_id)->ignore($product?->id)],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'part_number' => ['nullable', 'string', 'max:100'],
+            'gtin' => ['nullable', 'regex:/^\d{8,14}$/'],
+        ] + Product::codeRules($request->user(), $product));
+        $data += ['type' => $product?->type ?? Product::EQUIPMENT, 'resets_counter' => false];
+
+        // Part fields are kept only for spare parts.
+        return $data['type'] === Product::PART ? $data
+            : array_merge($data, ['price' => null, 'warranty_months' => null, 'min_stock' => null, 'resets_counter' => false]);
+    }
+}

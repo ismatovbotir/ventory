@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('cities', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('region_id');
+            $table->foreignId('region_id')->constrained();
             $table->string('uz');
             $table->string('ru');
             $table->string('en');

@@ -1,0 +1,59 @@
+@extends('layouts.app')
+
+@section('title', __('Company profile'))
+
+@section('content')
+    <div class="ph">
+        <div>
+            <h1>{{ __('Company profile') }}</h1>
+            <div class="sub">{{ $holding->typeLabel() }} · @include('partials.status-badge', ['status' => $holding->status])</div>
+        </div>
+    </div>
+
+    @if ($holding->status === 'draft')
+        <div class="card mb16">
+            {{ __('Fill in your company details and send them for review. The panel opens after the Ventory team approves your company.') }}
+            @if ($canEdit)
+                <a href="{{ route('help.index') }}">{{ __('Read the instructions') }} →</a>
+            @endif
+        </div>
+    @elseif ($holding->status === 'pending')
+        <div class="card mb16">{{ __('Your company is waiting for approval. You can still correct the details below.') }}</div>
+    @elseif ($holding->status === 'rejected')
+        <div class="flash err">{{ __('Your company was not approved. Please check the details and send them again.') }}</div>
+    @endif
+
+    <form method="POST" action="{{ route('company.update') }}" class="card" style="max-width:720px">
+        @csrf
+        @method('PUT')
+
+        <fieldset @disabled(! $canEdit) style="border:0;padding:0;margin:0">
+            @include('partials.field', ['name' => 'name', 'label' => __('Company name'), 'value' => old('name', $company->name)])
+            <div class="row2">
+                @include('partials.field', ['name' => 'tax_id', 'label' => __('INN (STIR)'), 'value' => old('tax_id', $company->tax_id), 'hint' => __('9 digits, or a 14-digit PINFL')])
+                @include('partials.field', ['name' => 'brand', 'label' => __('Brand'), 'value' => old('brand', $company->brand), 'optional' => true])
+            </div>
+            <div class="row2">
+                @include('partials.field', ['name' => 'phone', 'label' => __('Contact phone'), 'type' => 'tel', 'value' => old('phone', $company->phone), 'autocomplete' => 'tel'])
+                @include('partials.field', ['name' => 'email', 'label' => __('Contact email'), 'type' => 'email', 'value' => old('email', $company->email), 'optional' => true])
+            </div>
+            @include('partials.place-fields', ['value' => $company])
+            @include('partials.field', ['name' => 'map_url', 'label' => __('Yandex Maps link'), 'type' => 'url', 'value' => old('map_url', $company->map_url), 'optional' => true, 'hint' => __('In Yandex Maps, find the place and press Share, then paste the link.')])
+            @if ($holding->isActive() && $holding->hasType('retail'))
+                <div class="fld">
+                    <input type="hidden" name="handover_badge" value="0">
+                    <label class="chk"><input type="checkbox" name="handover_badge" value="1" @checked(old('handover_badge', $holding->handover_badge))> {{ __('Confirm handovers with a badge') }}</label>
+                    <span class="hint">{{ __('On: the person scans their badge, and only then the devices move. Off: choose the person from the list, and the devices move as soon as you save.') }}</span>
+                </div>
+            @endif
+        </fieldset>
+
+        @if ($canEdit)
+            <button type="submit" class="btn p">
+                {{ in_array($holding->status, ['draft', 'rejected'], true) ? __('Send for review') : __('Save') }}
+            </button>
+        @else
+            <div class="muted">{{ __('Only the company owner can change these details.') }}</div>
+        @endif
+    </form>
+@endsection
