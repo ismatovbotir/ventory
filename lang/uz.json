@@ -1294,5 +1294,9 @@
     "Add spot": "Joy qoʻshish",
     "Rename": "Nomini oʻzgartirish",
     "A printed QR code keeps working, but still shows the old name.": "Chop etilgan QR-kod ishlayveradi, lekin unda eski nom qoladi.",
-    "Tick at least one employee": "Kamida bitta xodimni belgilang"
+    "Tick at least one employee": "Kamida bitta xodimni belgilang",
+    "ID": "ID",
+    "The first :shown of :total devices are shown.": "Birinchi :shown ta koʻrsatilgan, jami :total ta qurilma.",
+    "Could not load. Check the connection and try again.": "Yuklab boʻlmadi. Internet aloqasini tekshirib, qayta urinib koʻring.",
+    "Tick at least one device": "Kamida bitta qurilmani belgilang"
 }

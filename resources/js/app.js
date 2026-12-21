@@ -86,19 +86,28 @@ document.querySelectorAll('select[data-inside]').forEach((select) => {
 });
 
 // Buttons for ticked rows ([data-needs-pick], form="<id>"): disabled until a checkbox of the same form is ticked,
-// with the number in [data-picked]. [data-pick-all] ticks every row.
-const pickers = document.querySelectorAll('[data-needs-pick][form]');
-if (pickers.length) {
-    const boxes = [...document.querySelectorAll('input[type="checkbox"][form]')].filter((b) => [...pickers].some((p) => p.getAttribute('form') === b.getAttribute('form')));
-    const all = document.querySelector('[data-pick-all]');
-    const show = () => {
+// with the number in their [data-picked]. [data-pick-all] ticks every row of its table. Rows may be loaded later:
+// send a "picks-loaded" event to the document then.
+const formBoxes = (id) => [...document.querySelectorAll('input[type="checkbox"][form]')].filter((b) => b.getAttribute('form') === id);
+const showPicks = () => {
+    document.querySelectorAll('[data-needs-pick][form]').forEach((button) => {
+        const boxes = formBoxes(button.getAttribute('form'));
         const n = boxes.filter((b) => b.checked).length;
-        pickers.forEach((p) => { p.disabled = n === 0; });
-        document.querySelectorAll('[data-picked]').forEach((s) => { s.textContent = n ? `(${n})` : ''; });
+        button.disabled = n === 0;
+        const count = button.querySelector('[data-picked]');
+        if (count) count.textContent = n ? `(${n})` : '';
+        const all = boxes[0]?.closest('table')?.querySelector('[data-pick-all]');
         if (all) all.checked = n > 0 && n === boxes.length;
-    };
-    all?.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); show(); });
-    boxes.forEach((b) => b.addEventListener('change', show));
-    window.addEventListener('pageshow', show); // coming back, the browser may restore the ticks
-    show();
+    });
+};
+if (document.querySelector('[data-needs-pick][form]')) {
+    document.addEventListener('change', (e) => {
+        if (e.target.matches('[data-pick-all]')) {
+            e.target.closest('table').querySelectorAll('tbody input[type="checkbox"][form]').forEach((b) => { b.checked = e.target.checked; });
+        }
+        showPicks();
+    });
+    document.addEventListener('picks-loaded', showPicks);
+    window.addEventListener('pageshow', showPicks); // coming back, the browser may restore the ticks
+    showPicks();
 }

@@ -242,4 +242,41 @@ class LocationsTest extends TestCase
         $this->actingAs(User::factory()->create())->put("/spots/{$spot->id}", ['name' => 'X'])->assertNotFound();
         $this->assertSame('Room 12', $spot->fresh()->name);
     }
+
+    public function test_catalog_window_shows_a_models_devices_with_location_spot_and_person(): void
+    {
+        $this->seed(DirectorySeeder::class);
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->withSession(['locale' => 'en']);
+        $region = Region::value('id');
+        $wh = Warehouse::create(['name' => 'Page warehouse', 'region_id' => $region, 'is_central' => true]);
+        $branch = Branch::create(['name' => 'Page branch', 'region_id' => $region, 'warehouse_id' => $wh->id]);
+        $spot = Spot::create(['branch_id' => $branch->id, 'name' => 'Lane 1']);
+        $model = Product::create(['name' => 'ATOL', 'category_id' => Category::value('id')]);
+        $none = Product::create(['name' => 'Unused', 'category_id' => Category::value('id')]);
+        $stock = app(StockService::class);
+        $units = $stock->receive($wh, $model, ['P-ONE', 'P-TWO', 'P-GONE'], [], $owner);
+        $stock->move($units->where('serial', 'P-ONE'), 'issue', ['branch_id' => $branch->id, 'spot_id' => $spot->id], $owner);
+        $stock->move($units->where('serial', 'P-GONE'), 'writeoff', ['comment' => 'Lost'], $owner);
+        $units->firstWhere('serial', 'P-ONE')->fresh()->update(['employee_id' => Employee::create(['name' => 'Malika'])->id]);
+
+        $this->get('/catalog')->assertOk()->assertSee('data-devices="'.route('catalog.devices', $model).'"', false)->assertDontSee(route('catalog.devices', $none), false);
+        $html = $this->get("/catalog/{$model->id}/devices")->assertOk()->assertSee('P-TWO')->assertSee('Page warehouse')->assertDontSee('P-GONE')->getContent();
+        $row = collect(explode('<tr>', $html))->first(fn ($r) => str_contains($r, 'P-ONE'));
+        $this->assertStringContainsString($units->firstWhere('serial', 'P-ONE')->inventory_number, $row);
+        $this->assertStringContainsString('Page branch, Lane 1', strip_tags($row));
+        $this->assertStringContainsString('Malika', $row);
+        $id = $units->firstWhere('serial', 'P-ONE')->id;
+        $this->assertStringContainsString('name="assets[]" value="'.$id.'" form="devices-pick"', $row);
+        $this->get('/catalog')->assertSee('id="devices-pick"', false);
+        $this->get('/labels?assets[]='.$id)->assertOk()->assertSee('P-ONE')->assertDontSee('P-TWO');
+
+        // Branch staff see only their branch's devices; another company nothing.
+        $staff = User::factory()->role(Role::BRANCH)->create(['holding_id' => $owner->holding_id]);
+        $staff->branches()->attach($branch->id);
+        $this->actingAs($staff)->get("/catalog/{$model->id}/devices")->assertOk()->assertSee('P-ONE')->assertDontSee('P-TWO')
+            ->assertDontSee('devices-pick', false); // may not print labels
+        $this->get('/catalog')->assertOk()->assertDontSee('devices-pick', false);
+        $this->actingAs(User::factory()->create())->get("/catalog/{$model->id}/devices")->assertNotFound();
+    }
 }

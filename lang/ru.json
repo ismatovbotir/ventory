@@ -1294,5 +1294,9 @@
     "Add spot": "Добавить место",
     "Rename": "Переименовать",
     "A printed QR code keeps working, but still shows the old name.": "Напечатанный QR-код продолжит работать, но на нём останется старое название.",
-    "Tick at least one employee": "Отметьте хотя бы одного сотрудника"
+    "Tick at least one employee": "Отметьте хотя бы одного сотрудника",
+    "ID": "ID",
+    "The first :shown of :total devices are shown.": "Показаны первые :shown из :total устройств.",
+    "Could not load. Check the connection and try again.": "Не удалось загрузить. Проверьте соединение и попробуйте снова.",
+    "Tick at least one device": "Отметьте хотя бы одно устройство"
 }

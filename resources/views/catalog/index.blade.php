@@ -78,6 +78,7 @@
                                 @php($total = $c->except(['written_off', 'returned'])->sum())
                                 <td class="b">@if ($total)<a href="{{ route('stock.index', ['product' => $product->id]) }}">{{ $total }}</a>@else 0 @endif</td>
                                 <td style="text-align:right;white-space:nowrap">
+                                    @if ($total)<a class="btn sm" href="{{ route('stock.index', ['product' => $product->id]) }}" data-devices="{{ route('catalog.devices', $product) }}" data-name="{{ $product->name }}">{{ __('Devices') }}</a>@endif
                                     @if ($canManage)<a class="btn sm" href="{{ route('catalog.index', ['edit' => $product->id]) }}">{{ __('Edit') }}</a>@endif
                                 </td>
                             </tr>
@@ -89,6 +90,21 @@
             </div>
         </div>
 
+    </div>
+    {{-- Devices of one model: "Devices" on its line loads them (catalog/devices.blade.php). --}}
+    <div class="ov" id="devices-modal" hidden data-modal>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="devices-title" style="width:900px">
+            <div class="mh"><h3 id="devices-title"></h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
+            <div class="mb" id="devices-body" aria-live="polite"></div>
+            <div class="mf">
+                <a class="btn" id="devices-all" style="margin-right:auto">{{ __('All devices') }} →</a>
+                <button type="button" class="btn" data-close-modal>{{ __('Close') }}</button>
+                @can('stock.manage')
+                    <form id="devices-pick" method="GET" action="{{ route('labels.index') }}"></form>
+                    <button type="submit" form="devices-pick" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one device') }}">▦ {{ __('Print labels') }} <span data-picked></span></button>
+                @endcan
+            </div>
+        </div>
     </div>
     @if ($canManage)
         {{-- Add / edit a model. Opens from "Add model" or "Edit"; open by itself while editing or after a validation error. --}}
@@ -172,6 +188,27 @@
         </div>
     @endif
     <script>
+        (() => {
+            const modal = document.getElementById('devices-modal'), body = document.getElementById('devices-body');
+            let asked = 0;
+            document.addEventListener('click', async e => {
+                const button = e.target.closest('[data-devices]');
+                if (!button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault();
+                const mine = ++asked;
+                document.getElementById('devices-title').textContent = button.dataset.name;
+                document.getElementById('devices-all').href = button.href;
+                body.textContent = '…';
+                document.dispatchEvent(new Event('picks-loaded'));
+                modal.hidden = false;
+                modal.querySelector('[data-close-modal]').focus();
+                let html = null;
+                try { const r = await fetch(button.dataset.devices); if (r.ok && !r.redirected) html = await r.text(); } catch { /* offline */ }
+                if (mine !== asked) return; // another model was opened meanwhile
+                if (html === null) body.textContent = @json(__('Could not load. Check the connection and try again.')); else body.innerHTML = html;
+                document.dispatchEvent(new Event('picks-loaded'));
+            });
+        })();
         document.getElementById('type')?.addEventListener('change', e => {
             document.querySelector('#model-modal .part-fields').hidden = e.target.value !== 'part';
             document.querySelectorAll('#model-modal [data-label]').forEach(l => l.hidden = l.dataset.label !== e.target.value);

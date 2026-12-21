@@ -1294,5 +1294,9 @@
     "Add spot": "Иловаи ҷой",
     "Rename": "Тағйири ном",
     "A printed QR code keeps working, but still shows the old name.": "Рамзи QR-и чопшуда кор мекунад, аммо дар он номи кӯҳна мемонад.",
-    "Tick at least one employee": "Ақаллан як кормандро қайд кунед"
+    "Tick at least one employee": "Ақаллан як кормандро қайд кунед",
+    "ID": "ID",
+    "The first :shown of :total devices are shown.": "Аз :total дастгоҳ :shown-тои аввал нишон дода шудааст.",
+    "Could not load. Check the connection and try again.": "Бор нашуд. Пайвастро санҷида, аз нав кӯшиш кунед.",
+    "Tick at least one device": "Ақаллан як дастгоҳро қайд кунед"
 }

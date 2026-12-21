@@ -1294,5 +1294,9 @@
     "Add spot": "Орын қосу",
     "Rename": "Атауын өзгерту",
     "A printed QR code keeps working, but still shows the old name.": "Басып шығарылған QR-код жұмыс істей береді, бірақ онда ескі атауы қалады.",
-    "Tick at least one employee": "Кемінде бір қызметкерді белгілеңіз"
+    "Tick at least one employee": "Кемінде бір қызметкерді белгілеңіз",
+    "ID": "ID",
+    "The first :shown of :total devices are shown.": "Барлығы :total құрылғының алғашқы :shown көрсетілген.",
+    "Could not load. Check the connection and try again.": "Жүктелмеді. Байланысты тексеріп, қайта көріңіз.",
+    "Tick at least one device": "Кемінде бір құрылғыны белгілеңіз"
 }

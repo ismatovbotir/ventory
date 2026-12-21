@@ -1294,5 +1294,9 @@
     "Add spot": "Add spot",
     "Rename": "Rename",
     "A printed QR code keeps working, but still shows the old name.": "A printed QR code keeps working, but still shows the old name.",
-    "Tick at least one employee": "Tick at least one employee"
+    "Tick at least one employee": "Tick at least one employee",
+    "ID": "ID",
+    "The first :shown of :total devices are shown.": "The first :shown of :total devices are shown.",
+    "Could not load. Check the connection and try again.": "Could not load. Check the connection and try again.",
+    "Tick at least one device": "Tick at least one device"
 }

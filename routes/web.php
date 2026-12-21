@@ -281,6 +281,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
         Route::post('/catalog', [CatalogController::class, 'store'])->name('catalog.store');
+        Route::get('/catalog/{product}/devices', [CatalogController::class, 'devices'])->name('catalog.devices');
         Route::put('/catalog/{product}', [CatalogController::class, 'update'])->name('catalog.update');
         Route::delete('/catalog/{product}', [CatalogController::class, 'destroy'])->name('catalog.destroy');
 

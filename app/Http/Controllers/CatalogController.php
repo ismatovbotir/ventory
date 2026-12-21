@@ -52,6 +52,20 @@ class CatalogController extends Controller
         ]);
     }
 
+    /** The model's devices, for the window opened from its line: the same ones as in its total. */
+    public function devices(Request $request, Product $product): View
+    {
+        $devices = Asset::visibleTo($request->user())->where('product_id', $product->id)
+            ->whereNotIn('status', [Asset::WRITTEN_OFF, Asset::RETURNED]);
+
+        return view('catalog.devices', [
+            'product' => $product,
+            'total' => (clone $devices)->count(),
+            'devices' => $devices->with(['warehouse', 'branch', 'area', 'spot', 'parent', 'responsible'])
+                ->orderBy('serial')->orderBy('id')->limit(100)->get(),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('catalog.manage');
