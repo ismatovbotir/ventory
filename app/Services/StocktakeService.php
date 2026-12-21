@@ -2,12 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Area;
 use App\Models\Asset;
+use App\Models\AssetMovement;
+use App\Models\Branch;
 use App\Models\Location;
+use App\Models\Spot;
 use App\Models\StockCorrection;
 use App\Models\Stocktake;
 use App\Models\StocktakeItem;
 use App\Models\User;
+use App\Support\PlaceCode;
 use App\Support\Visibility;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  * scan -> review -> finish. Nothing changes in stock before finish(): found
  * installed devices are verified, chosen devices from elsewhere are moved here,
  * and the missing ones go into a draft write-off that an administrator posts.
+ * In a branch the counter may say at which area or spot they are; chosen devices
+ * seen at another one than registered get it corrected.
  */
 class StocktakeService
 {
@@ -49,12 +56,26 @@ class StocktakeService
         });
     }
 
+    /** The area or spot whose QR code was scanned, or null if the code is something else. It must be in the counted branch. */
+    public function placeOf(Stocktake $doc, string $code, User $by): Area|Spot|null
+    {
+        $place = PlaceCode::find($code, $by);
+        if ($place && $place->branch_id !== $doc->location_id) {
+            throw ValidationException::withMessages(['code' => __('This code belongs to :branch, but you are counting :location.', [
+                'branch' => Branch::find($place->branch_id)->name.' · '.$place->name, 'location' => $doc->location->name,
+            ])]);
+        }
+
+        return $place;
+    }
+
     /**
+     * $place: the area or spot where the counter is ("a:<id>" | "s:<id>", Area::split).
      * A scanned or typed code: serial, inventory number, ERP number, ID or our QR label (its link).
      *
      * @return array{state: string, again: bool, item: StocktakeItem}
      */
-    public function scan(Stocktake $doc, string $code, User $by): array
+    public function scan(Stocktake $doc, string $code, User $by, ?string $place = null): array
     {
         $code = trim($code);
         if ($code === '') {
@@ -74,13 +95,13 @@ class StocktakeService
             $matches = $here;
         }
 
-        return $this->mark($doc, $matches->first(), Str::limit($code, 97), $by);
+        return $this->mark($doc, $matches->first(), Str::limit($code, 97), $by, $place);
     }
 
     /** Mark a listed device as seen without scanning (e.g. its label can't be read). */
-    public function see(Stocktake $doc, StocktakeItem $item, User $by): array
+    public function see(Stocktake $doc, StocktakeItem $item, User $by, ?string $place = null): array
     {
-        return $this->mark($doc, $item->asset, null, $by);
+        return $this->mark($doc, $item->asset, null, $by, $place);
     }
 
     /** Take back a scan. */
@@ -89,7 +110,7 @@ class StocktakeService
         DB::transaction(function () use ($doc, $item, $by) {
             $this->counting($doc, $by);
             $item->expected
-                ? $item->update(['scanned_at' => null, 'user_id' => null, 'code' => null])
+                ? $item->update(['scanned_at' => null, 'user_id' => null, 'code' => null, 'area_id' => null, 'spot_id' => null])
                 : $item->delete();
         });
     }
@@ -111,10 +132,11 @@ class StocktakeService
 
     /**
      * Fix the results. $move: ids of items registered elsewhere that belong here from now on.
+     * $relocate: ids of items whose area or spot becomes the one where they were seen.
      */
-    public function finish(Stocktake $doc, array $move, User $by): Stocktake
+    public function finish(Stocktake $doc, array $move, User $by, array $relocate = []): Stocktake
     {
-        return DB::transaction(function () use ($doc, $move, $by) {
+        return DB::transaction(function () use ($doc, $move, $relocate, $by) {
             $doc = $this->open($doc);
             $location = $doc->location;
             $items = $this->items($doc);
@@ -132,11 +154,19 @@ class StocktakeService
             }
 
             // Seen at the branch: the same as an on-site check.
-            $seen = $groups->get(StocktakeItem::FOUND, collect())->pluck('asset')->where('status', Asset::INSTALLED);
+            $misplaced = $groups->get(StocktakeItem::MISPLACED, collect());
+            $seen = $groups->get(StocktakeItem::FOUND, collect())->concat($misplaced)->pluck('asset')->where('status', Asset::INSTALLED);
             $this->stock->verify($seen, $by, $doc->code());
 
+            foreach ($misplaced->whereIn('id', $relocate)->groupBy(fn ($i) => $i->area_id.'|'.$i->spot_id) as $group) {
+                $this->stock->move($group->pluck('asset'), AssetMovement::RELOCATE, [...$group->first()->only(['area_id', 'spot_id']), 'comment' => $doc->code()], $by);
+                foreach ($group as $item) {
+                    $results[$item->id][0] = StocktakeItem::RELOCATED;
+                }
+            }
+
             foreach ($groups->get(StocktakeItem::ELSEWHERE, collect())->whereIn('id', $move) as $item) {
-                $this->stock->placeByCount($item->asset, $location, $by, $doc->code());
+                $this->stock->placeByCount($item->asset, $location, $by, $doc->code(), $item->only(['area_id', 'spot_id']));
                 $results[$item->id][0] = StocktakeItem::MOVED;
             }
 
@@ -162,7 +192,7 @@ class StocktakeService
     /** @return Collection<int, StocktakeItem> with their devices */
     public function items(Stocktake $doc): Collection
     {
-        return $doc->items()->with(['asset.product', 'asset.warehouse', 'asset.branch', 'asset.spot', 'asset.parent', 'user'])->get();
+        return $doc->items()->with(['asset.product', 'asset.warehouse', 'asset.branch', 'asset.area', 'asset.spot', 'asset.parent', 'user', 'area', 'spot'])->get();
     }
 
     /** Items by result, in the order of StocktakeItem::RESULTS. */
@@ -175,14 +205,19 @@ class StocktakeService
         return collect(StocktakeItem::RESULTS)->mapWithKeys(fn ($r) => [$r => $groups->get($r, collect())->values()]);
     }
 
-    private function mark(Stocktake $doc, ?Asset $asset, ?string $code, User $by): array
+    private function mark(Stocktake $doc, ?Asset $asset, ?string $code, User $by, ?string $place): array
     {
-        return DB::transaction(function () use ($doc, $asset, $code, $by) {
+        return DB::transaction(function () use ($doc, $asset, $code, $by, $place) {
             $this->counting($doc, $by);
+            [$areaId, $spotId] = filled($place) ? $this->stock->inside($doc->location_id, Area::split($place)) : [null, null];
             $item = $asset ? $doc->items()->firstOrNew(['asset_id' => $asset->id]) : $doc->items()->firstOrNew(['asset_id' => null, 'code' => $code]);
             $again = $item->scanned_at !== null;
             if (! $again) {
-                $item->fill(['scanned_at' => now(), 'user_id' => $by->id, 'code' => $code])->save();
+                $item->fill(['scanned_at' => now(), 'user_id' => $by->id, 'code' => $code, 'area_id' => $areaId, 'spot_id' => $spotId])->save();
+            } elseif ($areaId && [$item->area_id, $item->spot_id] !== [$areaId, $spotId]) {
+                // Scanned again at another place: the last one counts.
+                $item->update(['area_id' => $areaId, 'spot_id' => $spotId]);
+                $again = false;
             }
             $item->setRelation('asset', $asset);
 

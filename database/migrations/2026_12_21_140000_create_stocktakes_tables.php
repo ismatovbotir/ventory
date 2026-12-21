@@ -39,6 +39,8 @@ return new class extends Migration
             $table->boolean('expected')->default(false); // was registered here when the count started
             $table->timestamp('scanned_at')->nullable();
             $table->foreignUlid('user_id')->nullable()->constrained(); // who scanned it
+            $table->foreignUlid('area_id')->nullable()->constrained()->nullOnDelete(); // where in the branch it was seen
+            $table->foreignUlid('spot_id')->nullable()->constrained()->nullOnDelete();
             $table->string('result', 10)->nullable(); // set when finished: StocktakeItem::RESULTS
             $table->string('place')->nullable(); // where it was registered when finished
             $table->unique(['stocktake_id', 'asset_id']);

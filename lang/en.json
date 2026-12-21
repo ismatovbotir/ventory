@@ -1276,5 +1276,13 @@
     ":name, Telegram is connected. You will get a message about every new incoming sale. To stop, send /stop.": ":name, Telegram is connected. You will get a message about every new incoming sale. To stop, send /stop.",
     "Telegram is connected. To stop, send /stop.": "Telegram is connected. To stop, send /stop.",
     "To connect, open Incoming sales in Ventory and press Connect Telegram.": "To connect, open Incoming sales in Ventory and press Connect Telegram.",
-    "New incoming sale": "New incoming sale"
+    "New incoming sale": "New incoming sale",
+    "count.misplaced": "At another area or spot",
+    "count.relocated": "Area or spot corrected",
+    "Seen at": "Seen at",
+    "You are now at: :place": "You are now at: :place",
+    "This code belongs to :branch, but you are counting :location.": "This code belongs to :branch, but you are counting :location.",
+    "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.",
+    "Finishing the count gives the ticked devices the area or spot where they were seen.": "Finishing the count gives the ticked devices the area or spot where they were seen.",
+    "Correct the area or spot": "Correct the area or spot"
 }

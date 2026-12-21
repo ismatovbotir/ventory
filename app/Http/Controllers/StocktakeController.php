@@ -8,6 +8,7 @@ use App\Models\Stocktake;
 use App\Models\StocktakeItem;
 use App\Models\Warehouse;
 use App\Services\StocktakeService;
+use App\Support\PlaceCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,23 +53,33 @@ class StocktakeController extends Controller
     {
         $doc = $this->find($request, $stocktake)->load(['location', 'user', 'finisher', 'correction']);
 
-        return view('stocktakes.show', ['doc' => $doc, 'groups' => $this->service->groups($doc)]);
+        return view('stocktakes.show', ['doc' => $doc, 'place' => $request->string('place')->toString(),
+            'branch' => $doc->isCounting() ? Branch::with('areas.spots')->find($doc->location_id) : null, 'groups' => $this->service->groups($doc)]);
     }
 
     /** One scan: a code, or an item marked by hand. */
     public function scan(Request $request, string $stocktake): JsonResponse|RedirectResponse
     {
         $doc = $this->find($request, $stocktake);
-        $data = $request->validate(['code' => ['required_without:item', 'nullable', 'string', 'max:500'], 'item' => ['nullable', 'string']]);
+        $data = $request->validate(['code' => ['required_without:item', 'nullable', 'string', 'max:500'], 'item' => ['nullable', 'string'], 'place' => ['nullable', 'string', 'max:30']]);
+        $at = $data['place'] ?? null;
+        if (blank($data['item'] ?? null) && $doc->isCounting() && $place = $this->service->placeOf($doc, $data['code'], $request->user())) {
+            return $this->answer($request, $doc, __('You are now at: :place', ['place' => $place->name]), 'place', ['value' => PlaceCode::value($place), 'name' => $place->name]);
+        }
+
         $done = filled($data['item'] ?? null)
-            ? $this->service->see($doc, $doc->items()->whereNotNull('asset_id')->findOrFail($data['item']), $request->user())
-            : $this->service->scan($doc, $data['code'], $request->user());
+            ? $this->service->see($doc, $doc->items()->whereNotNull('asset_id')->findOrFail($data['item']), $request->user(), $at)
+            : $this->service->scan($doc, $data['code'], $request->user(), $at);
 
         $asset = $done['item']->asset;
         $name = $asset ? trim($asset->product?->name.' '.($asset->serial ?? $asset->inventory_number)) : $done['item']->code;
         $text = $done['again'] ? __('Already counted') : __('count.'.$done['state']);
 
-        return $this->answer($request, $doc, $text.': '.$name, $done['again'] ? 'again' : $done['state']);
+        if (! $done['again'] && $done['state'] === StocktakeItem::MISPLACED) {
+            $name .= '. '.__('Registered at').': '.$asset->placeName();
+        }
+
+        return $this->answer($request, $doc, $text.': '.$name, $done['again'] ? 'again' : $done['state'], filled($at) ? ['value' => $at] : null);
     }
 
     public function undo(Request $request, string $stocktake, string $item): JsonResponse|RedirectResponse
@@ -98,8 +109,8 @@ class StocktakeController extends Controller
     public function finish(Request $request, string $stocktake): RedirectResponse
     {
         $doc = $this->find($request, $stocktake);
-        $data = $request->validate(['move' => ['array'], 'move.*' => ['string']]);
-        $doc = $this->service->finish($doc, $data['move'] ?? [], $request->user());
+        $data = $request->validate(['move' => ['array'], 'move.*' => ['string'], 'relocate' => ['array'], 'relocate.*' => ['string']]);
+        $doc = $this->service->finish($doc, $data['move'] ?? [], $request->user(), $data['relocate'] ?? []);
 
         return redirect()->route('stocktakes.show', $doc)->with('status', $doc->correction_id
             ? __('Count finished. The missing devices are in a draft write-off: check it and post it.')
@@ -122,14 +133,14 @@ class StocktakeController extends Controller
     }
 
     /** The page's script gets the message and the redrawn lists; a plain form goes back to the page. */
-    private function answer(Request $request, Stocktake $doc, string $message, string $state): JsonResponse|RedirectResponse
+    private function answer(Request $request, Stocktake $doc, string $message, string $state, ?array $place = null): JsonResponse|RedirectResponse
     {
-        $ok = in_array($state, [StocktakeItem::FOUND, 'again'], true);
+        $ok = in_array($state, [StocktakeItem::FOUND, 'again', 'place'], true);
         if (! $request->expectsJson()) {
-            return redirect()->route('stocktakes.show', $doc)->with($ok ? 'status' : 'error', $message);
+            return redirect()->route('stocktakes.show', [$doc, 'place' => $place['value'] ?? null])->with($ok ? 'status' : 'error', $message);
         }
 
-        return response()->json(['message' => $message, 'state' => $state,
+        return response()->json(['message' => $message, 'state' => $state, 'place' => $state === 'place' ? $place : null,
             'html' => view('stocktakes.lists', ['doc' => $doc->load('location'), 'groups' => $this->service->groups($doc)])->render()]);
     }
 }

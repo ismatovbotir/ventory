@@ -14,6 +14,12 @@ class StocktakeItem extends Model
     /** Seen, and registered here. */
     public const FOUND = 'found';
 
+    /** Seen in this branch, but at another area or spot than registered. */
+    public const MISPLACED = 'misplaced';
+
+    /** The same, and its area or spot was corrected when the count was finished. */
+    public const RELOCATED = 'relocated';
+
     /** Registered here, not seen. */
     public const MISSING = 'missing';
 
@@ -29,11 +35,14 @@ class StocktakeItem extends Model
     /** Was here when the count started, moved away since: not missing. */
     public const LEFT = 'left';
 
-    public const RESULTS = [self::MISSING, self::ELSEWHERE, self::MOVED, self::UNKNOWN, self::LEFT, self::FOUND];
+    public const RESULTS = [self::MISSING, self::MISPLACED, self::RELOCATED, self::ELSEWHERE, self::MOVED, self::UNKNOWN, self::LEFT, self::FOUND];
+
+    /** Seen, and registered at this location. */
+    public const PRESENT = [self::FOUND, self::MISPLACED, self::RELOCATED];
 
     public $timestamps = false;
 
-    protected $fillable = ['stocktake_id', 'asset_id', 'code', 'expected', 'scanned_at', 'user_id', 'result', 'place'];
+    protected $fillable = ['stocktake_id', 'asset_id', 'code', 'expected', 'scanned_at', 'user_id', 'area_id', 'spot_id', 'result', 'place'];
 
     protected function casts(): array
     {
@@ -50,6 +59,30 @@ class StocktakeItem extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function spot(): BelongsTo
+    {
+        return $this->belongsTo(Spot::class);
+    }
+
+    /** The area or spot where it was seen, if the counter said it. */
+    public function seenAt(): ?string
+    {
+        return collect([$this->area?->name, $this->spot?->name])->filter()->implode(' · ') ?: null;
+    }
+
+    /** Seen in an area: any spot of that area is right. Seen at a spot: exactly that spot. */
+    private function misplaced(): bool
+    {
+        return $this->area_id !== null && ($this->spot_id !== null
+            ? $this->asset->spot_id !== $this->spot_id
+            : $this->asset->area_id !== $this->area_id);
+    }
+
     /** The result as of now, or the fixed one of a finished count. */
     public function state(string $locationId): string
     {
@@ -61,6 +94,10 @@ class StocktakeItem extends Model
         }
         $here = $this->asset->isAt($locationId);
 
-        return $this->scanned_at ? ($here ? self::FOUND : self::ELSEWHERE) : ($here ? self::MISSING : self::LEFT);
+        return match (true) {
+            ! $this->scanned_at => $here ? self::MISSING : self::LEFT,
+            ! $here => self::ELSEWHERE,
+            default => $this->misplaced() ? self::MISPLACED : self::FOUND,
+        };
     }
 }

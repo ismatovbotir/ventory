@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
 use App\Models\Asset;
 use App\Models\AssetMovement;
 use App\Models\Branch;
@@ -9,6 +10,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
+use App\Models\Spot;
 use App\Models\StockCorrection;
 use App\Models\Stocktake;
 use App\Models\StocktakeItem;
@@ -17,6 +19,7 @@ use App\Models\Warehouse;
 use App\Services\LabelService;
 use App\Services\StockService;
 use App\Services\StocktakeService;
+use App\Support\PlaceCode;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -277,5 +280,61 @@ class StocktakeTest extends TestCase
         app(StocktakeService::class)->start($this->central, [], $this->owner);
 
         $this->post("/corrections/{$correction->id}/unpost")->assertSessionHasErrors('lines');
+    }
+
+    public function test_place_codes_show_and_correct_the_area_or_spot(): void
+    {
+        $main = Area::where('branch_id', $this->branch->id)->where('is_main', true)->sole();
+        $office = Area::create(['branch_id' => $this->branch->id, 'name' => 'Office']);
+        [$one, $two] = [Spot::create(['branch_id' => $this->branch->id, 'name' => 'Lane 1']), Spot::create(['branch_id' => $this->branch->id, 'name' => 'Lane 2'])];
+        $foreign = Spot::create(['branch_id' => $this->other->id, 'name' => 'Far lane']);
+        $stock = app(StockService::class);
+        foreach (['A1' => $one, 'A2' => $one, 'A3' => $one, 'A4' => $two] as $serial => $spot) {
+            $stock->move($this->devices([$serial]), AssetMovement::ISSUE, ['branch_id' => $this->branch->id, 'spot_id' => $spot->id], $this->owner);
+        }
+        $this->devices(['B1'], $this->other);
+        $doc = $this->start($this->branch->id);
+        $at = fn (string $serial, ?string $place) => $this->postJson("/stocktakes/{$doc->id}/scan", ['code' => $serial, 'place' => $place]);
+
+        // A place code chooses the place and counts nothing; one of another branch is refused.
+        $this->scan($doc, PlaceCode::of($two))->assertOk()->assertJson(['state' => 'place', 'place' => ['value' => 's:'.$two->id, 'name' => 'Lane 2']]);
+        $this->scan($doc, PlaceCode::of($foreign))->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->assertSame([4, 0], [$doc->items()->count(), $doc->items()->whereNotNull('scanned_at')->count()]);
+        $this->post("/stocktakes/{$doc->id}/scan", ['code' => PlaceCode::of($two)])->assertRedirect("/stocktakes/{$doc->id}?place=s%3A{$two->id}"); // without the script
+
+        $at('A1', 's:'.$two->id)->assertJson(['state' => 'misplaced']);
+        $at('A2', 's:'.$two->id)->assertJson(['state' => 'misplaced']);
+        $at('A4', 's:'.$two->id)->assertJson(['state' => 'found']);
+        $at('A3', 'a:'.$main->id)->assertJson(['state' => 'found']); // Lane 1 is in the main area
+        $at('A3', 'a:'.$office->id)->assertJson(['state' => 'misplaced']); // scanned again elsewhere: the last place counts
+        $at('A3', null)->assertJson(['state' => 'again']);
+        $at('A3', 's:'.$one->id)->assertJson(['state' => 'found']);
+        $at('B1', 's:'.$two->id)->assertJson(['state' => 'elsewhere']);
+        $at('A1', 's:'.$foreign->id)->assertUnprocessable();
+        $this->assertSame($one->id, $this->serial('A1')->spot_id); // nothing changes while counting
+        $this->get("/stocktakes/{$doc->id}?place=s:{$two->id}")->assertOk()->assertSee('At another area or spot')->assertSee('Seen at')->assertSee('id="place"', false);
+
+        // Ticked: corrected. Not ticked: stays where it is registered. Both were seen. From elsewhere: straight to the spot.
+        $id = fn (string $serial) => $doc->items()->where('asset_id', $this->serial($serial)->id)->value('id');
+        $this->post("/stocktakes/{$doc->id}/finish", ['relocate' => [$id('A1'), $id('A4')], 'move' => [$id('B1')]])->assertSessionHasNoErrors();
+        $this->assertSame([$two->id, $one->id, $two->id], [$this->serial('A1')->spot_id, $this->serial('A2')->spot_id, $this->serial('B1')->spot_id]);
+        $this->assertNotNull($this->serial('A1')->verified_at);
+        $this->assertNotNull($this->serial('A2')->verified_at);
+        $this->assertSame('IC-000001', AssetMovement::where('type', 'relocate')->sole()->comment);
+        $this->assertSame(['found' => 2, 'misplaced' => 1, 'moved' => 1, 'relocated' => 1], $doc->items()->get()->countBy('result')->sortKeys()->all());
+        $this->assertStringContainsString('Lane 1', $doc->items()->where('result', 'relocated')->value('place'));
+        $this->assertSame(0, StockCorrection::count());
+        $this->get("/stocktakes/{$doc->id}")->assertOk()->assertSee('Area or spot corrected');
+
+        // Undo forgets the place; a warehouse has no places.
+        $doc = $this->start($this->branch->id);
+        $item = $doc->items()->where('asset_id', $this->serial('A1')->id)->sole();
+        $this->postJson("/stocktakes/{$doc->id}/scan", ['code' => 'A1', 'place' => 's:'.$two->id])->assertJson(['state' => 'found']);
+        $this->assertSame($two->id, $item->fresh()->spot_id);
+        $this->deleteJson("/stocktakes/{$doc->id}/items/{$item->id}")->assertOk();
+        $this->assertSame([null, null], [$item->fresh()->area_id, $item->fresh()->spot_id]);
+        $doc = $this->start($this->central->id);
+        $this->get("/stocktakes/{$doc->id}")->assertOk()->assertDontSee('id="place"', false);
+        $this->scan($doc, PlaceCode::of($two))->assertUnprocessable();
     }
 }

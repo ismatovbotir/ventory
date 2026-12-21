@@ -1276,5 +1276,13 @@
     ":name, Telegram is connected. You will get a message about every new incoming sale. To stop, send /stop.": ":name, Telegram пайваст шуд. Дар бораи ҳар фурӯши нави воридотӣ паём мегиред. Барои қатъ /stop фиристед.",
     "Telegram is connected. To stop, send /stop.": "Telegram пайваст аст. Барои қатъ /stop фиристед.",
     "To connect, open Incoming sales in Ventory and press Connect Telegram.": "Барои пайваст дар Ventory «Фурӯшҳои воридотӣ»-ро кушода, «Пайваст кардани Telegram»-ро пахш кунед.",
-    "New incoming sale": "Фурӯши нави воридотӣ"
+    "New incoming sale": "Фурӯши нави воридотӣ",
+    "count.misplaced": "Дар бахш ё ҷойи дигар",
+    "count.relocated": "Бахш ё ҷой ислоҳ шуд",
+    "Seen at": "Дар куҷо дида шуд",
+    "You are now at: :place": "Шумо ҳоло дар ин ҷо: :place",
+    "This code belongs to :branch, but you are counting :location.": "Ин рамз ба :branch тааллуқ дорад, шумо бошед :location-ро ҳисоб мекунед.",
+    "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Ихтиёрӣ: рамзи QR-и бахш ё ҷойро скан кунед ё аз ин ҷо интихоб кунед. Дастгоҳҳои навбатӣ дар ҳамон ҷо ҳисоб мешаванд.",
+    "Finishing the count gives the ticked devices the area or spot where they were seen.": "Ҳангоми анҷоми ҳисоб ба дастгоҳҳои қайдшуда бахш ё ҷойе навишта мешавад, ки дар он дида шудаанд.",
+    "Correct the area or spot": "Ислоҳи бахш ё ҷой"
 }

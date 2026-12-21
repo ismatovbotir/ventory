@@ -1276,5 +1276,13 @@
     ":name, Telegram is connected. You will get a message about every new incoming sale. To stop, send /stop.": ":name, Telegram подключён. Вы будете получать сообщение о каждой новой входящей продаже. Чтобы отключить, отправьте /stop.",
     "Telegram is connected. To stop, send /stop.": "Telegram подключён. Чтобы отключить, отправьте /stop.",
     "To connect, open Incoming sales in Ventory and press Connect Telegram.": "Чтобы подключиться, откройте «Входящие продажи» в Ventory и нажмите «Подключить Telegram».",
-    "New incoming sale": "Новая входящая продажа"
+    "New incoming sale": "Новая входящая продажа",
+    "count.misplaced": "В другой зоне или месте",
+    "count.relocated": "Зона или место исправлены",
+    "Seen at": "Где увидели",
+    "You are now at: :place": "Вы сейчас здесь: :place",
+    "This code belongs to :branch, but you are counting :location.": "Этот код относится к :branch, а вы считаете :location.",
+    "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Необязательно: отсканируйте QR-код зоны или места либо выберите здесь. Следующие устройства считаются там.",
+    "Finishing the count gives the ticked devices the area or spot where they were seen.": "При завершении подсчёта отмеченным устройствам записывается зона или место, где их увидели.",
+    "Correct the area or spot": "Исправить зону или место"
 }

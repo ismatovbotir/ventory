@@ -424,11 +424,11 @@ class StockService
     /**
      * An inventory count found the unit at another place than registered: register it
      * there directly (the comment is the count's code). A faulty unit stays faulty in a
-     * warehouse; at a branch it is installed.
+     * warehouse; at a branch it is installed, at the area or spot where it was $seen (default: the main area).
      */
-    public function placeByCount(Asset $asset, Location $location, User $by, string $code): void
+    public function placeByCount(Asset $asset, Location $location, User $by, string $code, array $seen = []): void
     {
-        DB::transaction(function () use ($asset, $location, $by, $code) {
+        DB::transaction(function () use ($asset, $location, $by, $code, $seen) {
             $asset = Asset::whereKey($asset->id)->lockForUpdate()->firstOrFail();
             if (! in_array($asset->status, Asset::PLACED, true)) {
                 throw ValidationException::withMessages(['finish' => __('Not possible for these units in their current status: :list', ['list' => $asset->serial ?? $asset->inventory_number])]);
@@ -436,7 +436,7 @@ class StockService
             $this->assertFree(collect([$asset]), 'finish');
             $from = ['warehouse' => $asset->warehouse_id, 'branch' => $asset->branch_id];
             $warehouse = $location->isWarehouse();
-            $areaId = $warehouse ? null : $this->inside($location->id, [])[0];
+            [$areaId, $spotId] = $warehouse ? [null, null] : $this->inside($location->id, $seen);
             $asset->update([
                 'status' => match (true) {
                     ! $warehouse => Asset::INSTALLED,
@@ -444,10 +444,10 @@ class StockService
                     default => Asset::IN_WH,
                 },
                 'warehouse_id' => $warehouse ? $location->id : null, 'branch_id' => $warehouse ? null : $location->id,
-                'area_id' => $areaId, 'spot_id' => null, 'employee_id' => null,
+                'area_id' => $areaId, 'spot_id' => $spotId, 'employee_id' => null,
                 'installed_at' => $warehouse ? null : today(), 'verified_at' => $warehouse ? null : now(),
             ]);
-            $this->log($asset, AssetMovement::COUNT, $by, $from, [$warehouse ? 'warehouse' : 'branch' => $location->id, 'area' => $areaId], comment: $code);
+            $this->log($asset, AssetMovement::COUNT, $by, $from, [$warehouse ? 'warehouse' : 'branch' => $location->id, 'area' => $areaId, 'location' => $spotId], comment: $code);
         });
     }
 

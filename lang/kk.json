@@ -1276,5 +1276,13 @@
     ":name, Telegram is connected. You will get a message about every new incoming sale. To stop, send /stop.": ":name, Telegram қосылды. Әр жаңа кіріс сату туралы хабар аласыз. Тоқтату үшін /stop жіберіңіз.",
     "Telegram is connected. To stop, send /stop.": "Telegram қосылған. Тоқтату үшін /stop жіберіңіз.",
     "To connect, open Incoming sales in Ventory and press Connect Telegram.": "Қосу үшін Ventory-де «Кіріс сатулар» бетін ашып, «Telegram қосу» батырмасын басыңыз.",
-    "New incoming sale": "Жаңа кіріс сату"
+    "New incoming sale": "Жаңа кіріс сату",
+    "count.misplaced": "Басқа аймақта не орында",
+    "count.relocated": "Аймақ не орын түзетілді",
+    "Seen at": "Көрген жері",
+    "You are now at: :place": "Қазір осындасыз: :place",
+    "This code belongs to :branch, but you are counting :location.": "Бұл код :branch орнына тиесілі, ал сіз :location санап жатырсыз.",
+    "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Міндетті емес: аймақтың не орынның QR-кодын сканерлеңіз немесе осы жерден таңдаңыз. Келесі құрылғылар сол жерде саналады.",
+    "Finishing the count gives the ticked devices the area or spot where they were seen.": "Санау аяқталғанда белгіленген құрылғыларға олар көрілген аймақ не орын жазылады.",
+    "Correct the area or spot": "Аймақты не орынды түзету"
 }
