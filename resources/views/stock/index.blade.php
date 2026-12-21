@@ -67,13 +67,13 @@
             @if ($branch)
                 <div class="card mb16">
                     <div class="ph" style="margin:0 0 10px">
-                        <h3 style="margin:0">{{ $branch->name }}</h3>
+                        <h3 style="margin:0"><x-place-link :location="$branch" /></h3>
                         @if ($canBranches)<a class="btn sm" href="{{ route('locations.index', ['edit' => $branch->id]) }}">{{ __('Edit') }}</a>@endif
                     </div>
                     <div class="kv" style="margin:0">
                         <div>{{ __('Region') }}</div><div>{{ $branch->region->label() }}@if ($branch->city) · {{ $branch->city->label() }}@endif</div>
                         <div>{{ __('Address') }}</div><div>{{ $branch->address ?? '—' }}@if ($branch->map_url) · <a href="{{ $branch->map_url }}" target="_blank" rel="noopener noreferrer">{{ __('Open on map') }} ↗</a>@endif</div>
-                        <div>{{ __('Served by warehouse') }}</div><div>{{ $branch->servingWarehouse?->name ?? '—' }}</div>
+                        <div>{{ __('Served by warehouse') }}</div><div><x-place-link :location="$branch->servingWarehouse" /></div>
                         <div>{{ __('Responsible person') }}</div><div>{{ $branch->responsible?->label() ?? '—' }}</div>
                         <div>{{ __('Areas and spots') }}</div>
                         <div>
@@ -90,7 +90,7 @@
                     <div class="small muted">{{ __('Branches') }}: {{ $tree['branches']->where('region_id', $region->id)->count() }} · {{ __('Warehouses in the region') }}: {{ $tree['warehouses']->where('region_id', $region->id)->pluck('name')->implode(', ') ?: '—' }}</div>
                 </div>
             @elseif ($warehouse)
-                <div class="card mb16"><h3 style="margin:0">{{ $warehouse->name }}</h3></div>
+                <div class="card mb16"><h3 style="margin:0"><x-place-link :location="$warehouse" /></h3></div>
             @endif
 
             <form method="GET" class="filters">

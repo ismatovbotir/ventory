@@ -60,6 +60,16 @@ class AreaController extends Controller
         return $this->back($branch->id)->with('status', __('Saved.'));
     }
 
+    /** Rename a spot. Its QR code holds the id, so printed codes keep working. */
+    public function updateSpot(Request $request, Spot $spot): RedirectResponse
+    {
+        $spot->update($request->validateWithBag('spot', [
+            'name' => ['required', 'string', 'max:100', Rule::unique('spots')->where('branch_id', $spot->branch_id)->ignore($spot->id)],
+        ]));
+
+        return $this->back($spot->branch_id)->with('status', __('Saved.'));
+    }
+
     public function destroySpot(Spot $spot): RedirectResponse
     {
         if (Asset::where('spot_id', $spot->id)->exists() || AssetMovement::where('to_spot_id', $spot->id)->exists() || Handover::where('spot_id', $spot->id)->exists()) {

@@ -77,9 +77,9 @@ class Directories
                 'title' => 'Test tools',
                 'names' => ['uz', 'ru', 'en'],
                 'parent' => null,
-                'extra' => ['calibration_months' => 'Calibration, months (empty = no certificate needed)'],
+                'extra' => [],
                 'image' => false,
-                'usedBy' => ['maintenance_steps' => 'test_tool_id', 'tool_units' => 'test_tool_id'],
+                'usedBy' => ['maintenance_steps' => 'test_tool_id'],
             ],
             'units' => [
                 'model' => Unit::class,

@@ -101,7 +101,6 @@ return [
             'steps' => [
                 'Ventory prepares maintenance templates: what is tested on each kind of equipment and how often, e.g. scales every week (thermal head, buttons, zero, reference weights). See them on <b>Maintenance templates</b>.',
                 'Switch off a template you don\'t need, or press <b>Copy and change</b> to set your own steps and limits. You can also add a <b>New template</b> for a category or for specific models.',
-                'Add your instruments on <b>Test tools</b>: serial number, certificate number and expiry date. An instrument with an expired certificate cannot be used in a test.',
                 '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits.',
                 'For thermal printers enter the print head km on the device page with <b>Enter reading</b>. Ventory predicts the next test and warns when the head is near the end of its life. Tick <b>Part replaced</b> when the head is replaced.',
             ],

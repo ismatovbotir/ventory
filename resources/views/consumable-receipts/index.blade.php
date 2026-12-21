@@ -37,7 +37,7 @@
                         <td><a class="b" href="{{ route('consumable-receipts.show', $r) }}">{{ $r->code() }}</a></td>
                         <td><span class="badge {{ $r->isDraft() ? 'b-amb' : 'b-grn' }}">{{ __('receipt.'.$r->status) }}</span></td>
                         <td>{{ $r->date->format('d.m.Y') }}</td>
-                        <td>{{ $r->warehouse->name }}</td>
+                        <td><x-place-link :location="$r->warehouse" /></td>
                         <td class="mono">{{ $r->supplier_inn ?? '—' }}</td>
                         <td>{{ $r->invoice_number ?? '—' }}</td>
                         <td class="b">{{ count($r->lines) }}</td>

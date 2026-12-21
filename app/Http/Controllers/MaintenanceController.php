@@ -6,7 +6,6 @@ use App\Models\Asset;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceResult;
 use App\Models\MaintenanceTemplate;
-use App\Models\ToolUnit;
 use App\Services\MaintenanceService;
 use App\Services\ServiceRequestService;
 use App\Services\StockService;
@@ -74,8 +73,6 @@ class MaintenanceController extends Controller
             'template' => $template,
             'foreign' => $foreign,
             'due' => $this->maintenance->due($asset, $template),
-            // The performer's own instruments (a service center uses its own).
-            'tools' => ToolUnit::with('tool')->whereIn('test_tool_id', $template->steps->pluck('test_tool_id')->filter())->orderBy('serial')->get()->groupBy('test_tool_id'),
         ]);
     }
 
@@ -85,13 +82,12 @@ class MaintenanceController extends Controller
         [$asset, $foreign] = $this->asset($request, $asset);
         $template = $this->template($asset, $template);
         $request->validate([
-            'steps' => ['array'], 'tools' => ['array'], 'photos' => ['array'],
+            'steps' => ['array'], 'photos' => ['array'],
             'comment' => ['nullable', 'string', 'max:2000'],
         ]);
 
         $input = [
             'steps' => $request->input('steps', []),
-            'tools' => $request->input('tools', []),
             'photos' => $request->file('photos', []),
             'comment' => $request->input('comment'),
         ];
@@ -110,7 +106,7 @@ class MaintenanceController extends Controller
         $report = $this->reportFor($request, $report);
 
         return view('maintenance.report', [
-            'report' => Tenant::asSystem(fn () => $report->load(['asset.product', 'branch', 'user', 'results.toolUnit.tool'])),
+            'report' => Tenant::asSystem(fn () => $report->load(['asset.product', 'branch', 'user', 'results'])),
             'foreign' => $report->holding_id !== $request->user()->holding_id,
         ]);
     }

@@ -58,7 +58,8 @@ class EmployeesTest extends TestCase
         $this->post('/employees', ['name' => 'Malika', 'position' => 'Cashier', 'location_id' => $this->branch->id])->assertSessionHasNoErrors()->assertRedirect('/employees');
         $malika = Employee::where('name', 'Malika')->sole();
         $this->assertMatchesRegularExpression('/^[2-9A-Z]{12}$/', $malika->badge_code);
-        $this->get('/employees')->assertOk()->assertSee('Malika')->assertSee('Chilonzor')->assertSee('Owner One');
+        $this->get('/employees')->assertOk()->assertSee('Malika')->assertSee('Chilonzor')->assertSee('Owner One')
+            ->assertSee('form="badges" class="btn" data-needs-pick disabled', false); // until somebody is ticked
 
         // The company's own card instead of the made code; unique in the company, printable characters only.
         $edit = ['name' => 'Malika K.', 'position' => 'Senior cashier'];

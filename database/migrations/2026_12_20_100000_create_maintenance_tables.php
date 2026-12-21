@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Periodic maintenance tests (module 09).
  *
  * - test_tools: system directory (super admin) of instruments used in tests,
- *   e.g. a reference weight set; calibration_months says how long a
- *   calibration certificate is valid (null = no certificate needed).
- * - tool_units: a company's own instruments with their certificates.
+ *   e.g. a reference weight set.
  * - maintenance_templates: global (holding_id null, super admin) or a
  *   company's own; interval in days and/or every N units of a counter.
  * - maintenance_steps: ordered checklist of a template.
@@ -27,21 +25,7 @@ return new class extends Migration
             $table->string('uz');
             $table->string('ru');
             $table->string('en');
-            $table->unsignedSmallInteger('calibration_months')->nullable();
             $table->timestamps();
-        });
-
-        Schema::create('tool_units', function (Blueprint $table) {
-            $table->ulid('id')->primary();
-            $table->foreignUlid('holding_id')->constrained();
-            $table->foreignId('test_tool_id')->constrained();
-            $table->string('serial');
-            $table->string('certificate_number')->nullable();
-            $table->date('valid_until')->nullable();
-            $table->string('certificate')->nullable(); // uploaded scan, public disk
-            $table->timestamps();
-
-            $table->unique(['holding_id', 'test_tool_id', 'serial']);
         });
 
         Schema::create('maintenance_templates', function (Blueprint $table) {
@@ -125,7 +109,6 @@ return new class extends Migration
             $table->string('value')->nullable();
             $table->boolean('passed')->nullable(); // null for photo / text
             $table->string('photo_id')->nullable(); // Telegram file_id (App\Services\TelegramMedia)
-            $table->foreignUlid('tool_unit_id')->nullable()->constrained();
         });
 
         Schema::create('counter_readings', function (Blueprint $table) {
@@ -143,7 +126,7 @@ return new class extends Migration
     public function down(): void
     {
         foreach (['counter_readings', 'maintenance_results', 'maintenance_reports', 'maintenance_steps', 'maintenance_template_disabled',
-            'maintenance_template_product', 'maintenance_template_category', 'maintenance_templates', 'tool_units', 'test_tools'] as $table) {
+            'maintenance_template_product', 'maintenance_template_category', 'maintenance_templates', 'test_tools'] as $table) {
             Schema::dropIfExists($table);
         }
     }

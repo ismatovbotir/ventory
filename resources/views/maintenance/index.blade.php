@@ -12,7 +12,6 @@
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('mtemplates.index') }}">{{ __('Maintenance templates') }}</a>
-            <a class="btn" href="{{ route('tools.index') }}">{{ __('Test tools') }}</a>
         </div>
     </div>
 

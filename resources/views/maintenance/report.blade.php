@@ -31,7 +31,7 @@
 
     <div class="tbl">
         <table>
-            <thead><tr><th>#</th><th>{{ __('Step') }}</th><th>{{ __('Value') }}</th><th>{{ __('Allowed') }}</th><th>{{ __('Instrument') }}</th><th>{{ __('Result') }}</th></tr></thead>
+            <thead><tr><th>#</th><th>{{ __('Step') }}</th><th>{{ __('Value') }}</th><th>{{ __('Allowed') }}</th><th>{{ __('Result') }}</th></tr></thead>
             <tbody>
                 @foreach ($report->results as $r)
                     <tr>
@@ -44,7 +44,6 @@
                             @endif
                         </td>
                         <td class="muted small">@if (in_array($r->type, ['measure', 'count'], true)){{ $r->min !== null ? $r->min + 0 : '…' }} – {{ $r->max !== null ? $r->max + 0 : '…' }} {{ $r->unit }}@endif</td>
-                        <td class="small">{{ $r->toolUnit?->label() }}@if ($r->toolUnit?->certificate_number)<div class="muted">№ {{ $r->toolUnit->certificate_number }}</div>@endif</td>
                         <td>
                             @if ($r->passed === true)<span class="badge b-grn">✓</span>
                             @elseif ($r->passed === false)<span class="badge b-red">✗</span>

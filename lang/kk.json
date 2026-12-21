@@ -404,7 +404,6 @@
     "every :n :unit": "әр :n :unit",
     "Switched off: :name": "Өшірілді: :name",
     "Switched on: :name": "Қосылды: :name",
-    "Calibration, months (empty = no certificate needed)": "Тексеру, ай (бос = куәлік қажет емес)",
     "No templates yet.": "Әзірге регламенттер жоқ.",
     "The part is near the end of its life. Replace it soon.": "Бөлшектің ресурсы таусылуға жақын. Жақында ауыстырыңыз.",
     "No reports yet.": "Әзірге есептер жоқ.",
@@ -1284,5 +1283,16 @@
     "This code belongs to :branch, but you are counting :location.": "Бұл код :branch орнына тиесілі, ал сіз :location санап жатырсыз.",
     "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Міндетті емес: аймақтың не орынның QR-кодын сканерлеңіз немесе осы жерден таңдаңыз. Келесі құрылғылар сол жерде саналады.",
     "Finishing the count gives the ticked devices the area or spot where they were seen.": "Санау аяқталғанда белгіленген құрылғыларға олар көрілген аймақ не орын жазылады.",
-    "Correct the area or spot": "Аймақты не орынды түзету"
+    "Correct the area or spot": "Аймақты не орынды түзету",
+    "Go to another location": "Басқа орналасуға өту",
+    "All consumables": "Барлық шығын материалдары",
+    "Branches it serves": "Қызмет көрсететін филиалдары",
+    "Not verified for 30 days": "30 күн тексерілмеген",
+    "Open tickets": "Ашық тикеттер",
+    "Count in progress": "Санау жүріп жатыр",
+    "Last inventory count": "Соңғы түгендеу",
+    "Add spot": "Орын қосу",
+    "Rename": "Атауын өзгерту",
+    "A printed QR code keeps working, but still shows the old name.": "Басып шығарылған QR-код жұмыс істей береді, бірақ онда ескі атауы қалады.",
+    "Tick at least one employee": "Кемінде бір қызметкерді белгілеңіз"
 }

@@ -112,7 +112,7 @@ class HandoverTest extends TestCase
         $this->scan($doc, $this->cashier->badge_code)->assertSessionHasErrors('code');
         $this->post("/handovers/{$doc->id}/cancel")->assertSessionHasErrors('code');
         $this->get('/handovers')->assertOk()->assertSee('HO-000001')->assertSee('Chilonzor · Main area · Kassa 3');
-        $this->get('/stock?employee='.$this->cashier->id)->assertOk()->assertSee('A1')->assertDontSee('A3');
+        $this->get('/stock?employee='.$this->cashier->id)->assertOk()->assertSee('A1')->assertDontSee(route('stock.show', Asset::where('serial', 'A3')->sole()), false);
     }
 
     public function test_pass_to_another_person_and_take_back(): void
@@ -289,7 +289,7 @@ class HandoverTest extends TestCase
 
         // In the search on Devices it shows what is there.
         $this->give(['A1'], $this->cashier);
-        $this->followingRedirects()->get('/stock?q='.$code)->assertOk()->assertSee('A1')->assertSee('Main area · Kassa 3')->assertDontSee('A2');
+        $this->followingRedirects()->get('/stock?q='.$code)->assertOk()->assertSee('A1')->assertSee('Main area · Kassa 3')->assertDontSee(route('stock.show', $this->unit('A2')), false);
 
         // Another company finds nothing.
         $this->actingAs(User::factory()->create());

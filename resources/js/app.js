@@ -84,3 +84,21 @@ document.querySelectorAll('select[data-inside]').forEach((select) => {
     branch.addEventListener('change', narrow);
     narrow();
 });
+
+// Buttons for ticked rows ([data-needs-pick], form="<id>"): disabled until a checkbox of the same form is ticked,
+// with the number in [data-picked]. [data-pick-all] ticks every row.
+const pickers = document.querySelectorAll('[data-needs-pick][form]');
+if (pickers.length) {
+    const boxes = [...document.querySelectorAll('input[type="checkbox"][form]')].filter((b) => [...pickers].some((p) => p.getAttribute('form') === b.getAttribute('form')));
+    const all = document.querySelector('[data-pick-all]');
+    const show = () => {
+        const n = boxes.filter((b) => b.checked).length;
+        pickers.forEach((p) => { p.disabled = n === 0; });
+        document.querySelectorAll('[data-picked]').forEach((s) => { s.textContent = n ? `(${n})` : ''; });
+        if (all) all.checked = n > 0 && n === boxes.length;
+    };
+    all?.addEventListener('change', () => { boxes.forEach((b) => { b.checked = all.checked; }); show(); });
+    boxes.forEach((b) => b.addEventListener('change', show));
+    window.addEventListener('pageshow', show); // coming back, the browser may restore the ticks
+    show();
+}

@@ -9,7 +9,7 @@
         <div>
             <h1>{{ __('Ticket') }} {{ $ticket->code() }} <span class="badge {{ \App\Models\Ticket::BADGES[$ticket->status] }}">{{ __('ticket.'.$ticket->status) }}</span>
                 @if ($ticket->priority === 'high')<span class="badge b-red">{{ __('priority.high') }}</span>@endif</h1>
-            <div class="sub">{{ __('ticket.type.'.$ticket->type) }} · {{ $ticket->branch->name }}@if ($ticket->warehouse) → {{ $ticket->warehouse->name }}@endif · {{ $ticket->created_at->format('d.m.Y H:i') }}</div>
+            <div class="sub">{{ __('ticket.type.'.$ticket->type) }} · <x-place-link :location="$ticket->branch" />@if ($ticket->warehouse) → <x-place-link :location="$ticket->warehouse" />@endif · {{ $ticket->created_at->format('d.m.Y H:i') }}</div>
         </div>
         <div class="acts"><a class="btn" href="{{ route('tickets.index') }}">← {{ __('Tickets') }}</a></div>
     </div>

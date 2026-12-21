@@ -24,7 +24,7 @@ class ListModalsTest extends TestCase
         $wh = Warehouse::create(['name' => 'Central', 'region_id' => Region::value('id')]);
         $member = User::factory()->role(Role::VIEWER)->create(['holding_id' => $owner->holding_id, 'name' => 'Aziz']);
 
-        foreach (['/locations' => 'location-modal', '/users' => 'member-modal', '/maintenance/tools' => 'tool-modal', '/service-centers' => 'outside-modal'] as $url => $modal) {
+        foreach (['/locations' => 'location-modal', '/users' => 'member-modal', '/service-centers' => 'outside-modal'] as $url => $modal) {
             $html = $this->get($url)->assertOk()->assertSee('data-open-modal="'.$modal.'"', false)->getContent();
             $this->assertMatchesRegularExpression('/id="'.$modal.'"\s+hidden/', $html, $url);
         }

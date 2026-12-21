@@ -31,7 +31,7 @@
                 @forelse ($counts as $c)
                     <tr>
                         <td><a class="b mono" href="{{ route('stocktakes.show', $c) }}">{{ $c->code() }}</a></td>
-                        <td>{{ $c->location?->name }}</td>
+                        <td><x-place-link :location="$c->location" /></td>
                         <td><span class="badge {{ \App\Models\Stocktake::BADGES[$c->status] }}">{{ __('stocktake.'.$c->status) }}</span></td>
                         <td>{{ $c->date->format('d.m.Y') }}</td>
                         <td>{{ $c->scanned_count }} <span class="small muted">/ {{ $c->expected_count }}</span></td>
@@ -47,12 +47,12 @@
     {{ $counts->links('partials.pagination') }}
 
     @can('stocktake.count')
-        <x-form-modal id="count-modal" :title="__('Start a count')" :action="route('stocktakes.store')" :back="route('stocktakes.index')" :submit="__('Start')">
+        <x-form-modal id="count-modal" :title="__('Start a count')" :action="route('stocktakes.store')" :back="route('stocktakes.index')" :submit="__('Start')" :open="$errors->any() || ! empty($filters['start'])">
             <div class="fld">
                 <label for="location_id">{{ __('Location') }}</label>
                 <select id="location_id" name="location_id" required>
                     <option value="">—</option>
-                    @include('stocktakes.locations', ['selected' => old('location_id')])
+                    @include('stocktakes.locations', ['selected' => old('location_id', $filters['start'] ?? null)])
                 </select>
                 @error('location_id')<span class="err-text">{{ $message }}</span>@enderror
             </div>

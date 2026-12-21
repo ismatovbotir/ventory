@@ -39,7 +39,6 @@ use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TelegramController;
 use App\Http\Controllers\TicketController;
-use App\Http\Controllers\ToolUnitController;
 use App\Http\Middleware\SetLocale;
 use App\Models\Role;
 use App\Support\DevLogin;
@@ -279,9 +278,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/maintenance/templates/{template}', [MaintenanceTemplateController::class, 'destroy'])->name('mtemplates.destroy');
         Route::post('/maintenance/templates/{template}/clone', [MaintenanceTemplateController::class, 'clone'])->name('mtemplates.clone');
         Route::post('/maintenance/templates/{template}/toggle', [MaintenanceTemplateController::class, 'toggle'])->name('mtemplates.toggle');
-        Route::get('/maintenance/tools', [ToolUnitController::class, 'index'])->name('tools.index');
-        Route::post('/maintenance/tools', [ToolUnitController::class, 'store'])->name('tools.store');
-        Route::delete('/maintenance/tools/{unit}', [ToolUnitController::class, 'destroy'])->name('tools.destroy');
 
         Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog.index');
         Route::post('/catalog', [CatalogController::class, 'store'])->name('catalog.store');
@@ -301,6 +297,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/areas/{area}', [AreaController::class, 'update'])->name('areas.update');
             Route::delete('/areas/{area}', [AreaController::class, 'destroy'])->name('areas.destroy');
             Route::post('/branches/{branch}/spots', [AreaController::class, 'storeSpot'])->name('spots.store');
+            Route::put('/spots/{spot}', [AreaController::class, 'updateSpot'])->name('spots.update');
             Route::delete('/spots/{spot}', [AreaController::class, 'destroySpot'])->name('spots.destroy');
         });
         Route::redirect('/warehouses', '/locations?type=warehouse');

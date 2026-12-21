@@ -176,13 +176,5 @@
             document.querySelector('#model-modal .part-fields').hidden = e.target.value !== 'part';
             document.querySelectorAll('#model-modal [data-label]').forEach(l => l.hidden = l.dataset.label !== e.target.value);
         });
-        (() => {
-            const boxes = () => [...document.querySelectorAll('input[name="products[]"]')];
-            const show = () => { const n = boxes().filter(b => b.checked).length; document.querySelectorAll('[data-picked]').forEach(s => s.textContent = n ? `(${n})` : '');
-                document.querySelectorAll('[data-needs-pick]').forEach(b => b.disabled = n === 0); };
-            document.querySelector('[data-pick-all]')?.addEventListener('change', e => { boxes().forEach(b => b.checked = e.target.checked); show(); });
-            boxes().forEach(b => b.addEventListener('change', show));
-            show(); // the browser may restore ticks on Back
-        })();
     </script>
 @endsection

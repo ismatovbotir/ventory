@@ -36,6 +36,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
   - Reuse these classes and copy the matching markup from the mock rather than inventing new styles.
   - Modals: `<div class="ov" id="x" data-modal hidden>` > `.modal` > `.mh` / `.mb` / `.mf`, opened by `data-open-modal="x"`, closed by `data-close-modal`, a click outside or Esc (`resources/js/app.js`).
   - Add and edit share one modal (see the model catalog). `data-close-href` returns to the list after `?edit=`. Tailwind utilities are available for small tweaks.
+  - **Every page is full width**: never put a `max-width` on a page's card, form or wrapper (`LayoutTest` checks it). In a full-width form wrap the fields in `.fields`: as many columns as fit. Modals keep their width.
   - **List pages** follow the Model catalog: the list is full width, the "Add …" button sits in the page header, and add/edit is a modal. Use `<x-form-modal id=… :title :action :editing :back :delete>` (`resources/views/components/form-modal.blade.php`); edit with `?edit=<id>`.
 - Layouts:
   - `layouts/app.blade.php`: top bar, sidebar and `@yield('content')`, for signed-in pages.
@@ -108,7 +109,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
   - Each company has one central warehouse (`is_central`, `Location::centralFor()`); it can't be deleted. Every branch needs a serving warehouse (`warehouse_id`); the central one is the default.
   - Responsible person: a warehouse has a **user** (`user_id`, default the owner; its tickets go to them); a branch has the **employee** of its main area (`Branch::responsible`, saved by `LocationController::saveResponsible()`), optional.
   - `district` is a free-text level below the city (optional).
-  - `LocationController` handles both types in one modal (`?add=branch`, `?edit=<id>`). `/warehouses` redirects there. `/locations/{id}` shows one location: details, areas and spots, devices, waiting handovers.
+  - `LocationController` handles both types in one modal (`?add=branch`, `?edit=<id>`). `/warehouses` redirects there. `/locations/{id}` is the hub of one location: number cards that open the filtered lists (devices, tickets, counts), areas and spots with device counts, devices by model, a warehouse's consumables, waiting handovers. Show a warehouse or branch name anywhere with `<x-place-link :location="…" />`: it links to this page only when the user may open it.
   - Inside a branch: **areas** (`areas`, `Area`: name, `size` m², responsible `employee_id`) and in them **spots** (`spots`, `Spot`: lane, room, desk). A main area (`is_main`) is created with every branch and can't be deleted; a spot without an area goes there. Warehouses have no areas. Managed on the branch's page (`/locations/{id}`, `AreaController`, `branches.manage`); Devices only shows and filters them (`&area=`).
   - Selects offer both together: `@include('partials.area-options')`, value `a:<id>` / `s:<id>`, read with `Area::split()`; `StockService::inside()` resolves area and spot. `data-inside="<branch select id>"` narrows the select to the chosen branch.
 - Branch staff see only their branches (enforce per module with `$user->branches`).
@@ -244,8 +245,9 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - A center's maintenance report keeps `holding_id` = chain and `performer_holding_id` = center.
 
 ## Maintenance tests (module 09, built early)
-- Super admin manages everything: **test tools** directory (`/admin/directories/tools`, `calibration_months`) and **global templates** (`/admin/maintenance`): categories, interval days and/or counter (e.g. every 25 km), ordered steps (`check`, `measure`, `count`, `photo`, `text`; min/max; required tool; one counter step).
-- Companies: `/maintenance/templates` (switch off or copy a global one, own templates by category/model), `/maintenance/tools` (own instruments with certificates), `/maintenance` (overdue / 14 days / planned / reports), run a test, counter readings on the device page.
+- Super admin manages everything: **test tools** directory (`/admin/directories/tools`: kinds of instrument, shown on the test form as information only) and **global templates** (`/admin/maintenance`): categories, interval days and/or counter (e.g. every 25 km), ordered steps (`check`, `measure`, `count`, `photo`, `text`; min/max; required tool; one counter step).
+- Companies don't register their own instruments or certificates (removed 2026-12-21 on request).
+- Companies: `/maintenance/templates` (switch off or copy a global one, own templates by category/model), `/maintenance` (overdue / 14 days / planned / reports), run a test, counter readings on the device page.
 - All rules are in `App\Services\MaintenanceService` (templates, due dates, record a test, readings). `MaintenanceTemplate` has its own scope: companies see global (`holding_id` null) + own, and can't save a global one.
 - Reports and their results are immutable and keep a snapshot of the template. Permissions: `maintenance.run`, `maintenance.manage`.
 - Steps can have an instruction (`maintenance_steps.help`, uz/ru/en) shown on the test form.

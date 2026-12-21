@@ -50,7 +50,7 @@
                         <td><a class="b" href="{{ route('tickets.show', $t) }}">{{ $t->code() }}</a>@if ($t->priority === 'high') <span class="badge b-red">{{ __('priority.high') }}</span>@endif</td>
                         <td>{{ $types[$t->type] }}</td>
                         <td>{{ $t->subject() }}@if ($t->description)<div class="small muted">{{ \Illuminate\Support\Str::limit($t->description, 80) }}</div>@endif</td>
-                        <td>{{ $t->branch->name }}@if ($t->warehouse)<div class="small muted">{{ $t->warehouse->name }}</div>@endif</td>
+                        <td><x-place-link :location="$t->branch" />@if ($t->warehouse)<div class="small muted"><x-place-link :location="$t->warehouse" /></div>@endif</td>
                         <td><span class="badge {{ \App\Models\Ticket::BADGES[$t->status] }}">{{ __('ticket.'.$t->status) }}</span></td>
                         <td>{{ $t->assignee?->name ?? '—' }}</td>
                         <td class="small muted">{{ $t->created_at->format('d.m.Y H:i') }}<div>{{ $t->opener?->name ?? $t->contact_name ?? __('source.'.$t->source) }}</div></td>
@@ -80,7 +80,7 @@
             <div class="fld" data-for="consumables equipment" @if ($type === 'device') hidden @endif>
                 <label for="branch_id">{{ __('Branch') }}</label>
                 <select id="branch_id" name="branch_id">
-                    @foreach ($branches as $b)<option value="{{ $b->id }}" @selected(old('branch_id') === $b->id)>{{ $b->name }}</option>@endforeach
+                    @foreach ($branches as $b)<option value="{{ $b->id }}" @selected(old('branch_id', $filters['new'] ?? null) === $b->id)>{{ $b->name }}</option>@endforeach
                 </select>
                 @error('branch_id')<span class="err-text">{{ $message }}</span>@enderror
             </div>

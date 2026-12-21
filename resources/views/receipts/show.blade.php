@@ -6,7 +6,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Receipt document') }} {{ $receipt->code() }} <span class="badge {{ $receipt->isDraft() ? 'b-amb' : 'b-grn' }}">{{ __('receipt.'.$receipt->status) }}</span></h1>
-            <div class="sub">{{ $receipt->date->format('d.m.Y') }} · {{ $receipt->warehouse->name }}</div>
+            <div class="sub">{{ $receipt->date->format('d.m.Y') }} · <x-place-link :location="$receipt->warehouse" /></div>
         </div>
         <div class="acts no-print">
             @can('stock.manage')

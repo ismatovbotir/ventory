@@ -14,8 +14,9 @@
     @if ($links->isEmpty())
         <div class="card empty">{{ __('Connect a service center first.') }} <a href="{{ route('centers.index') }}">{{ __('Service centers') }} →</a></div>
     @else
-        <form method="POST" action="{{ route('service.store') }}" class="card" style="max-width:560px">
+        <form method="POST" action="{{ route('service.store') }}" class="card">
             @csrf
+            <div class="fields">
             @include('partials.field', ['name' => 'serial', 'label' => __('Serial number'), 'value' => old('serial', $serial), 'autofocus' => true])
             <div class="fld">
                 <label for="service_link_id">{{ __('Service center') }}</label>
@@ -24,6 +25,7 @@
                         <option value="{{ $link->id }}" @selected(old('service_link_id') === $link->id)>{{ $link->centerName() }}{{ $link->isOutside() ? ' ('.__('Outside Ventory').')' : '' }}</option>
                     @endforeach
                 </select>
+            </div>
             </div>
             <div class="fld">
                 <label for="fault">{{ __('Fault') }}</label>

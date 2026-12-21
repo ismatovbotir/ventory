@@ -404,7 +404,6 @@
     "every :n :unit": "har :n :unit",
     "Switched off: :name": "Oʻchirildi: :name",
     "Switched on: :name": "Yoqildi: :name",
-    "Calibration, months (empty = no certificate needed)": "Kalibrovka, oy (boʻsh = sertifikat kerak emas)",
     "No templates yet.": "Hali reglamentlar yoʻq.",
     "The part is near the end of its life. Replace it soon.": "Qismning resursi tugayapti. Tez orada almashtiring.",
     "No reports yet.": "Hali hisobotlar yoʻq.",
@@ -1284,5 +1283,16 @@
     "This code belongs to :branch, but you are counting :location.": "Bu kod :branch joyiniki, siz esa :location ni sanayapsiz.",
     "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Ixtiyoriy: zona yoki joyning QR-kodini skanerlang yoki shu yerdan tanlang. Keyingi qurilmalar shu joyda sanaladi.",
     "Finishing the count gives the ticked devices the area or spot where they were seen.": "Sanash yakunlanganda belgilangan qurilmalarga koʻrilgan zona yoki joy yoziladi.",
-    "Correct the area or spot": "Zona yoki joyni tuzatish"
+    "Correct the area or spot": "Zona yoki joyni tuzatish",
+    "Go to another location": "Boshqa joylashuvga oʻtish",
+    "All consumables": "Barcha sarf materiallari",
+    "Branches it serves": "Xizmat koʻrsatadigan filiallari",
+    "Not verified for 30 days": "30 kundan beri tekshirilmagan",
+    "Open tickets": "Ochiq tiketlar",
+    "Count in progress": "Sanash davom etmoqda",
+    "Last inventory count": "Oxirgi inventarizatsiya",
+    "Add spot": "Joy qoʻshish",
+    "Rename": "Nomini oʻzgartirish",
+    "A printed QR code keeps working, but still shows the old name.": "Chop etilgan QR-kod ishlayveradi, lekin unda eski nom qoladi.",
+    "Tick at least one employee": "Kamida bitta xodimni belgilang"
 }

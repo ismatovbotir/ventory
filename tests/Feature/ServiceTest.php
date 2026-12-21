@@ -19,8 +19,6 @@ use App\Models\ServiceCoverage;
 use App\Models\ServiceLink;
 use App\Models\ServiceRequest;
 use App\Models\Spot;
-use App\Models\TestTool;
-use App\Models\ToolUnit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\StockService;
@@ -284,14 +282,12 @@ class ServiceTest extends TestCase
         $link = $this->connect(maintenance: true);
         $template = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
         $this->actingAs($this->center);
-        $tool = ToolUnit::create(['test_tool_id' => TestTool::where('en', 'Reference weight set (class M1)')->value('id'), 'serial' => 'TS-1', 'certificate_number' => 'C-9', 'valid_until' => today()->addMonths(3)]);
 
         $this->get('/maintenance?tab=all')->assertOk()->assertSee('SC1');
-        $this->get(route('maintenance.create', [$this->scale->id, $template->id]))->assertOk()->assertSee('TS-1');
+        $this->get(route('maintenance.create', [$this->scale->id, $template->id]))->assertOk()->assertSee('Reference weight set (class M1)');
 
         $this->post(route('maintenance.store', [$this->scale->id, $template->id]), [
             'steps' => [1 => 'yes', 2 => 'yes', 3 => '0', 4 => '1.001', 5 => '5', 6 => 'yes'],
-            'tools' => [4 => $tool->id, 5 => $tool->id, 6 => $tool->id],
             'photos' => [7 => UploadedFile::fake()->image('label.jpg')],
         ])->assertSessionHasNoErrors()->assertRedirect();
 

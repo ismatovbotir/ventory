@@ -96,7 +96,6 @@ return [
             'steps' => [
                 'Ventory reglamentlarni tayyorlaydi: har bir turdagi uskunada nima va qanchalik tez-tez tekshiriladi, masalan, tarozilar har hafta (termokallak, tugmalar, nol, etalon toshlar). Ularni <b>Reglamentlar</b> sahifasida koʻring.',
                 'Keraksiz reglamentni oʻchiring yoki oʻz qadamlaringiz va chegaralaringizni belgilash uchun <b>Nusxalash va oʻzgartirish</b> tugmasini bosing. Kategoriya yoki aniq modellar uchun <b>Yangi reglament</b> ham qoʻshish mumkin.',
-                'Asboblaringizni <b>Test asboblari</b> sahifasiga qoʻshing: seriya raqami, sertifikat raqami va amal qilish muddati. Sertifikati muddati oʻtgan asbobdan testda foydalanib boʻlmaydi.',
                 '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi.',
                 'Termoprinterlar uchun qurilma sahifasida <b>Koʻrsatkichni kiritish</b> orqali termokallak km ini kiriting. Ventory keyingi testni oldindan hisoblaydi va kallak resursi tugayotganda ogohlantiradi. Kallak almashtirilganda <b>Qism almashtirildi</b> belgisini qoʻying.',
             ],

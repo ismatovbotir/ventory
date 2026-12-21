@@ -3,23 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One step's result inside a maintenance report (reached through the report). */
 class MaintenanceResult extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['maintenance_report_id', 'position', 'title', 'type', 'unit', 'min', 'max', 'value', 'passed', 'photo_id', 'tool_unit_id'];
+    protected $fillable = ['maintenance_report_id', 'position', 'title', 'type', 'unit', 'min', 'max', 'value', 'passed', 'photo_id'];
 
     protected function casts(): array
     {
         return ['title' => 'array', 'passed' => 'boolean', 'min' => 'float', 'max' => 'float'];
-    }
-
-    public function toolUnit(): BelongsTo
-    {
-        return $this->belongsTo(ToolUnit::class);
     }
 
     public function label(): string

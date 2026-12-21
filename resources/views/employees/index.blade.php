@@ -9,7 +9,7 @@
             <div class="sub">{{ __('Who is responsible for devices and areas. A login is not needed.') }}</div>
         </div>
         <div class="acts">
-            <button type="submit" form="badges" class="btn">▦ {{ __('Print badges') }}</button>
+            <button type="submit" form="badges" class="btn" data-needs-pick disabled title="{{ __('Tick at least one employee') }}">▦ {{ __('Print badges') }} <span data-picked></span></button>
             <button type="button" class="btn p" data-open-modal="employee-modal">＋ {{ __('Add employee') }}</button>
         </div>
     </div>
@@ -27,7 +27,7 @@
     <form id="badges" method="GET" action="{{ route('employees.badges') }}"></form>
     <div class="tbl">
         <table>
-            <thead><tr><th style="width:32px"></th><th>{{ __('Name') }}</th><th>{{ __('Works at') }}</th><th>{{ __('Responsible for') }}</th><th>{{ __('Login') }}</th><th></th></tr></thead>
+            <thead><tr><th style="width:32px"><input type="checkbox" data-pick-all aria-label="{{ __('Select all') }}"></th><th>{{ __('Name') }}</th><th>{{ __('Works at') }}</th><th>{{ __('Responsible for') }}</th><th>{{ __('Login') }}</th><th></th></tr></thead>
             <tbody>
                 @forelse ($employees as $e)
                     <tr @if ($e->isDeactivated()) class="muted" @endif>

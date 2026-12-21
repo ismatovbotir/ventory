@@ -99,7 +99,6 @@
         if ($holding?->hasType('retail')) {
             array_push($nav,
                 ['mtemplates.index', 'Maintenance templates', '☷'],
-                ['tools.index', 'Test tools', '⚖'],
                 ['locations.index', 'Locations', '▣'],
             );
         }
@@ -107,7 +106,6 @@
         if ($holding?->hasType('service')) {
             array_push($nav,
                 ['mtemplates.index', 'Maintenance templates', '☷'],
-                ['tools.index', 'Test tools', '⚖'],
             );
         }
 

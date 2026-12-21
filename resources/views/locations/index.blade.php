@@ -50,9 +50,9 @@
                         <td>
                             @if ($wh)
                                 @if ($serves[$l->id] ?? 0)<a class="small" href="{{ route('locations.index', ['warehouse' => $l->id]) }}">{{ __('Serves branches: :count', ['count' => $serves[$l->id]]) }}</a>@else<span class="muted">—</span>@endif
-                                @if ($l->branch)<div class="small muted">{{ __('At branch') }}: {{ $l->branch->name }}</div>@endif
+                                @if ($l->branch)<div class="small muted">{{ __('At branch') }}: <x-place-link :location="$l->branch" /></div>@endif
                             @else
-                                {{ $l->servingWarehouse?->name ?? '—' }}
+                                <x-place-link :location="$l->servingWarehouse" />
                             @endif
                         </td>
                         <td>{{ $l->responsible?->name ?? '—' }}@if ($l->area)<div class="small muted">{{ (float) $l->area }} {{ __('m²') }}</div>@endif</td>
@@ -71,7 +71,7 @@
 
     @if ($form ? $can[$form->type] : $canManage)
         <x-form-modal id="location-modal" :title="$form ? __('Edit').': '.$form->name : __('Add location')" :editing="(bool) $form" :open="$form || $adding || $errors->any()"
-            :action="$form ? route('locations.update', $form) : route('locations.store')" :back="route('locations.index')"
+            :action="$form ? route('locations.update', $form) : route('locations.store')" :back="$back"
             :delete="$form && ! $form->is_central ? route('locations.destroy', $form) : null">
             @unless ($form)
                 <div class="fld">

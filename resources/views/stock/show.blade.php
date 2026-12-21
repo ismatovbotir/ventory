@@ -58,7 +58,7 @@
                     <div><span class="mono">{{ $asset->erp_number ?? '—' }}</span>
                         @can('stock.manage') <a class="small" href="{{ route('stock.erp', ['q' => $asset->inventory_number]) }}">{{ __('Change') }}</a>@endcan</div>
                     <div>{{ __('Brand') }}</div><div>{{ $asset->product->brand?->name ?? '—' }}</div>
-                    <div>{{ __('Location') }}</div><div>{{ $asset->placeName() }}</div>
+                    <div>{{ __('Location') }}</div><div>{{ $asset->placeName() }}@if ($at = $asset->warehouse ?? $asset->branch) @if (\App\Support\Visibility::reaches(auth()->user(), $at->id))<a class="small" href="{{ route('locations.show', $at) }}">{{ __('Open') }} →</a>@endif @endif</div>
                     @if ($asset->status === \App\Models\Asset::INSTALLED)
                         <div>{{ __('Region') }}</div><div>{{ $asset->branch?->region?->label() }}</div>
                         <div>{{ __('Responsible person') }}</div><div>{{ $asset->responsible?->label() ?? '—' }}</div>

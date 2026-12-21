@@ -14,10 +14,10 @@ use Illuminate\Database\Seeder;
  */
 class MaintenanceSeeder extends Seeder
 {
-    /** [uz, ru, en, calibration months or null] */
+    /** [uz, ru, en] */
     private const TOOLS = [
-        ['Etalon toshlar toʻplami (M1 sinfi)', 'Набор гирь (класс M1)', 'Reference weight set (class M1)', 12],
-        ['Shtrix-kodli test kartasi', 'Тестовая карта штрихкодов', 'Barcode test card', null],
+        ['Etalon toshlar toʻplami (M1 sinfi)', 'Набор гирь (класс M1)', 'Reference weight set (class M1)'],
+        ['Shtrix-kodli test kartasi', 'Тестовая карта штрихкодов', 'Barcode test card'],
     ];
 
     /**
@@ -122,8 +122,8 @@ class MaintenanceSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (self::TOOLS as [$uz, $ru, $en, $months]) {
-            TestTool::firstOrCreate(['en' => $en], ['uz' => $uz, 'ru' => $ru, 'calibration_months' => $months]);
+        foreach (self::TOOLS as [$uz, $ru, $en]) {
+            TestTool::firstOrCreate(['en' => $en], ['uz' => $uz, 'ru' => $ru]);
         }
 
         foreach (self::TEMPLATES as [[$uz, $ru, $en], $categories, $days, $every, $unit, $reference, $steps]) {

@@ -8,7 +8,6 @@ use App\Models\Holding;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceStep;
 use App\Models\MaintenanceTemplate;
-use App\Models\ToolUnit;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
@@ -295,8 +294,7 @@ class MaintenanceService
     // ---------------------------------------------------------------- running a test
 
     /**
-     * Save a test of a device. $input: steps[position] => value, tools[position] => tool unit id,
-     * photos[position] => UploadedFile, comment.
+     * Save a test of a device. $input: steps[position] => value, photos[position] => UploadedFile, comment.
      */
     public function record(Asset $asset, MaintenanceTemplate $template, array $input, User $by, ?string $performerHoldingId = null): MaintenanceReport
     {
@@ -345,18 +343,7 @@ class MaintenanceService
                     break;
             }
 
-            $toolUnit = null;
-            if ($step->test_tool_id) {
-                // Only the performer's own instruments (a service center uses its own).
-                $toolUnit = ToolUnit::withoutGlobalScope('tenant')->where('holding_id', $by->holding_id)->with('tool')->find($input['tools'][$p] ?? null);
-                if (! $toolUnit || $toolUnit->test_tool_id !== $step->test_tool_id) {
-                    $errors["tools.$p"] = __('Choose the instrument used: :tool.', ['tool' => $step->tool->label()]);
-                } elseif (! $toolUnit->isApproved()) {
-                    $errors["tools.$p"] = __('The calibration certificate of :tool has expired.', ['tool' => $toolUnit->label()]);
-                }
-            }
-
-            $results[] = compact('step', 'value', 'passed', 'photo', 'toolUnit');
+            $results[] = compact('step', 'value', 'passed', 'photo');
         }
 
         $counterStep = $template->counterStep();
@@ -411,7 +398,6 @@ class MaintenanceService
                     'value' => $r['value'] === null ? null : (string) $r['value'],
                     'passed' => $r['passed'],
                     'photo_id' => $r['photo'],
-                    'tool_unit_id' => $r['toolUnit']?->id,
                 ]);
             }
 

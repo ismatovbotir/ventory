@@ -404,7 +404,6 @@
     "every :n :unit": "ҳар :n :unit",
     "Switched off: :name": "Хомӯш шуд: :name",
     "Switched on: :name": "Фаъол шуд: :name",
-    "Calibration, months (empty = no certificate needed)": "Калибронӣ, моҳ (холӣ = шаҳодатнома лозим нест)",
     "No templates yet.": "Ҳоло регламентҳо нестанд.",
     "The part is near the end of its life. Replace it soon.": "Захираи қисм қариб тамом шуд. Ба зудӣ иваз кунед.",
     "No reports yet.": "Ҳоло ҳисоботҳо нестанд.",
@@ -1284,5 +1283,16 @@
     "This code belongs to :branch, but you are counting :location.": "Ин рамз ба :branch тааллуқ дорад, шумо бошед :location-ро ҳисоб мекунед.",
     "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Ихтиёрӣ: рамзи QR-и бахш ё ҷойро скан кунед ё аз ин ҷо интихоб кунед. Дастгоҳҳои навбатӣ дар ҳамон ҷо ҳисоб мешаванд.",
     "Finishing the count gives the ticked devices the area or spot where they were seen.": "Ҳангоми анҷоми ҳисоб ба дастгоҳҳои қайдшуда бахш ё ҷойе навишта мешавад, ки дар он дида шудаанд.",
-    "Correct the area or spot": "Ислоҳи бахш ё ҷой"
+    "Correct the area or spot": "Ислоҳи бахш ё ҷой",
+    "Go to another location": "Гузаштан ба макони дигар",
+    "All consumables": "Ҳамаи маводи масрафӣ",
+    "Branches it serves": "Филиалҳое, ки хизмат мерасонад",
+    "Not verified for 30 days": "30 рӯз санҷида нашудааст",
+    "Open tickets": "Тикетҳои кушода",
+    "Count in progress": "Ҳисоб идома дорад",
+    "Last inventory count": "Барӯйхатгирии охирин",
+    "Add spot": "Иловаи ҷой",
+    "Rename": "Тағйири ном",
+    "A printed QR code keeps working, but still shows the old name.": "Рамзи QR-и чопшуда кор мекунад, аммо дар он номи кӯҳна мемонад.",
+    "Tick at least one employee": "Ақаллан як кормандро қайд кунед"
 }

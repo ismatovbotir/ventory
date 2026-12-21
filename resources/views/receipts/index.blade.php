@@ -51,7 +51,7 @@
                         <td><a class="b" href="{{ route('receipts.show', $r) }}">{{ $r->code() }}</a></td>
                         <td><span class="badge {{ $r->isDraft() ? 'b-amb' : 'b-grn' }}">{{ __('receipt.'.$r->status) }}</span></td>
                         <td>{{ $r->date->format('d.m.Y') }}</td>
-                        <td>{{ $r->warehouse->name }}</td>
+                        <td><x-place-link :location="$r->warehouse" /></td>
                         <td class="mono">{{ $r->supplier_inn ?? '—' }}</td>
                         <td>{{ $r->invoice_number ?? '—' }}</td>
                         <td class="b">{{ $r->deviceCount() }}</td>
@@ -68,15 +68,4 @@
         </table>
     </div>
     {{ $receipts->links('partials.pagination') }}
-    <script>
-        // Ticked receipts drive "Print labels".
-        (() => {
-            const boxes = () => [...document.querySelectorAll('input[name="receipts[]"]')];
-            const show = () => { const n = boxes().filter(b => b.checked).length; document.querySelectorAll('[data-picked]').forEach(s => s.textContent = n ? `(${n})` : '');
-                document.querySelectorAll('[data-needs-pick]').forEach(b => b.disabled = n === 0); };
-            document.querySelector('[data-pick-all]')?.addEventListener('change', e => { boxes().forEach(b => b.checked = e.target.checked); show(); });
-            boxes().forEach(b => b.addEventListener('change', show));
-            show();
-        })();
-    </script>
 @endsection

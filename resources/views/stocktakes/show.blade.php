@@ -5,7 +5,7 @@
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ $doc->location->name }} <span class="mono">{{ $doc->code() }}</span> <span class="badge {{ \App\Models\Stocktake::BADGES[$doc->status] }}">{{ __('stocktake.'.$doc->status) }}</span></h1>
+            <h1><x-place-link :location="$doc->location" /> <span class="mono">{{ $doc->code() }}</span> <span class="badge {{ \App\Models\Stocktake::BADGES[$doc->status] }}">{{ __('stocktake.'.$doc->status) }}</span></h1>
             <div class="sub">{{ __('Inventory count') }} · {{ $doc->date->format('d.m.Y') }} · {{ $doc->user?->name }}@if ($doc->comment) · {{ $doc->comment }}@endif
                 @if ($doc->isFinished()) · {{ __('Finished by') }}: {{ $doc->finisher?->name }}, {{ $doc->finished_at->format('d.m.Y H:i') }}@endif</div>
         </div>

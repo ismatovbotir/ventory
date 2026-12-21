@@ -13,12 +13,10 @@ use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\TestTool;
-use App\Models\ToolUnit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\MaintenanceService;
 use App\Services\StockService;
-use App\Support\Tenant;
 use Database\Seeders\DirectorySeeder;
 use Database\Seeders\MaintenanceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -70,18 +68,12 @@ class MaintenanceTest extends TestCase
         $this->printer->refresh();
     }
 
-    private function weights(): ToolUnit
-    {
-        return ToolUnit::create(['test_tool_id' => TestTool::where('en', 'Reference weight set (class M1)')->value('id'), 'serial' => 'GS-1', 'certificate_number' => 'C-1', 'valid_until' => today()->addMonths(3)]);
-    }
-
-    private function scaleAnswers(ToolUnit $tool, array $override = []): array
+    private function scaleAnswers(array $override = []): array
     {
         $steps = $this->scaleCheck->steps->keyBy('position');
 
         return array_replace_recursive([
             'steps' => [1 => 'yes', 2 => 'yes', 3 => '0', 4 => '1.001', 5 => '5', 6 => 'yes'],
-            'tools' => [4 => $tool->id, 5 => $tool->id, 6 => $tool->id],
             'photos' => [7 => UploadedFile::fake()->image('label.jpg')],
         ], $override) + ['_steps' => $steps];
     }
@@ -114,9 +106,9 @@ class MaintenanceTest extends TestCase
         $this->assertNull($template->holding_id);
         $this->assertSame(['Нет битых пикселей', 'Яркость'], $template->steps->pluck('ru')->all());
 
-        // A new test tool kind with a calibration period.
-        $this->post('/admin/directories/tools', ['uz' => 'Luksmetr', 'ru' => 'Люксметр', 'en' => 'Lux meter', 'calibration_months' => 24])->assertRedirect();
-        $this->assertSame(24, TestTool::where('en', 'Lux meter')->value('calibration_months'));
+        // A new test tool kind.
+        $this->post('/admin/directories/tools', ['uz' => 'Luksmetr', 'ru' => 'Люксметр', 'en' => 'Lux meter'])->assertRedirect();
+        $this->assertTrue(TestTool::where('en', 'Lux meter')->exists());
 
         // Companies can't open the super admin pages.
         $this->actingAs($this->owner)->get('/admin/maintenance')->assertForbidden();
@@ -176,7 +168,7 @@ class MaintenanceTest extends TestCase
         $this->get('/maintenance?tab=overdue')->assertOk()->assertSee('SC1');
         $this->get('/home')->assertSee('1 maintenance tests are overdue.');
 
-        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers($this->weights()))->assertRedirect();
+        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers())->assertRedirect();
         $due = $service->due($this->scale, $this->scaleCheck);
         $this->assertSame(today()->addDays(7)->toDateString(), $due['due']->toDateString());
         $this->assertSame('soon', $due['status']);
@@ -217,16 +209,15 @@ class MaintenanceTest extends TestCase
 
     public function test_running_a_test_evaluates_steps_and_keeps_an_immutable_snapshot(): void
     {
-        $tool = $this->weights();
-        $this->get(route('maintenance.create', [$this->scale, $this->scaleCheck]))->assertOk()->assertSee('GS-1');
+        $this->get(route('maintenance.create', [$this->scale, $this->scaleCheck]))->assertOk()->assertSee('Reference weight set (class M1)');
 
-        // Missing answers, missing tool and photo.
+        // Missing answers and photo.
         $this->post(route('maintenance.store', [$this->scale, $this->scaleCheck]), ['steps' => [1 => 'yes']])
-            ->assertSessionHasErrors(['steps.2', 'steps.3', 'tools.4', 'photos.7']);
+            ->assertSessionHasErrors(['steps.2', 'steps.3', 'photos.7']);
         $this->assertSame(0, MaintenanceReport::count());
 
         // 1 kg reads 1.010: out of tolerance, so the test fails.
-        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers($tool, ['steps' => [4 => '1.010']]))->assertRedirect();
+        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers(['steps' => [4 => '1.010']]))->assertRedirect();
         $report = MaintenanceReport::sole();
         $this->assertFalse($report->passed);
         $this->assertFalse($report->results[3]->passed);
@@ -235,7 +226,7 @@ class MaintenanceTest extends TestCase
         $this->assertStringStartsWith('local:', $report->results[6]->photo_id); // no bot token in tests: local fallback
         $this->get(route('maintenance.photo', $report->results[6]))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->assertSame('Dilnoza', $report->branch_responsible);
-        $this->get(route('maintenance.report', $report))->assertOk()->assertSee('Reference weight 1 kg')->assertSee('C-1');
+        $this->get(route('maintenance.report', $report))->assertOk()->assertSee('Reference weight 1 kg');
 
         // Later template changes don't touch the report.
         MaintenanceTemplate::withoutGlobalScope('tenant')->whereKey($this->scaleCheck->id)->first();
@@ -260,39 +251,6 @@ class MaintenanceTest extends TestCase
 
         $answers['steps'][3] = '5';
         $this->post(route('maintenance.store', [$this->printer, $this->headTest]), $answers)->assertSessionHasErrors('steps.3');
-    }
-
-    public function test_expired_or_wrong_instrument_cannot_be_used(): void
-    {
-        $tool = $this->weights();
-        $tool->update(['valid_until' => today()->subDay()]);
-        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers($tool))->assertSessionHasErrors('tools.4');
-
-        $card = ToolUnit::create(['test_tool_id' => TestTool::where('en', 'Barcode test card')->value('id'), 'serial' => 'TC-1']);
-        $this->assertTrue($card->isApproved()); // no calibration needed
-        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers($tool, ['tools' => [4 => $card->id]]))->assertSessionHasErrors('tools.4');
-
-        // Another company's instrument is not found.
-        $foreign = Tenant::asSystem(fn () => ToolUnit::create(['holding_id' => User::factory()->create()->holding_id, 'test_tool_id' => $tool->test_tool_id, 'serial' => 'X', 'certificate_number' => 'C', 'valid_until' => today()->addMonth()]));
-        $this->run_($this->scale, $this->scaleCheck, $this->scaleAnswers($tool, ['tools' => [4 => $foreign->id]]))->assertSessionHasErrors('tools.4');
-        $this->assertSame(0, MaintenanceReport::count());
-    }
-
-    public function test_company_registers_instruments_with_certificates(): void
-    {
-        $weights = TestTool::where('en', 'Reference weight set (class M1)')->value('id');
-        $this->get('/maintenance/tools')->assertOk();
-
-        $this->post('/maintenance/tools', ['test_tool_id' => $weights, 'serial' => 'GS-9'])->assertSessionHasErrors(['certificate_number', 'valid_until']);
-        $this->post('/maintenance/tools', ['test_tool_id' => $weights, 'serial' => 'GS-9', 'certificate_number' => 'C', 'valid_until' => today()->addMonths(18)->toDateString()])->assertSessionHasErrors('valid_until');
-        $this->post('/maintenance/tools', [
-            'test_tool_id' => $weights, 'serial' => 'GS-9', 'certificate_number' => 'C-77', 'valid_until' => today()->addMonths(11)->toDateString(),
-            'certificate' => UploadedFile::fake()->create('cert.pdf', 100, 'application/pdf'),
-        ])->assertSessionHasNoErrors();
-        $unit = ToolUnit::where('serial', 'GS-9')->sole();
-        $this->assertTrue($unit->isApproved());
-        Storage::disk('public')->assertExists($unit->certificate);
-        $this->get('/maintenance/tools')->assertSee('C-77');
     }
 
     public function test_who_may_run_tests(): void

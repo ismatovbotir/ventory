@@ -14,8 +14,9 @@
     </div>
 
     @if ($rows === null)
-        <form method="POST" action="{{ route('stock.import.preview') }}" enctype="multipart/form-data" class="card" style="max-width:640px">
+        <form method="POST" action="{{ route('stock.import.preview') }}" enctype="multipart/form-data" class="card">
             @csrf
+            <div class="fields">
             <div class="fld">
                 <label for="warehouse_id">{{ __('Warehouse') }}</label>
                 <select id="warehouse_id" name="warehouse_id" required>
@@ -30,6 +31,7 @@
                 <input id="file" type="file" name="file" accept=".xlsx,.csv" required>
                 <span class="hint">{{ __('Columns: model, serial; optional: inventory_number, purchase_date, purchase_price, warranty_until, supplier, invoice_number. The model must be in the catalog (name or part number). Dates like 31.12.2026.') }}</span>
                 @error('file')<span class="err-text">{{ $message }}</span>@enderror
+            </div>
             </div>
             <button type="submit" class="btn p">{{ __('Check file') }}</button>
         </form>

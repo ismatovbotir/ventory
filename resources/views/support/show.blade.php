@@ -22,7 +22,7 @@
         </div>
     </div>
 
-    <div style="max-width:820px">
+    <div>
         @foreach ($doc->messages as $m)
             {{-- The reader's own side is on the right. --}}
             <div class="card mb16" style="{{ $m->from_admin === $admin ? 'margin-left:60px;background:#f0fdfa' : 'margin-right:60px' }}">

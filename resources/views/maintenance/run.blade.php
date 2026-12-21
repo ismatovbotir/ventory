@@ -17,7 +17,7 @@
         <div class="flash err">{{ __('Check the highlighted steps.') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('maintenance.store', [$asset, $template]) }}" enctype="multipart/form-data" class="card" style="max-width:900px">
+    <form method="POST" action="{{ route('maintenance.store', [$asset, $template]) }}" enctype="multipart/form-data" class="card">
         @csrf
         @if ($template->reference)<p class="small muted">{{ __('Reference') }}: {{ $template->reference }}</p>@endif
 
@@ -37,19 +37,7 @@
                         </div>
                     @endif
                     @if ($step->tool)
-                        <div class="fld" style="margin-top:6px">
-                            <label for="tool-{{ $p }}">{{ __('Instrument') }}: {{ $step->tool->label() }}</label>
-                            <select id="tool-{{ $p }}" name="tools[{{ $p }}]">
-                                <option value="">—</option>
-                                @foreach ($tools[$step->test_tool_id] ?? [] as $unit)
-                                    <option value="{{ $unit->id }}" @selected(old("tools.$p") === $unit->id) @disabled(! $unit->isApproved())>
-                                        {{ $unit->serial }}@if ($unit->valid_until) · {{ __('valid until') }} {{ $unit->valid_until->format('d.m.Y') }}@endif{{ $unit->isApproved() ? '' : ' · '.__('expired') }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            @error("tools.$p")<span class="err-text">{{ $message }}</span>@enderror
-                            @if (empty($tools[$step->test_tool_id]))<span class="hint">{{ __('Add your instrument on the Test tools page first.') }}</span>@endif
-                        </div>
+                        <div class="small muted">{{ __('Instrument') }}: {{ $step->tool->label() }}</div>
                     @endif
                 </div>
                 <div>

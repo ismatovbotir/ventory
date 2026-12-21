@@ -11,7 +11,7 @@
         <div class="acts"><a class="btn" href="{{ route('stock.show', $asset) }}">← {{ __('Device') }}</a></div>
     </div>
 
-    <form method="POST" action="{{ route('parts.store', $asset) }}" class="card" style="max-width:820px">
+    <form method="POST" action="{{ route('parts.store', $asset) }}" class="card">
         @csrf
         @if ($report)
             <input type="hidden" name="maintenance_report_id" value="{{ $report->id }}">

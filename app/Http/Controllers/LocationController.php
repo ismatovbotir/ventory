@@ -6,13 +6,17 @@ use App\Models\Area;
 use App\Models\Asset;
 use App\Models\AssetMovement;
 use App\Models\Branch;
+use App\Models\Consumable;
 use App\Models\Employee;
 use App\Models\Handover;
 use App\Models\Location;
 use App\Models\Region;
 use App\Models\Role;
+use App\Models\Stocktake;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ConsumableService;
 use App\Support\Address;
 use App\Support\MapLink;
 use Illuminate\Database\QueryException;
@@ -30,6 +34,8 @@ use Illuminate\View\View;
  */
 class LocationController extends Controller
 {
+    public function __construct(private ConsumableService $consumables) {}
+
     private const ABILITY = [Location::WAREHOUSE => 'warehouses.manage', Location::BRANCH => 'branches.manage'];
 
     public function index(Request $request): View
@@ -56,6 +62,8 @@ class LocationController extends Controller
             'serves' => $branches->countBy('warehouse_id'),
             'stock' => $stock,
             'filters' => $filters,
+            // Opened from the location's own page: closing the form goes back there.
+            'back' => $request->query('from') === 'page' && $request->query('edit') ? route('locations.show', $request->query('edit')) : route('locations.index'),
             'editing' => $request->query('edit') ? Location::findOrFail($request->query('edit')) : null,
             'employees' => Employee::active()->orderBy('name')->get(['id', 'name', 'position']),
             'adding' => in_array($request->query('add'), Location::TYPES, true) ? $request->query('add') : null,
@@ -72,13 +80,42 @@ class LocationController extends Controller
         $place = Warehouse::visibleTo($user)->with(['region', 'city', 'branch', 'responsible'])->find($location)
             ?? Branch::visibleTo($user)->with(['region', 'city', 'servingWarehouse', 'mainArea.responsible', 'areas.spots', 'areas.responsible'])->findOrFail($location);
 
+        $wh = $place->isWarehouse();
+        $installed = fn () => Asset::visibleTo($user)->where('branch_id', $place->id)->where('status', Asset::INSTALLED);
+        $stock = Asset::visibleTo($user)->at($place->id)->with('product:id,name')
+            ->selectRaw('product_id, status, count(*) as total')->groupBy('product_id', 'status')->orderByDesc('total')->get();
+        $counts = fn () => Stocktake::visibleTo($user)->where('location_id', $place->id)->latest('number');
+        $openCount = $counts()->where('status', '!=', Stocktake::FINISHED)->first();
+        $levels = $wh ? collect($this->consumables->levels(null, [$place->id]))->map(fn ($l) => $l[$place->id] ?? 0)->filter(fn ($n) => $n > 0) : collect();
+        $devices = fn (array $more = []) => route('stock.index', ['place' => ($wh ? 'wh:' : 'br:').$place->id] + $more);
+
+        $faulty = $stock->where('status', Asset::FAULTY)->sum('total');
+        $unverified = $wh ? 0 : $installed()->unverifiedFor(30)->count();
+        $tickets = Ticket::visibleTo($user)->open()->where($wh ? 'warehouse_id' : 'branch_id', $place->id)->count();
+
         return view('locations.show', [
             'location' => $place,
             'canEdit' => $user->can(self::ABILITY[$place->type]),
-            'serves' => $place->isWarehouse() ? Branch::visibleTo($user)->where('warehouse_id', $place->id)->orderBy('name')->get(['id', 'name']) : collect(),
+            'others' => Location::whereIn('id', [...Warehouse::visibleTo($user)->pluck('id'), ...Branch::visibleTo($user)->pluck('id')])
+                ->orderByDesc('type')->orderBy('name')->get(['id', 'name']),
+            'cards' => [
+                ['label' => __('Devices'), 'value' => $stock->sum('total'), 'url' => $devices()],
+                $wh ? ['label' => __('Faulty'), 'value' => $faulty, 'url' => $devices(['status' => Asset::FAULTY]), 'warn' => $faulty > 0]
+                    : ['label' => __('Not verified for 30 days'), 'value' => $unverified, 'url' => $devices(['days' => 30]), 'warn' => $unverified > 0],
+                ['label' => __('Open tickets'), 'value' => $tickets, 'url' => route('tickets.index', [$wh ? 'warehouse' : 'branch' => $place->id])],
+                $openCount ? ['label' => __('Count in progress'), 'value' => $openCount->code(), 'url' => route('stocktakes.show', $openCount)]
+                    : ['label' => __('Last inventory count'), 'value' => $counts()->first()?->date->format('d.m.Y') ?? '—', 'url' => route('stocktakes.index', ['location' => $place->id])],
+            ],
+            'openCount' => $openCount,
+            'serves' => $wh ? Branch::visibleTo($user)->where('warehouse_id', $place->id)->orderBy('name')->get(['id', 'name']) : collect(),
             'employees' => Employee::active()->orderBy('name')->get(['id', 'name', 'position']),
-            'stock' => Asset::visibleTo($user)->at($place->id)->with('product:id,name')
-                ->selectRaw('product_id, status, count(*) as total')->groupBy('product_id', 'status')->orderByDesc('total')->get(),
+            'editingArea' => $wh ? null : $place->areas->firstWhere('id', $request->query('area')),
+            'editingSpot' => $wh ? null : $place->areas->flatMap->spots->firstWhere('id', $request->query('spot')),
+            'perArea' => $wh ? collect() : $installed()->selectRaw('area_id, count(*) as n')->groupBy('area_id')->pluck('n', 'area_id'),
+            'perSpot' => $wh ? collect() : $installed()->whereNotNull('spot_id')->selectRaw('spot_id, count(*) as n')->groupBy('spot_id')->pluck('n', 'spot_id'),
+            'stock' => $stock,
+            'levels' => $levels,
+            'consumables' => Consumable::with('unit')->whereKey($levels->keys())->orderBy('name')->get(),
             'waiting' => Handover::visibleTo($user)->where('status', Handover::WAITING)
                 ->where(fn ($q) => $q->where('warehouse_id', $place->id)->orWhere('branch_id', $place->id))
                 ->with('employee')->withCount('items')->latest('number')->get(),

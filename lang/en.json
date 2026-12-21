@@ -404,7 +404,6 @@
     "every :n :unit": "every :n :unit",
     "Switched off: :name": "Switched off: :name",
     "Switched on: :name": "Switched on: :name",
-    "Calibration, months (empty = no certificate needed)": "Calibration, months (empty = no certificate needed)",
     "No templates yet.": "No templates yet.",
     "The part is near the end of its life. Replace it soon.": "The part is near the end of its life. Replace it soon.",
     "No reports yet.": "No reports yet.",
@@ -1284,5 +1283,16 @@
     "This code belongs to :branch, but you are counting :location.": "This code belongs to :branch, but you are counting :location.",
     "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.",
     "Finishing the count gives the ticked devices the area or spot where they were seen.": "Finishing the count gives the ticked devices the area or spot where they were seen.",
-    "Correct the area or spot": "Correct the area or spot"
+    "Correct the area or spot": "Correct the area or spot",
+    "Go to another location": "Go to another location",
+    "All consumables": "All consumables",
+    "Branches it serves": "Branches it serves",
+    "Not verified for 30 days": "Not verified for 30 days",
+    "Open tickets": "Open tickets",
+    "Count in progress": "Count in progress",
+    "Last inventory count": "Last inventory count",
+    "Add spot": "Add spot",
+    "Rename": "Rename",
+    "A printed QR code keeps working, but still shows the old name.": "A printed QR code keeps working, but still shows the old name.",
+    "Tick at least one employee": "Tick at least one employee"
 }

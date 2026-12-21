@@ -23,11 +23,11 @@
         <div class="flash err">{{ __('Your company was not approved. Please check the details and send them again.') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('company.update') }}" class="card" style="max-width:720px">
+    <form method="POST" action="{{ route('company.update') }}" class="card">
         @csrf
         @method('PUT')
 
-        <fieldset @disabled(! $canEdit) style="border:0;padding:0;margin:0">
+        <fieldset class="fields" @disabled(! $canEdit)>
             @include('partials.field', ['name' => 'name', 'label' => __('Company name'), 'value' => old('name', $company->name)])
             <div class="row2">
                 @include('partials.field', ['name' => 'tax_id', 'label' => __('INN (STIR)'), 'value' => old('tax_id', $company->tax_id), 'hint' => __('9 digits, or a 14-digit PINFL')])
@@ -40,7 +40,7 @@
             @include('partials.place-fields', ['value' => $company])
             @include('partials.field', ['name' => 'map_url', 'label' => __('Yandex Maps link'), 'type' => 'url', 'value' => old('map_url', $company->map_url), 'optional' => true, 'hint' => __('In Yandex Maps, find the place and press Share, then paste the link.')])
             @if ($holding->isActive() && $holding->hasType('retail'))
-                <div class="fld">
+                <div class="fld wide">
                     <input type="hidden" name="handover_badge" value="0">
                     <label class="chk"><input type="checkbox" name="handover_badge" value="1" @checked(old('handover_badge', $holding->handover_badge))> {{ __('Confirm handovers with a badge') }}</label>
                     <span class="hint">{{ __('On: the person scans their badge, and only then the devices move. Off: choose the person from the list, and the devices move as soon as you save.') }}</span>

@@ -3,13 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\City;
 use App\Models\Employee;
 use App\Models\Location;
+use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
+use App\Models\Spot;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\StockService;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -168,5 +172,74 @@ class LocationsTest extends TestCase
         $this->actingAs($staff)->get("/locations/{$branch->id}")->assertOk()->assertDontSee('Add area');
         $this->get("/locations/{$other->id}")->assertNotFound();
         $this->actingAs(User::factory()->create())->get("/locations/{$branch->id}")->assertNotFound();
+    }
+
+    public function test_the_page_links_to_what_belongs_to_the_location(): void
+    {
+        $this->seed(DirectorySeeder::class);
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->withSession(['locale' => 'en']);
+        $region = Region::value('id');
+        $wh = Warehouse::create(['name' => 'Page warehouse', 'region_id' => $region, 'is_central' => true]);
+        $branch = Branch::create(['name' => 'Page branch', 'region_id' => $region, 'warehouse_id' => $wh->id]);
+        $spot = Spot::create(['branch_id' => $branch->id, 'name' => 'Lane 1']);
+        $empty = Spot::create(['branch_id' => $branch->id, 'name' => 'Lane 2']);
+        $stock = app(StockService::class);
+        $units = $stock->receive($wh, Product::create(['name' => 'ATOL', 'category_id' => Category::value('id')]), ['P1', 'P2'], [], $owner);
+        $stock->move($units->take(1), 'issue', ['branch_id' => $branch->id, 'spot_id' => $spot->id], $owner);
+        $link = fn (string $route, array $params) => 'href="'.e(route($route, $params)).'"';
+
+        $this->get("/locations/{$branch->id}")->assertOk()
+            ->assertSee($link('stock.index', ['place' => 'br:'.$branch->id]), false)
+            ->assertSee($link('stock.index', ['place' => 'br:'.$branch->id, 'area' => $spot->area_id, 'spot' => $spot->id]), false)
+            ->assertSee($link('tickets.index', ['branch' => $branch->id]), false)
+            ->assertSee($link('tickets.index', ['new' => $branch->id]), false)
+            ->assertSee($link('stocktakes.index', ['start' => $branch->id]), false)
+            ->assertSee($link('locations.show', ['location' => $wh->id]), false)
+            ->assertDontSee(route('spots.destroy', $spot), false) // has a device
+            ->assertSee(route('spots.destroy', $empty), false);
+        $this->get("/locations/{$wh->id}")->assertOk()->assertSee($link('tickets.index', ['warehouse' => $wh->id]), false)
+            ->assertSee($link('stock.create', ['warehouse_id' => $wh->id]), false)->assertSee($link('locations.show', ['location' => $branch->id]), false);
+
+        // The forms open with the location chosen.
+        foreach (["/stocktakes?start={$branch->id}" => $branch, "/tickets?new={$branch->id}" => $branch, "/stock/receive?warehouse_id={$wh->id}" => $wh] as $url => $chosen) {
+            $this->assertMatchesRegularExpression('/<option value="'.$chosen->id.'"[^>]*selected/', $this->get($url)->assertOk()->getContent(), $url);
+        }
+        // An area is edited in a window over the page; closing "Edit" returns to the page.
+        $this->get("/locations/{$branch->id}?area={$spot->area_id}")->assertOk()->assertSee('action="'.route('areas.update', $spot->area_id).'"', false);
+        $this->get("/locations?edit={$branch->id}&from=page")->assertOk()->assertSee('data-close-href="'.route('locations.show', $branch).'"', false);
+
+        // An open count is offered instead of a new one.
+        $this->post('/stocktakes', ['location_id' => $branch->id, 'date' => today()->toDateString()]);
+        $this->get("/locations/{$branch->id}")->assertSee('Count in progress')->assertDontSee($link('stocktakes.index', ['start' => $branch->id]), false);
+
+        // Branch staff can't open the warehouse, so its name is not a link.
+        $staff = User::factory()->role(Role::BRANCH)->create(['holding_id' => $owner->holding_id]);
+        $staff->branches()->attach($branch->id);
+        $this->actingAs($staff)->get("/locations/{$branch->id}")->assertOk()->assertSee('Page warehouse')->assertDontSee(route('locations.show', $wh), false);
+    }
+
+    public function test_a_spot_can_be_renamed(): void
+    {
+        $this->seed(DirectorySeeder::class);
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->withSession(['locale' => 'en']);
+        $branch = Branch::create(['name' => 'Page branch', 'region_id' => Region::value('id')]);
+        $spot = Spot::create(['branch_id' => $branch->id, 'name' => 'Lane 1']);
+        Spot::create(['branch_id' => $branch->id, 'name' => 'Lane 2']);
+        $page = "/locations/{$branch->id}?spot={$spot->id}";
+
+        $this->get($page)->assertOk()->assertSee('id="spot-modal"', false)->assertSee('action="'.route('spots.update', $spot).'"', false);
+        $this->from($page)->put("/spots/{$spot->id}", ['name' => 'Lane 2'])->assertRedirect($page)->assertSessionHasErrorsIn('spot', 'name');
+        $this->put("/spots/{$spot->id}", ['name' => ''])->assertSessionHasErrorsIn('spot', 'name');
+        $this->put("/spots/{$spot->id}", ['name' => 'Lane 1'])->assertSessionHasNoErrors(); // its own name
+        $this->put("/spots/{$spot->id}", ['name' => 'Room 12'])->assertRedirect(route('locations.show', $branch));
+        $this->assertSame('Room 12', $spot->fresh()->name);
+
+        // Only those who manage branches, and only in their own company.
+        $this->actingAs(User::factory()->role(Role::WAREHOUSE)->create(['holding_id' => $owner->holding_id]))->put("/spots/{$spot->id}", ['name' => 'X'])->assertForbidden();
+        $this->get($page)->assertOk()->assertDontSee('id="spot-modal"', false);
+        $this->actingAs(User::factory()->create())->put("/spots/{$spot->id}", ['name' => 'X'])->assertNotFound();
+        $this->assertSame('Room 12', $spot->fresh()->name);
     }
 }

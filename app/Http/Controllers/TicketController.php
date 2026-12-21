@@ -35,6 +35,7 @@ class TicketController extends Controller
             'branch' => ['nullable', 'string'],
             'warehouse' => ['nullable', 'string'],
             'q' => ['nullable', 'string', 'max:100'],
+            'new' => ['nullable', 'string'], // opens the form for this branch
         ]);
         $tab = $filters['tab'] ?? 'open';
         $base = fn () => Ticket::visibleTo($user)

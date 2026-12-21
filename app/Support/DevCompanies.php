@@ -22,8 +22,6 @@ use App\Models\ServiceCoverage;
 use App\Models\ServiceLink;
 use App\Models\ServiceProfile;
 use App\Models\Spot;
-use App\Models\TestTool;
-use App\Models\ToolUnit;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -148,12 +146,6 @@ class DevCompanies
         $branch = Branch::where('holding_id', $holding->id)->orderBy('name')->first();
         $prefix = strtoupper(substr($key, 0, 2));
 
-        // Test instruments: a weight set with a valid certificate and a barcode test card.
-        foreach ([['Reference weight set (class M1)', 'GS-'.$prefix.'-01', 'CERT-2026-118', today()->addMonths(6)], ['Barcode test card', 'TC-'.$prefix.'-01', null, null]] as [$tool, $serial, $cert, $until]) {
-            if ($toolId = TestTool::where('en', $tool)->value('id')) {
-                ToolUnit::create(['holding_id' => $holding->id, 'test_tool_id' => $toolId, 'serial' => $serial, 'certificate_number' => $cert, 'valid_until' => $until]);
-            }
-        }
         $spots = $branch ? collect(['Kassa 1', 'Kassa 2', 'Back office'])
             ->map(fn ($name) => Spot::create(['holding_id' => $holding->id, 'branch_id' => $branch->id, 'name' => $name])) : collect();
 

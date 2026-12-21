@@ -62,7 +62,7 @@ return [
         'catalog.manage' => ['admin', 'warehouse'], // equipment models
         'stock.manage' => ['admin', 'regional', 'warehouse'], // receive, move, issue, return
         'maintenance.run' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // run tests, enter counter readings
-        'maintenance.manage' => ['admin'], // company templates, switch off / copy global ones, test tools
+        'maintenance.manage' => ['admin'], // company templates, switch off / copy global ones
         'sales.manage' => ['admin', 'warehouse'], // seller: sale documents to clients (accepting a purchase is stock.manage)
         'stock.correct' => ['admin'], // correction documents: add existing devices, write off missing ones, fix data
         'handovers.manage' => ['admin', 'regional', 'warehouse'], // give, take back and pass on devices

@@ -404,7 +404,6 @@
     "every :n :unit": "каждые :n :unit",
     "Switched off: :name": "Выключен: :name",
     "Switched on: :name": "Включён: :name",
-    "Calibration, months (empty = no certificate needed)": "Поверка, мес. (пусто — свидетельство не нужно)",
     "No templates yet.": "Регламентов пока нет.",
     "The part is near the end of its life. Replace it soon.": "Ресурс детали почти исчерпан. Скоро замените её.",
     "No reports yet.": "Отчётов пока нет.",
@@ -1284,5 +1283,16 @@
     "This code belongs to :branch, but you are counting :location.": "Этот код относится к :branch, а вы считаете :location.",
     "Optional: scan the QR code of an area or spot, or choose it here. The next devices are counted there.": "Необязательно: отсканируйте QR-код зоны или места либо выберите здесь. Следующие устройства считаются там.",
     "Finishing the count gives the ticked devices the area or spot where they were seen.": "При завершении подсчёта отмеченным устройствам записывается зона или место, где их увидели.",
-    "Correct the area or spot": "Исправить зону или место"
+    "Correct the area or spot": "Исправить зону или место",
+    "Go to another location": "Перейти к другой локации",
+    "All consumables": "Все расходники",
+    "Branches it serves": "Обслуживаемые филиалы",
+    "Not verified for 30 days": "Не проверялись 30 дней",
+    "Open tickets": "Открытые тикеты",
+    "Count in progress": "Идёт подсчёт",
+    "Last inventory count": "Последняя инвентаризация",
+    "Add spot": "Добавить место",
+    "Rename": "Переименовать",
+    "A printed QR code keeps working, but still shows the old name.": "Напечатанный QR-код продолжит работать, но на нём останется старое название.",
+    "Tick at least one employee": "Отметьте хотя бы одного сотрудника"
 }

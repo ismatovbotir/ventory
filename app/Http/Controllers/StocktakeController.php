@@ -24,7 +24,7 @@ class StocktakeController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $filters = $request->validate(['status' => ['nullable', Rule::in(Stocktake::STATUSES)], 'location' => ['nullable', 'string']]);
+        $filters = $request->validate(['status' => ['nullable', Rule::in(Stocktake::STATUSES)], 'location' => ['nullable', 'string'], 'start' => ['nullable', 'string']]);
 
         return view('stocktakes.index', [
             'counts' => Stocktake::visibleTo($user)->with(['location', 'user'])
