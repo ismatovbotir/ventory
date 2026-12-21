@@ -50,6 +50,12 @@ class MaintenanceReport extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The service center that ran the test; null = the company's own staff. */
+    public function performerHolding(): BelongsTo
+    {
+        return $this->belongsTo(Holding::class, 'performer_holding_id');
+    }
+
     public function results(): HasMany
     {
         return $this->hasMany(MaintenanceResult::class)->orderBy('position');

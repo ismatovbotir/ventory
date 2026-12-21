@@ -30,13 +30,13 @@ class Holding extends Model
     /** Declined by the super admin; the owner can fix the profile and send it again. */
     public const REJECTED = 'rejected';
 
-    protected $fillable = ['name', 'types', 'status', 'approved_at', 'handover_badge'];
+    protected $fillable = ['name', 'types', 'status', 'approved_at', 'handover_badge', 'telegram_group_id', 'telegram_alerts'];
 
     protected $attributes = ['handover_badge' => false];
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'types' => 'array', 'handover_badge' => 'boolean'];
+        return ['approved_at' => 'datetime', 'types' => 'array', 'telegram_alerts' => 'array', 'handover_badge' => 'boolean'];
     }
 
     public function users(): HasMany

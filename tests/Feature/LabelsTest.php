@@ -53,8 +53,10 @@ class LabelsTest extends TestCase
         $this->assertSame(21, LabelTemplate::count()); // from the seeder: 9 labels, 3 price tags, 9 receipt papers; the 4-column 80 × 40 is not offered for device labels
         $this->get('/labels')->assertOk()->assertSee('100 × 100 mm')->assertDontSee('80 × 40 mm')->assertDontSee('65 × 40 mm');
 
+        // ID on top, then the QR, then serial, ERP number and model.
+        app(StockService::class)->setErpNumber($this->installed, 'OS-77', $this->owner);
         $this->get('/labels?assets[]='.$this->installed->id)->assertOk()
-            ->assertSee($this->installed->inventory_number)->assertSee('SavdoMart')->assertSee('<svg', false)
+            ->assertSeeInOrder(['class="lbl-id"', $this->installed->inventory_number, 'class="lbl-qr"', '<svg', $this->installed->serial, 'OS-77', $this->atol->name], false)
             ->assertSee('58 × 40 mm')->assertSee('size:58mm 40mm', false)->assertDontSee($this->stored->inventory_number);
         $token = $this->installed->fresh()->label_token;
         $this->assertNotNull($token);

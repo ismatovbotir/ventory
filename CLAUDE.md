@@ -177,7 +177,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 
 ## Labels
 - **Consumable sizes** are a super admin directory (`/admin/directories/labels`; `label_templates`: name, `type` label/price_tag/receipt, width/height mm, `length_m`, `columns`, `mark`; seeded from `DirectorySeeder::LABEL_SIZES`, `PRICE_TAG_SIZES` and `RECEIPT_SIZES`). The width is the whole row: 80×40 with 4 columns = four 20×40 labels without a gap. Sizes with several columns are not offered for printing device labels.
-- `/labels` (`stock.manage`): QR labels for ticked devices (Devices bulk bar), all devices of ticked models (Model catalog) or of ticked posted receipts (Receipts list), or one device (device page). Choose size, roll (one label per page, `@page` = label size) or A4 sheet, and copies; printed with the browser (Save as PDF works). Label: QR, company brand, inventory number, model, serial, phone.
+- `/labels` (`stock.manage`): QR labels for ticked devices (Devices bulk bar), all devices of ticked models (Model catalog) or of ticked posted receipts (Receipts list), or one device (device page). Choose size, roll (one label per page, `@page` = label size) or A4 sheet, and copies; printed with the browser (Save as PDF works). Label: the inventory number (ID) on top across the whole width; below it the QR on the left, and serial, ERP number and model on the right. Company and phone are only on the page the QR opens.
 - QR codes are inline SVG from `App\Support\Qr` (bacon/bacon-qr-code). Each device gets a random `assets.label_token` when first printed (`LabelService`); "New QR code" on the device page renews it, and old labels stop working.
 - The QR opens `/d/{token}` (public, no login, throttled): the device, the company's phone, and a form (name, phone, message) to report a problem or order consumables. It opens a ticket with `source = qr` for the device's branch, routed like any ticket (serving warehouse). Only for devices installed at a branch.
 
@@ -221,12 +221,16 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - The client is found by **exact INN** (`clients()`, throttled; chains and service centers only). Never offer a list of companies. An unknown INN can stay in a draft.
 - `send()` stores a `snapshot` (both companies, items, class and package codes). The client's pages read only that, never the seller's catalog.
 - Seller: `/sales` (`sales.manage`). Client: **Incoming sales** `/purchases` (`stock.manage`): chooses a warehouse and its own item per line (remembered in `sales.mapping`; "new" needs `catalog.manage`). `accept()` creates and posts the receipts, all or nothing, with the seller's INN and invoice (default: the SL number). `version` stops accepting a document changed since the page was opened.
-- `SendSaleAlert` (queued, one job per person, no prices in it) tells the client's users with `stock.manage` who connected Telegram.
+- The client and the seller are told in Telegram (`CompanyAlerts`: `sale`, `sale_answer`).
 - Receipts made this way keep `sale_id` (another company's record, so no foreign key) and can't go back to draft.
 
 ## Telegram bot
 - `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.
-- A user connects on Incoming sales: `TelegramLink::url()` makes a one-time code (15 minutes) for `t.me/<bot>?start=…`; the webhook `POST /api/telegram/webhook` (secret header) saves `users.telegram_chat_id`. `/stop` or a blocked bot disconnects. Private chats only.
+- A user connects on Company profile or Incoming sales: `TelegramLink::url()` makes a one-time code (15 minutes) for `t.me/<bot>?start=…`; the webhook `POST /api/telegram/webhook` (secret header) saves `users.telegram_chat_id`. `/stop` or a blocked bot disconnects. Private chats only.
+- **Who gets what** (`App\Services\CompanyAlerts`, Company profile → Telegram messages, owner only; every company type): per message type any of owner (default for all), team group (`holdings.telegram_group_id`), responsible staff; stored in `holdings.telegram_alerts`. Types: `maintenance` (daily), `ticket`, `service`, `repair`, `sale`, `sale_answer`, `low_stock`; texts `alert.*`. Add a new message there: a type in `TYPES`, its text in `text()`, and `CompanyAlerts::send()` where it happens. No prices, serials, contacts or free text in messages.
+  - `SendCompanyAlert`: one job per recipient; it checks again who may get it and that the event is still true.
+  - The group is chosen in Telegram (one-time `?startgroup=` code) or typed; a typed ID needs the bot and the owner in that group (`TelegramLink::assertGroup()`).
+- `telegram:reminders` runs daily at 9:00 by the scheduler: the server needs cron for `php artisan schedule:run` and a queue worker (`composer dev` runs both).
 - Per server, once: `php artisan telegram:webhook` (needs a public https address). Commands (stock, device search…) aren't built yet.
 
 ## Service centers (module 05)
@@ -249,6 +253,8 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - Companies don't register their own instruments or certificates (removed 2026-12-21 on request).
 - Companies: `/maintenance/templates` (switch off or copy a global one, own templates by category/model), `/maintenance` (overdue / 14 days / planned / reports), run a test, counter readings on the device page.
 - All rules are in `App\Services\MaintenanceService` (templates, due dates, record a test, readings). `MaintenanceTemplate` has its own scope: companies see global (`holding_id` null) + own, and can't save a global one.
+- **Performed by** (`App\Services\MaintenancePerformers`, `maintenance_performers`): each test has one performer per branch, own staff or a connected center. Chosen per template at `/maintenance/templates/{id}/performers`, only among centers allowed at the branch (`service_links.maintenance` + branches). No choice = that center (the first connected); a chosen center no longer allowed = own staff. A center sees and runs only its own tests; the chain may still run any.
+  - `/maintenance?tab=summary&month=YYYY-MM`: planned / done / not done / failed per branch and performer, for both sides; the past uses today's devices and performers.
 - Reports and their results are immutable and keep a snapshot of the template. Permissions: `maintenance.run`, `maintenance.manage`.
 - Steps can have an instruction (`maintenance_steps.help`, uz/ru/en) shown on the test form.
 - **Photos live in Telegram**, not on disk: `App\Services\TelegramMedia` posts them to the media group and returns the `file_id`, which is all we store (`maintenance_results.photo_id`); `maintenance.photo` streams it back. Settings in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MEDIA_CHAT_ID`, `TELEGRAM_ADMIN_ID`. Without a token, local/testing fall back to the public disk (`local:` ids); production refuses the photo.

@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\SendCompanyAlert;
+use App\Models\Asset;
+use App\Models\Consumable;
+use App\Models\Holding;
+use App\Models\Role;
+use App\Models\Sale;
+use App\Models\ServiceRequest;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Support\Tenant;
+use App\Support\Visibility;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+
+/**
+ * Telegram messages of a company: what is sent, and to whom.
+ *
+ * The owner chooses the recipients of every message type on Company profile (holdings.telegram_alerts):
+ * the owner, the team group (holdings.telegram_group_id), the responsible staff, or any mix. Default: the owner.
+ * People get messages only after connecting their own Telegram (TelegramLink).
+ *
+ * Messages go through Telegram, so they hold no prices, serial numbers, contacts or free text: only what happened and a link.
+ */
+class CompanyAlerts
+{
+    public const OWNER = 'owner';
+
+    public const GROUP = 'group';
+
+    public const STAFF = 'staff';
+
+    public const RECIPIENTS = [self::OWNER, self::GROUP, self::STAFF];
+
+    /** Message type => company types that get it, and the permission that makes someone "responsible staff". Text: alert.* */
+    public const TYPES = [
+        'maintenance' => [['retail', 'service'], 'maintenance.run'],
+        'ticket' => [['retail'], 'tickets.manage'],
+        'service' => [['retail'], 'service.request'],
+        'repair' => [['service'], 'service.manage'],
+        'sale' => [['retail', 'service'], 'stock.manage'],
+        'sale_answer' => [['seller'], 'sales.manage'],
+        'low_stock' => [['retail', 'service', 'seller'], 'stock.manage'],
+    ];
+
+    public function __construct(private MaintenanceService $maintenance, private MaintenancePerformers $performers, private ServiceRequestService $services) {}
+
+    /** @return string[] the message types this company gets */
+    public static function typesFor(Holding $holding): array
+    {
+        return array_keys(array_filter(self::TYPES, fn ($t) => array_filter($t[0], $holding->hasType(...)) !== []));
+    }
+
+    /** @return string[] chosen recipients of a type; the owner until something is chosen */
+    public static function chosen(Holding $holding, string $type): array
+    {
+        return $holding->telegram_alerts[$type] ?? [self::OWNER];
+    }
+
+    /**
+     * Queue a message, one job per recipient, so a retry never repeats the others' messages.
+     *
+     * @param  string  $state  what the subject must still look like when the message goes out (see text())
+     * @param  User|null  $by  who did it: they don't need a message about it
+     */
+    public static function send(string $type, string $holdingId, ?Model $subject = null, string $state = '', ?User $by = null): void
+    {
+        if (! TelegramBot::configured() || ! ($holding = Holding::find($holdingId))) {
+            return;
+        }
+        foreach (self::recipients($holding, $type, $subject) as $to) {
+            if ($to !== $by?->id) {
+                SendCompanyAlert::dispatch($type, $holding->id, $to, $subject?->getKey(), $state)->afterCommit();
+            }
+        }
+    }
+
+    /** @return string[] 'group' and user ids that can get this message now */
+    public static function recipients(Holding $holding, string $type, ?Model $subject = null): array
+    {
+        if (! $holding->isActive() || ! in_array($type, self::typesFor($holding), true)) {
+            return [];
+        }
+        $chosen = self::chosen($holding, $type);
+        $people = User::active()->where('holding_id', $holding->id)->whereNotNull('telegram_chat_id')->with('role')->get()
+            ->filter(fn (User $u) => ($u->isOwner() && in_array(self::OWNER, $chosen, true))
+                || (in_array(self::STAFF, $chosen, true) && self::responsible($u, $type, $subject)));
+
+        return [...(in_array(self::GROUP, $chosen, true) && $holding->telegram_group_id ? [self::GROUP] : []), ...$people->pluck('id')->all()];
+    }
+
+    /** Whose work the message is about: the one person when it is known, else everyone who may do it. */
+    private static function responsible(User $user, string $type, ?Model $subject): bool
+    {
+        if ($user->isOwner() || ! $user->can(self::TYPES[$type][1])) {
+            return false; // the owner has a column of their own
+        }
+
+        return match ($type) {
+            'ticket' => $subject?->assignee_id ? $subject->assignee_id === $user->id : ! Visibility::limited($user),
+            'service' => $subject?->user_id === $user->id, // who made the request
+            'low_stock' => ! Visibility::limited($user), // counted over the whole company
+            default => true,
+        };
+    }
+
+    /** The text for one reader ($reader null = the group), or null when there is nothing (more) to tell. */
+    public function text(string $type, Holding $holding, ?User $reader, ?string $subjectId, string $state, string $locale): ?string
+    {
+        $lines = Tenant::asSystem(fn () => match ($type) {
+            'maintenance' => $this->maintenanceText($holding, $reader, $locale),
+            'ticket' => $this->ticketText($holding, $subjectId, $locale),
+            'service', 'repair' => $this->serviceText($type, $holding, $subjectId, $state, $locale),
+            'sale', 'sale_answer' => $this->saleText($type, $holding, $subjectId, $state, $locale),
+            'low_stock' => $this->stockText($holding, $subjectId, $locale),
+        });
+
+        return $lines ? implode("\n", array_filter($lines)) : null;
+    }
+
+    /** Daily: overdue tests and those due today or tomorrow. Staff: only the tests this company runs itself. */
+    private function maintenanceText(Holding $holding, ?User $reader, string $locale): ?array
+    {
+        $viewer = $reader ?? $this->owner($holding);
+        if (! $viewer) {
+            return null;
+        }
+        $assets = Asset::where('holding_id', $holding->id)->where('status', Asset::INSTALLED)->visibleTo($viewer)->with('product.category')->get();
+        if ($holding->hasType('service') && ! Visibility::limited($viewer)) {
+            $assets = $assets->concat($this->services->maintainableAssets($viewer));
+        }
+        $plan = $this->performers->assign($this->maintenance->plan($assets), $holding->id);
+        $ours = fn (array $row) => ! $row['link'] || $row['link']->center_holding_id === $holding->id;
+        if ($reader && ! $reader->isOwner()) {
+            $plan = $plan->filter($ours);
+        }
+        $overdue = $plan->where('status', 'overdue');
+        $soon = $plan->filter(fn ($r) => $r['status'] !== 'overdue' && $r['due']?->lte(today()->addDay()));
+        if ($overdue->isEmpty() && $soon->isEmpty()) {
+            return null;
+        }
+
+        return [
+            __('Maintenance tests', [], $locale),
+            $overdue->isEmpty() ? null : __('Overdue', [], $locale).': '.$overdue->count(),
+            ...$this->byCenter($overdue->reject($ours)),
+            $soon->isEmpty() ? null : __('Due today or tomorrow', [], $locale).': '.$soon->count(),
+            ...$this->byCenter($soon->reject($ours)),
+            route('maintenance.index', $overdue->isEmpty() ? ['tab' => 'soon'] : []),
+        ];
+    }
+
+    /** "– TexServis: 4", for tests a service center has to run. */
+    private function byCenter(Collection $rows): array
+    {
+        return $rows->countBy(fn ($r) => $r['link']->centerName())->map(fn ($n, $name) => "– {$name}: {$n}")->values()->all();
+    }
+
+    private function ticketText(Holding $holding, ?string $id, string $locale): ?array
+    {
+        $ticket = Ticket::where('holding_id', $holding->id)->with('branch')->find($id);
+
+        return $ticket?->isOpen() ? [
+            __('New ticket', [], $locale).' '.$ticket->code(),
+            __('ticket.type.'.$ticket->type, [], $locale).($ticket->priority === 'high' ? ' · '.__('Priority', [], $locale).': '.__('priority.high', [], $locale) : ''),
+            __('Branch', [], $locale).': '.$ticket->branch?->name,
+            route('tickets.show', $ticket),
+        ] : null;
+    }
+
+    /** Between a chain and its center; $state: the request's status, or "quote_…". */
+    private function serviceText(string $type, Holding $holding, ?string $id, string $state, string $locale): ?array
+    {
+        $request = ServiceRequest::where($type === 'repair' ? 'center_holding_id' : 'holding_id', $holding->id)->with(['link.center', 'link.holding'])->find($id);
+        $now = $request && str_starts_with($state, 'quote_') ? 'quote_'.$request->quote_status : $request?->status;
+        if (! $request || $now !== $state) {
+            return null;
+        }
+
+        return [
+            __('alert.'.$type.'.'.$state, [], $locale).' '.$request->code(),
+            $type === 'repair' ? __('Client', [], $locale).': '.$request->link->chainName() : __('Service center', [], $locale).': '.$request->link->centerName(),
+            route('service.show', $request),
+        ];
+    }
+
+    /** $state: the sale's version and status, so a corrected or answered document is not announced twice. */
+    private function saleText(string $type, Holding $holding, ?string $id, string $state, string $locale): ?array
+    {
+        $sale = Sale::where($type === 'sale' ? 'buyer_holding_id' : 'holding_id', $holding->id)->find($id);
+        if (! $sale || $sale->version.':'.$sale->status !== $state) {
+            return null;
+        }
+
+        return $type === 'sale' ? [
+            __('New incoming sale', [], $locale).' '.$sale->code(),
+            __('Seller', [], $locale).': '.$sale->sellerName(),
+            $sale->lines ? __('Devices', [], $locale).': '.count($sale->lines) : null,
+            $sale->goods ? __('Consumables', [], $locale).': '.count($sale->goods) : null,
+            route('purchases.show', $sale),
+        ] : [
+            __('alert.sale_answer.'.$sale->status, [], $locale).' '.$sale->code(),
+            __('Client', [], $locale).': '.$sale->buyerName(),
+            route('sales.show', $sale),
+        ];
+    }
+
+    private function stockText(Holding $holding, ?string $id, string $locale): ?array
+    {
+        $item = Consumable::where('holding_id', $holding->id)->with('unit')->find($id);
+        $stock = $item ? app(ConsumableService::class)->total($item) : 0;
+
+        return $item && $item->min_stock !== null && $stock < $item->min_stock ? [
+            __('Low stock', [], $locale).': '.$item->name,
+            __('In stock', [], $locale).': '.Consumable::qty($stock).' · '.__('Minimum', [], $locale).': '.Consumable::qty($item->min_stock),
+            route('consumables.index'),
+        ] : null;
+    }
+
+    public function owner(Holding $holding): ?User
+    {
+        return User::active()->where('holding_id', $holding->id)->whereHas('role', fn ($q) => $q->where('key', Role::OWNER))->first();
+    }
+}

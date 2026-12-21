@@ -56,4 +56,8 @@
             <div class="muted">{{ __('Only the company owner can change these details.') }}</div>
         @endif
     </form>
+
+    @if ($holding->isActive())
+        @include('company.telegram')
+    @endif
 @endsection

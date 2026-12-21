@@ -38,6 +38,7 @@
                                             <label class="chk" style="display:inline-flex;margin-right:10px"><input type="checkbox" name="branches[]" value="{{ $b->id }}" @checked($link->branches->contains('id', $b->id))> {{ $b->name }}</label>
                                         @endforeach
                                     </div>
+                                    <div class="small muted">{{ __('The center runs every test there, unless you choose otherwise on') }} <a href="{{ route('mtemplates.index') }}">{{ __('Maintenance templates') }}</a>.</div>
                                     <button type="submit" class="btn sm">{{ __('Save') }}</button>
                                 </form>
                                 <form method="POST" action="{{ route('centers.parts', $link) }}" style="margin-top:6px">

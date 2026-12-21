@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\CompanyTelegramController;
 use App\Http\Controllers\ConsumableController;
 use App\Http\Controllers\ConsumableReceiptController;
 use App\Http\Controllers\CorrectionController;
@@ -132,6 +133,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('approved')->group(function () {
         Route::get('/home', [HomeController::class, 'index'])->name('home');
 
+        // Telegram: everyone connects their own; the owner sets the group and who gets which message.
+        Route::post('/telegram/connect', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('telegram.connect');
+        Route::post('/telegram/disconnect', [TelegramController::class, 'disconnect'])->name('telegram.disconnect');
+        Route::put('/company/telegram', [CompanyTelegramController::class, 'update'])->middleware('throttle:20,1')->name('company.telegram');
+        Route::post('/company/telegram/group', [CompanyTelegramController::class, 'group'])->middleware('throttle:10,1')->name('company.telegram.group');
+
         // Serial stock and warehouses (module 02). Viewing is open to every company role;
         // changes need the permission named in each controller (config/ventory.php → permissions).
         Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
@@ -173,8 +180,6 @@ Route::middleware('auth')->group(function () {
         Route::middleware('can:stock.manage')->group(function () {
             Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
             Route::get('/purchases/{sale}', [PurchaseController::class, 'show'])->name('purchases.show');
-            Route::post('/telegram/connect', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('telegram.connect');
-            Route::post('/telegram/disconnect', [TelegramController::class, 'disconnect'])->name('telegram.disconnect');
             Route::post('/purchases/{sale}/accept', [PurchaseController::class, 'accept'])->name('purchases.accept');
             Route::post('/purchases/{sale}/reject', [PurchaseController::class, 'reject'])->name('purchases.reject');
         });
@@ -276,6 +281,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/maintenance/templates/{template}/edit', [MaintenanceTemplateController::class, 'edit'])->name('mtemplates.edit');
         Route::put('/maintenance/templates/{template}', [MaintenanceTemplateController::class, 'update'])->name('mtemplates.update');
         Route::delete('/maintenance/templates/{template}', [MaintenanceTemplateController::class, 'destroy'])->name('mtemplates.destroy');
+        Route::get('/maintenance/templates/{template}/performers', [MaintenanceTemplateController::class, 'performers'])->name('mtemplates.performers');
+        Route::put('/maintenance/templates/{template}/performers', [MaintenanceTemplateController::class, 'savePerformers'])->name('mtemplates.performers.save');
         Route::post('/maintenance/templates/{template}/clone', [MaintenanceTemplateController::class, 'clone'])->name('mtemplates.clone');
         Route::post('/maintenance/templates/{template}/toggle', [MaintenanceTemplateController::class, 'toggle'])->name('mtemplates.toggle');
 

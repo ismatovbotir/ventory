@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('status')->default('draft'); // draft, pending, active, rejected
             $table->unsignedInteger('inventory_seq')->default(0); // last auto inventory number (INV-000001…)
             $table->boolean('handover_badge')->default(false); // handovers wait for the person's badge; off = done when saved
+            $table->string('telegram_group_id', 32)->nullable(); // the team's Telegram group
+            $table->json('telegram_alerts')->nullable(); // message type => recipients (App\Services\CompanyAlerts); null = the owner gets all
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();
         });

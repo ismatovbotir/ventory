@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Jobs\SendSaleAlert;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Holding;
@@ -145,7 +144,7 @@ class SaleService
                 'status' => Sale::SENT, 'version' => $sale->version + 1, 'sent_at' => now(), 'decided_by' => null, 'decided_at' => null, 'reject_reason' => null,
                 'snapshot' => ['seller' => $this->party($seller), 'buyer' => $this->party($buyer)] + $this->items($sale),
             ]);
-            SendSaleAlert::forSale($sale);
+            CompanyAlerts::send('sale', $sale->buyer_holding_id, $sale, $sale->version.':'.$sale->status, $by);
 
             return $sale;
         });
@@ -207,6 +206,7 @@ class SaleService
                 ], $sale->goods), $by), $by)->update(['sale_id' => $sale->id]);
             }
             $sale->update(['status' => Sale::ACCEPTED, 'decided_by' => $by->id, 'decided_at' => now(), 'mapping' => $map]);
+            CompanyAlerts::send('sale_answer', $sale->holding_id, $sale, $sale->version.':'.$sale->status, $by);
 
             return $sale;
         });
@@ -217,6 +217,7 @@ class SaleService
         return DB::transaction(function () use ($sale, $version, $reason, $by) {
             $sale = $this->waiting($sale, $version, $by);
             $sale->update(['status' => Sale::REJECTED, 'decided_by' => $by->id, 'decided_at' => now(), 'reject_reason' => $reason]);
+            CompanyAlerts::send('sale_answer', $sale->holding_id, $sale, $sale->version.':'.$sale->status, $by);
 
             return $sale;
         });

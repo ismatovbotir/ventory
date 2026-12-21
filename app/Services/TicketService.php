@@ -110,6 +110,7 @@ class TicketService
                 $ticket->update(['assignee_id' => $keeper->id]);
                 $this->event($ticket, null, 'assigned', null, $keeper->id, __('Responsible for :warehouse', ['warehouse' => $warehouse->name]), ['to_name' => $keeper->name]);
             }
+            CompanyAlerts::send('ticket', $holdingId, $ticket, by: $by);
 
             return $ticket;
         });

@@ -19,13 +19,8 @@
 
     @if ($buying && \App\Services\TelegramBot::configured())
         <div class="card mb16" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-            @if (auth()->user()->telegram_chat_id)
-                <span>✓ {{ __('Telegram is connected: you get a message about every new sale.') }}</span>
-                <form method="POST" action="{{ route('telegram.disconnect') }}">@csrf<button type="submit" class="btn sm">{{ __('Disconnect') }}</button></form>
-            @else
-                <span>{{ __('Get a Telegram message about every new sale: press the button, then Start in the chat that opens.') }}</span>
-                <form method="POST" action="{{ route('telegram.connect') }}" target="_blank">@csrf<button type="submit" class="btn sm p">{{ __('Connect Telegram') }}</button></form>
-            @endif
+            @include('partials.telegram-connect')
+            <a class="small" href="{{ route('company.edit') }}#telegram">{{ __('Who gets which message') }}</a>
         </div>
     @endif
 

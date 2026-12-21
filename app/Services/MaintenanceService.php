@@ -157,6 +157,7 @@ class MaintenanceService
             }
 
             $global->disabledBy()->syncWithoutDetaching([$by->holding_id]);
+            MaintenancePerformers::copy($global, $copy);
 
             return $copy;
         });

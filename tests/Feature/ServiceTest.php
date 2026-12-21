@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendCompanyAlert;
 use App\Models\Asset;
 use App\Models\AssetMovement;
 use App\Models\Branch;
@@ -21,6 +22,8 @@ use App\Models\ServiceRequest;
 use App\Models\Spot;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\CompanyAlerts;
+use App\Services\ServiceRequestService;
 use App\Services\StockService;
 use App\Support\Tenant;
 use Database\Seeders\DirectorySeeder;
@@ -28,6 +31,7 @@ use Database\Seeders\MaintenanceSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\HandsOver;
 use Tests\TestCase;
@@ -300,5 +304,120 @@ class ServiceTest extends TestCase
         $this->put("/service-links/{$link->id}/maintenance", ['maintenance' => 0])->assertRedirect();
         $this->actingAs($this->center)->get(route('maintenance.create', [$this->scale->id, $template->id]))->assertNotFound();
         $this->get('/maintenance?tab=all')->assertDontSee('SC1');
+    }
+
+    public function test_each_test_has_one_performer_per_branch(): void
+    {
+        $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        $url = "/maintenance/templates/{$scale->id}/performers";
+        $this->actingAs($this->chain)->get($url)->assertOk()->assertSee('No service center may run');
+        $link = $this->connect(maintenance: true);
+        $run = route('maintenance.create', [$this->scale->id, $scale->id]);
+
+        // No choice yet: the center allowed at the branch does it.
+        $this->get('/maintenance/templates')->assertOk()->assertSee('TexServis (1)');
+        $this->get($url)->assertOk()->assertSee('Chilonzor');
+        $this->get('/maintenance?tab=all&by='.$link->id)->assertSee('SC1');
+        $this->get('/maintenance?tab=all&by=own')->assertDontSee('SC1');
+
+        // Own staff: gone for the center, which keeps the other tests.
+        $this->put($url, ['performers' => [$this->branch->id => '']])->assertSessionHasNoErrors()->assertRedirect('/maintenance/templates');
+        $this->get('/maintenance?tab=all&by=own')->assertSee('SC1')->assertDontSee('PR1');
+        $this->get($run)->assertOk();
+        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertOk()->assertDontSee('SC1')->assertSee('PR1');
+        $this->get($run)->assertNotFound();
+        $this->post(route('maintenance.store', [$this->scale->id, $scale->id]))->assertNotFound();
+
+        // A company's copy keeps the choice.
+        $this->actingAs($this->chain)->post("/maintenance/templates/{$scale->id}/clone")->assertRedirect();
+        $copy = MaintenanceTemplate::where('source_id', $scale->id)->sole();
+        $this->assertDatabaseHas('maintenance_performers', ['maintenance_template_id' => $copy->id, 'branch_id' => $this->branch->id, 'service_link_id' => null]);
+
+        // Back to the center; when it is no longer allowed there, own staff do it.
+        $url = "/maintenance/templates/{$copy->id}/performers";
+        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertSessionHasNoErrors();
+        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertSee('SC1');
+        $this->actingAs($this->chain)->put("/service-links/{$link->id}/maintenance", ['maintenance' => 0]);
+        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertSessionHasErrors('performers');
+        $this->get('/maintenance?tab=all')->assertSee('SC1')->assertDontSee('TexServis');
+    }
+
+    public function test_only_the_company_chooses_performers(): void
+    {
+        $template = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        $link = $this->connect(maintenance: true);
+        $url = "/maintenance/templates/{$template->id}/performers";
+        $viewer = User::factory()->staff()->create(['holding_id' => $this->chain->holding_id]);
+        $this->actingAs($viewer)->get($url)->assertForbidden();
+        $this->put($url, ['performers' => [$this->branch->id => '']])->assertForbidden();
+
+        // Another company can't open this chain's own template or choose for its branch.
+        $this->actingAs($this->chain);
+        $own = MaintenanceTemplate::create(['holding_id' => $this->chain->holding_id, 'uz' => 'X', 'ru' => 'X', 'en' => 'X', 'interval_days' => 30, 'is_active' => true]);
+        $this->actingAs(User::factory()->create())->get("/maintenance/templates/{$own->id}/performers")->assertNotFound();
+        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertRedirect();
+        $this->assertDatabaseCount('maintenance_performers', 0);
+    }
+
+    public function test_monthly_summary_counts_planned_and_done_for_both_sides(): void
+    {
+        $this->travelTo('2027-03-20 10:00');
+        $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        MaintenanceTemplate::whereKeyNot($scale->id)->update(['is_active' => false]);
+        DB::table('assets')->where('id', $this->scale->id)->update(['installed_at' => '2027-02-24']); // due 3, 10, 17, 24, 31 March
+        $link = $this->connect(maintenance: true);
+        DB::table('service_links')->where('id', $link->id)->update(['created_at' => '2027-02-01']);
+        $report = fn (string $at, bool $passed) => DB::table('maintenance_reports')->insert(['id' => (string) str()->ulid(), 'holding_id' => $this->chain->holding_id, 'asset_id' => $this->scale->id,
+            'maintenance_template_id' => $scale->id, 'template' => '{}', 'passed' => $passed, 'branch_id' => $this->branch->id, 'user_id' => $this->center->id,
+            'performer_name' => 'T', 'performer_holding_id' => $this->centerHolding->id, 'created_at' => $at]);
+        $report('2027-03-03 10:00', false);
+        $report('2027-03-03 12:00', true); // the same day again: one planned test
+        $report('2027-03-10 10:00', true);
+
+        foreach ([$this->chain, $this->center] as $user) {
+            $row = $this->actingAs($user)->get('/maintenance?tab=summary')->assertOk()->assertSee('Chilonzor')->assertSee('TexServis')->viewData('summary')->sole();
+            $this->assertSame([5, 3, 3, 1], [$row['planned'], $row['done'], $row['not_done'], $row['failed']]);
+        }
+        $this->assertSame($this->chain->holding->name, $row['client']);
+
+        // February: nothing was due. A strange month falls back to this one, a future one too.
+        $this->assertCount(0, $this->get('/maintenance?tab=summary&month=2027-02')->assertOk()->viewData('summary'));
+        $this->assertSame('2027-03', $this->get('/maintenance?tab=summary&month=2099-13')->viewData('month')->format('Y-m'));
+        $this->assertSame('2027-03', $this->get('/maintenance?tab=summary&month=2027-08')->viewData('month')->format('Y-m'));
+
+        // Another company sees none of it.
+        $this->assertCount(0, $this->actingAs(User::factory()->create())->get('/maintenance?tab=summary')->assertOk()->viewData('summary'));
+    }
+
+    public function test_each_side_is_told_in_telegram_about_the_others_steps(): void
+    {
+        config(['services.telegram.bot_token' => 'TOKEN']);
+        Queue::fake();
+        $this->chain->forceFill(['telegram_chat_id' => '1'])->save();
+        $this->center->forceFill(['telegram_chat_id' => '2'])->save();
+        $link = $this->connect();
+        $service = app(ServiceRequestService::class);
+        $this->actingAs($this->chain);
+        $sr = $service->create($this->scale->fresh(), $link, 'Broken', false, $this->chain);
+        $service->send($sr, $this->chain);
+        $this->actingAs($this->center);
+        $service->receive($sr, $this->center);
+        $service->quote($sr, 100000, null, $this->center);
+        $this->actingAs($this->chain);
+        $service->decideQuote($sr, false, $this->chain);
+        $this->actingAs($this->center);
+        $service->finish($sr, false, 'No', [], $this->center);
+
+        $jobs = Queue::pushed(SendCompanyAlert::class);
+        $this->assertSame([['repair', 'sent', $this->center->id], ['service', 'quote_pending', $this->chain->id], ['repair', 'quote_declined', $this->center->id], ['service', 'not_repaired', $this->chain->id]],
+            $jobs->map(fn ($j) => [$j->type, $j->state, $j->to])->values()->all());
+
+        // The last one is still true; the older steps are over, so nothing is sent about them.
+        auth()->logout();
+        $alerts = app(CompanyAlerts::class);
+        $text = fn ($j) => $alerts->text($j->type, Holding::find($j->holdingId), User::find($j->to), $j->subjectId, $j->state, 'en');
+        $this->assertStringContainsString('Not repaired '.$sr->code(), $text($jobs[3]));
+        $this->assertNull($text($jobs[0]));
+        $this->assertNull($text($jobs[1]));
     }
 }

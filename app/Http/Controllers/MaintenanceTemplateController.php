@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceTemplate;
 use App\Models\Product;
 use App\Models\TestTool;
+use App\Services\MaintenancePerformers;
 use App\Services\MaintenanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +29,13 @@ class MaintenanceTemplateController extends Controller
         $templates = MaintenanceTemplate::with(['categories', 'products', 'steps', 'disabledBy' => fn ($q) => $q->where('holdings.id', $holding)])
             ->orderBy('ru')->get();
 
+        // Who runs each test: shown when a service center is allowed at a branch.
+        $performers = app(MaintenancePerformers::class);
+        $branches = $performers->links($holding)->isEmpty() ? collect() : Branch::visibleTo($request->user())->pluck('id');
+
         return view('maintenance.templates.index', [
+            'performers' => $branches->isEmpty() ? null : $templates->mapWithKeys(fn ($t) => [$t->id => $branches
+                ->countBy(fn ($b) => $performers->at($holding, $t->id, $b)?->centerName() ?? __('Our staff'))]),
             'global' => $templates->filter->isGlobal(),
             'own' => $templates->reject->isGlobal(),
         ]);
@@ -82,6 +90,32 @@ class MaintenanceTemplateController extends Controller
         $template->delete();
 
         return redirect()->route('mtemplates.index')->with('status', __('Deleted.'));
+    }
+
+    /** Who runs this test at each branch: own staff or a connected service center. */
+    public function performers(Request $request, MaintenanceTemplate $template, MaintenancePerformers $performers): View
+    {
+        Gate::authorize('maintenance.manage');
+        $holding = $request->user()->holding_id;
+
+        return view('maintenance.templates.performers', [
+            'template' => $template,
+            'links' => $performers->links($holding),
+            'rows' => Branch::visibleTo($request->user())->orderBy('name')->get()->map(fn (Branch $b) => [
+                'branch' => $b,
+                'candidates' => $performers->candidates($holding, $b->id),
+                'link' => $performers->at($holding, $template->id, $b->id),
+            ]),
+        ]);
+    }
+
+    public function savePerformers(Request $request, MaintenanceTemplate $template, MaintenancePerformers $performers): RedirectResponse
+    {
+        Gate::authorize('maintenance.manage');
+        $data = $request->validate(['performers' => ['array'], 'performers.*' => ['nullable', 'string']]);
+        $performers->save($template, Branch::visibleTo($request->user())->get(), $data['performers'] ?? [], $request->user());
+
+        return redirect()->route('mtemplates.index')->with('status', __('Saved: :name', ['name' => $template->label()]));
     }
 
     /** Copy a global template to change its steps or tolerances; the global one is switched off for the company. */

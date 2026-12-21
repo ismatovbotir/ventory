@@ -41,7 +41,7 @@ return [
             'steps' => [
                 '<b>Boshqaruv paneli</b> qurilmalaringizni, ular qayerda oʻrnatilganini, koʻchirishlar, binolar va yuridik shaxslarni koʻrsatadi — faqat sizning kompaniyangiz boʻyicha.',
                 'Xira menyu bandlari — <b>Tez orada</b>: ular Ventory rivojlanishi bilan ochiladi.',
-                'Kompaniya maʼlumotlarini istalgan vaqtda <b>Kompaniya profili</b>da oʻzgartirish mumkin. Tasdiqlangandan keyin oʻzgarishlar darhol saqlanadi.',
+                'Kompaniya maʼlumotlarini istalgan vaqtda <b>Kompaniya profili</b>da oʻzgartirish mumkin. Tasdiqlangandan keyin oʻzgarishlar darhol saqlanadi. Shu sahifadagi <b>Telegram xabarlari</b> boʻlimida kim qaysi xabarni olishini tanlang: ega (standart), jamoa guruhi yoki masʼul xodimlar. Har kim avval u yerda <b>Telegramni ulash</b> tugmasini bosadi.',
             ],
             'tip' => null,
         ],
@@ -96,7 +96,7 @@ return [
             'steps' => [
                 'Ventory reglamentlarni tayyorlaydi: har bir turdagi uskunada nima va qanchalik tez-tez tekshiriladi, masalan, tarozilar har hafta (termokallak, tugmalar, nol, etalon toshlar). Ularni <b>Reglamentlar</b> sahifasida koʻring.',
                 'Keraksiz reglamentni oʻchiring yoki oʻz qadamlaringiz va chegaralaringizni belgilash uchun <b>Nusxalash va oʻzgartirish</b> tugmasini bosing. Kategoriya yoki aniq modellar uchun <b>Yangi reglament</b> ham qoʻshish mumkin.',
-                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi.',
+                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi. <b>Reglamentlar</b> sahifasidagi <b>Bajaruvchi</b> ustunida har bir filialda testni kim oʻtkazishini tanlang: oʻz xodimlaringiz yoki ulangan servis markazi. <b>Reglament ishlari</b> sahifasidagi <b>Oylik xulosa</b> har bir filialda rejalashtirilgan va bajarilgan testlarni koʻrsatadi.',
                 'Termoprinterlar uchun qurilma sahifasida <b>Koʻrsatkichni kiritish</b> orqali termokallak km ini kiriting. Ventory keyingi testni oldindan hisoblaydi va kallak resursi tugayotganda ogohlantiradi. Kallak almashtirilganda <b>Qism almashtirildi</b> belgisini qoʻying.',
             ],
             'tip' => 'Har bir qadamda yoʻriqnoma (ⓘ) bor, masalan, test sahifasini qanday chop etish. Test chop etish suratlari Telegram guruhida saqlanadi. Hisobotlarni oʻzgartirib boʻlmaydi; chop etish va imzolash uchun Chop etish tugmasini bosing.',

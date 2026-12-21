@@ -46,7 +46,7 @@ return [
             'steps' => [
                 'The <b>Dashboard</b> shows your devices, where they are placed, movements, buildings and legal companies, only for your company.',
                 'Menu items shown faded are <b>Coming soon</b>: they open as Ventory grows.',
-                'You can change the company details at any time in <b>Company profile</b>. After approval, changes are saved straight away.',
+                'You can change the company details at any time in <b>Company profile</b>. After approval, changes are saved straight away. On the same page, <b>Telegram messages</b> sets who gets which message: the owner (default), the team group or the responsible staff. Everyone first presses <b>Connect Telegram</b> there.',
             ],
             'tip' => null,
         ],
@@ -101,7 +101,7 @@ return [
             'steps' => [
                 'Ventory prepares maintenance templates: what is tested on each kind of equipment and how often, e.g. scales every week (thermal head, buttons, zero, reference weights). See them on <b>Maintenance templates</b>.',
                 'Switch off a template you don\'t need, or press <b>Copy and change</b> to set your own steps and limits. You can also add a <b>New template</b> for a category or for specific models.',
-                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits.',
+                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits. Choose who runs each test at each branch in the <b>Performed by</b> column on <b>Maintenance templates</b>: your staff or a connected service center. <b>Monthly summary</b> on <b>Scheduled maintenance</b> shows planned and done tests per branch.',
                 'For thermal printers enter the print head km on the device page with <b>Enter reading</b>. Ventory predicts the next test and warns when the head is near the end of its life. Tick <b>Part replaced</b> when the head is replaced.',
             ],
             'tip' => 'Each step shows an instruction (ⓘ), e.g. how to print the test page. Photos of test prints are kept in the Telegram storage group. Reports cannot be changed; press Print to print and sign one.',

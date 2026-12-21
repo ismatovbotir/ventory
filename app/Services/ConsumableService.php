@@ -247,8 +247,21 @@ class ConsumableService
                 ])]);
             }
 
-            return $write();
+            $movement = $write();
+            // It just fell below the minimum (a transfer keeps the company's total).
+            if ($item->min_stock !== null && ! $movement->to_warehouse_id
+                && ($left = $this->total($item)) < $item->min_stock && $left + $qty >= $item->min_stock) {
+                CompanyAlerts::send('low_stock', $item->holding_id, $item);
+            }
+
+            return $movement;
         });
+    }
+
+    /** Stock of an item in all the company's warehouses. */
+    public function total(Consumable $item): float
+    {
+        return (float) array_sum($this->levels(collect([$item->id]))[$item->id] ?? []);
     }
 
     private function log(Consumable $item, string $type, float $qty, User $by, array $data): ConsumableMovement

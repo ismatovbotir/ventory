@@ -19,7 +19,7 @@
     <p class="small muted">{{ __('Prepared by Ventory for everyone. Switch one off, or copy it to change steps and limits for your company.') }}</p>
     <div class="tbl mb16">
         <table>
-            <thead><tr><th>{{ __('Template') }}</th><th>{{ __('Applies to') }}</th><th>{{ __('Interval') }}</th><th>{{ __('Steps') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Template') }}</th><th>{{ __('Applies to') }}</th><th>{{ __('Interval') }}</th><th>{{ __('Steps') }}</th><th>{{ __('Status') }}</th>@if ($performers)<th>{{ __('Performed by') }}</th>@endif<th></th></tr></thead>
             <tbody>
                 @forelse ($global as $t)
                     @php($off = $t->disabledBy->isNotEmpty())
@@ -29,6 +29,7 @@
                         <td>{{ $t->intervalLabel() }}</td>
                         <td><details><summary>{{ $t->steps->count() }}</summary><ol class="small">@foreach ($t->steps as $s)<li>{{ $s->label() }}</li>@endforeach</ol></details></td>
                         <td>@if ($off)<span class="badge b-gry">{{ __('Off') }}</span>@else<span class="badge b-grn">{{ __('On') }}</span>@endif</td>
+                        @if ($performers)<td class="small">@if ($canManage)<a href="{{ route('mtemplates.performers', $t) }}">@endif{{ $performers[$t->id]->map(fn ($n, $who) => $who.' ('.$n.')')->implode(', ') }}@if ($canManage)</a>@endif</td>@endif
                         <td style="text-align:right;white-space:nowrap">
                             @if ($canManage)
                                 <form method="POST" action="{{ route('mtemplates.toggle', $t) }}" style="display:inline">@csrf<button type="submit" class="btn sm">{{ $off ? __('Switch on') : __('Switch off') }}</button></form>
@@ -37,7 +38,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty">{{ __('No templates yet.') }}</td></tr>
+                    <tr><td colspan="7" class="empty">{{ __('No templates yet.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -46,7 +47,7 @@
     <h3>{{ __('Your templates') }}</h3>
     <div class="tbl">
         <table>
-            <thead><tr><th>{{ __('Template') }}</th><th>{{ __('Applies to') }}</th><th>{{ __('Interval') }}</th><th>{{ __('Steps') }}</th><th>{{ __('Status') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Template') }}</th><th>{{ __('Applies to') }}</th><th>{{ __('Interval') }}</th><th>{{ __('Steps') }}</th><th>{{ __('Status') }}</th>@if ($performers)<th>{{ __('Performed by') }}</th>@endif<th></th></tr></thead>
             <tbody>
                 @forelse ($own as $t)
                     <tr>
@@ -55,6 +56,7 @@
                         <td>{{ $t->intervalLabel() }}</td>
                         <td>{{ $t->steps->count() }}</td>
                         <td>@if ($t->is_active)<span class="badge b-grn">{{ __('On') }}</span>@else<span class="badge b-gry">{{ __('Off') }}</span>@endif</td>
+                        @if ($performers)<td class="small">@if ($canManage)<a href="{{ route('mtemplates.performers', $t) }}">@endif{{ $performers[$t->id]->map(fn ($n, $who) => $who.' ('.$n.')')->implode(', ') }}@if ($canManage)</a>@endif</td>@endif
                         <td style="text-align:right;white-space:nowrap">
                             @if ($canManage)
                                 <a class="btn sm" href="{{ route('mtemplates.edit', $t) }}">{{ __('Edit') }}</a>
@@ -63,7 +65,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty">{{ __('No own templates yet.') }}</td></tr>
+                    <tr><td colspan="7" class="empty">{{ __('No own templates yet.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

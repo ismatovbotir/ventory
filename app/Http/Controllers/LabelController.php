@@ -50,7 +50,6 @@ class LabelController extends Controller
             'template' => $templates->firstWhere('id', (int) ($data['template'] ?? 0)) ?? $templates->firstWhere('height_mm', 40) ?? $templates->first(),
             'layout' => $data['layout'] ?? 'roll',
             'copies' => (int) ($data['copies'] ?? 1),
-            'company' => $user->holding->company,
             'query' => array_filter(['assets' => $data['assets'] ?? null, 'products' => $data['products'] ?? null, 'receipts' => $data['receipts'] ?? null]),
         ]);
     }

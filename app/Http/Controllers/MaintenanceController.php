@@ -3,18 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\Branch;
+use App\Models\Holding;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceResult;
 use App\Models\MaintenanceTemplate;
+use App\Services\MaintenancePerformers;
 use App\Services\MaintenanceService;
 use App\Services\ServiceRequestService;
 use App\Services\StockService;
 use App\Services\TelegramMedia;
 use App\Support\Tenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -22,9 +28,9 @@ use Illuminate\View\View;
 /** "Maintenance": overdue and planned tests, running a test, reports, counter readings. */
 class MaintenanceController extends Controller
 {
-    public const TABS = ['overdue', 'soon', 'all', 'reports'];
+    public const TABS = ['overdue', 'soon', 'all', 'summary', 'reports'];
 
-    public function __construct(private MaintenanceService $maintenance, private ServiceRequestService $services) {}
+    public function __construct(private MaintenanceService $maintenance, private ServiceRequestService $services, private MaintenancePerformers $performers) {}
 
     public function index(Request $request): View
     {
@@ -42,13 +48,21 @@ class MaintenanceController extends Controller
                 ->when($q, fn ($c) => $c->filter(fn ($a) => str_contains($a->serial, StockService::normalize($q)))));
         }
 
-        $plan = Tenant::asSystem(fn () => $this->maintenance->plan($assets));
+        // Each test has one performer: own staff or a service center (MaintenancePerformers).
+        $plan = Tenant::asSystem(fn () => $this->performers->assign($this->maintenance->plan($assets), $user->holding_id));
+        $links = $this->performers->links($user->holding_id);
+        $by = $request->query('by') === 'own' ? 'own' : $links->firstWhere('id', $request->query('by'))?->id;
+        if ($by) {
+            $plan = $plan->filter(fn ($row) => ($row['link']?->id ?? 'own') === $by)->values();
+        }
 
         $counts = ['overdue' => $plan->where('status', 'overdue')->count(), 'soon' => $plan->where('status', 'soon')->count(), 'all' => $plan->count()];
 
+        $center = $by && $by !== 'own' ? $links->firstWhere('id', $by)->center_holding_id : null;
+        $seen = MaintenanceReport::withoutGlobalScope('tenant')->where(fn ($w) => $w->whereIn('asset_id', Asset::visibleTo($user)->select('id'))->orWhere('performer_holding_id', $user->holding_id))
+            ->when($by, fn ($w) => $w->where('performer_holding_id', $center));
         $reports = $tab === 'reports'
-            ? MaintenanceReport::withoutGlobalScope('tenant')->where(fn ($w) => $w->whereIn('asset_id', Asset::visibleTo($user)->select('id'))->orWhere('performer_holding_id', $user->holding_id))
-                ->with(['asset' => fn ($a) => $a->withoutGlobalScope('tenant')->with(['product' => fn ($p) => $p->withoutGlobalScope('tenant')]), 'branch' => fn ($b) => $b->withoutGlobalScope('tenant'), 'user'])->latest('created_at')->paginate(50)->withQueryString()
+            ? $seen->clone()->with(['performerHolding', 'asset' => fn ($a) => $a->withoutGlobalScope('tenant')->with(['product' => fn ($p) => $p->withoutGlobalScope('tenant')]), 'branch' => fn ($b) => $b->withoutGlobalScope('tenant'), 'user'])->latest('created_at')->paginate(50)->withQueryString()
             : null;
 
         $rows = match ($tab) {
@@ -58,7 +72,24 @@ class MaintenanceController extends Controller
         $page = max(1, (int) $request->query('page', 1));
         $rows = new LengthAwarePaginator($rows->forPage($page, 50)->values(), $rows->count(), 50, $page, ['path' => $request->url(), 'query' => $request->query()]);
 
-        return view('maintenance.index', compact('tab', 'counts', 'rows', 'reports', 'q'));
+        return view('maintenance.index', compact('tab', 'counts', 'rows', 'reports', 'q', 'links', 'by') + ($tab === 'summary' ? $this->summary($request, $plan, $seen) : []));
+    }
+
+    /** Monthly summary: planned and done tests per branch and performer. */
+    private function summary(Request $request, Collection $plan, Builder $reports): array
+    {
+        $month = preg_match('/^20\d\d-(0[1-9]|1[0-2])$/', (string) $request->query('month')) ? Carbon::createFromFormat('Y-m-d', $request->query('month').'-01')->startOfDay() : today()->startOfMonth();
+        $month = $month->min(today()->startOfMonth());
+        $rows = $this->performers->summary($plan, $reports, $month, $request->user()->holding_id);
+        // Only companies and branches of rows the user may see.
+        $names = Holding::whereKey($rows->flatMap(fn ($r) => [$r['holding_id'], $r['center_id']])->filter()->unique())->pluck('name', 'id');
+        $branches = Branch::withoutGlobalScope('tenant')->whereKey($rows->pluck('branch_id')->filter()->unique())->pluck('name', 'id');
+
+        return ['month' => $month, 'summary' => $rows->map(fn ($r) => $r + [
+            'client' => $r['holding_id'] === $request->user()->holding_id ? null : ($names[$r['holding_id']] ?? '—'),
+            'branch' => $branches[$r['branch_id']] ?? '—',
+            'performer' => $r['center_id'] ? ($names[$r['center_id']] ?? '—') : __('Our staff'),
+        ])->sortBy([['client', 'asc'], ['branch', 'asc'], ['performer', 'asc']])->values()];
     }
 
     /** Checklist form of one template for one device. */
@@ -66,7 +97,7 @@ class MaintenanceController extends Controller
     {
         Gate::authorize('maintenance.run');
         [$asset, $foreign] = $this->asset($request, $asset);
-        $template = $this->template($asset, $template);
+        $template = $this->template($request, $asset, $template, $foreign);
 
         return view('maintenance.run', [
             'asset' => $asset,
@@ -80,7 +111,7 @@ class MaintenanceController extends Controller
     {
         Gate::authorize('maintenance.run');
         [$asset, $foreign] = $this->asset($request, $asset);
-        $template = $this->template($asset, $template);
+        $template = $this->template($request, $asset, $template, $foreign);
         $request->validate([
             'steps' => ['array'], 'photos' => ['array'],
             'comment' => ['nullable', 'string', 'max:2000'],
@@ -154,9 +185,13 @@ class MaintenanceController extends Controller
         return [$foreign, true];
     }
 
-    private function template(Asset $asset, string $id): MaintenanceTemplate
+    private function template(Request $request, Asset $asset, string $id, bool $foreign): MaintenanceTemplate
     {
-        return $this->maintenance->templatesFor($asset)->firstWhere('id', $id)?->load('steps.tool') ?? abort(404);
+        $template = $this->maintenance->templatesFor($asset)->firstWhere('id', $id)?->load('steps.tool') ?? abort(404);
+        // A center runs only the tests that are its own at that branch.
+        abort_if($foreign && ! $this->performers->runsHere($request->user()->holding_id, $asset, $template), 404);
+
+        return $template;
     }
 
     /** A report the user may see: of their company's visible devices, or performed by their service center. */

@@ -5,9 +5,11 @@
 @php
     $w = $template?->width_mm ?? 58;
     $h = $template?->height_mm ?? 40;
-    $qr = min($h - 4, (int) floor($w / 2)); // QR square on the left, text on the right
-    $small = $h < 35;
-    $who = $company?->brand ?: $company?->name;
+    // ID across the whole width on top; below it the QR on the left, serial, ERP number and model on the right.
+    $pad = 1.5;
+    $inner = $w - 2 * $pad;
+    $qr = floor(min($h - 2 * $pad - $inner / 15.6 - 1, $inner / 2) * 10) / 10; // 15.6 = 26 characters (ULID) × 0.6
+    $pt = round(max(5, min(14, ($inner - $qr) / 3)), 1); // text grows with the label
 @endphp
 
 @section('content')
@@ -38,14 +40,16 @@
         <div class="label-sheet {{ $layout }}">
             @foreach ($assets as $asset)
                 @for ($i = 0; $i < $copies; $i++)
-                    <div class="lbl" style="width:{{ $w }}mm;height:{{ $h }}mm">
-                        <div class="lbl-qr" style="width:{{ $qr }}mm;height:{{ $qr }}mm">{!! \App\Support\Qr::svg(\App\Services\LabelService::url($asset), 240) !!}</div>
-                        <div class="lbl-text {{ $small ? 'sm' : '' }}">
-                            @if ($who)<div class="lbl-co">{{ $who }}</div>@endif
-                            <div class="lbl-inv">{{ $asset->inventory_number }}</div>
-                            <div>{{ $asset->product->name }}</div>
-                            @if ($asset->serial)<div>S/N {{ $asset->serial }}</div>@endif
-                            @if ($company?->phone && ! $small)<div class="lbl-ph">☎ {{ $company->phone }}</div>@endif
+                    <div class="lbl" style="width:{{ $w }}mm;height:{{ $h }}mm;padding:{{ $pad }}mm">
+                        {{-- Font size in mm so that the ID fills the width; a short number stops at a fifth of the height. --}}
+                        <div class="lbl-id" style="font-size:{{ round(min($inner / (max(1, mb_strlen($asset->inventory_number)) * 0.605), $h / 5), 2) }}mm">{{ $asset->inventory_number }}</div>
+                        <div class="lbl-row">
+                            <div class="lbl-qr" style="width:{{ $qr }}mm;height:{{ $qr }}mm">{!! \App\Support\Qr::svg(\App\Services\LabelService::url($asset), 240) !!}</div>
+                            <div class="lbl-text" style="font-size:{{ $pt }}pt">
+                                @if ($asset->serial)<div><small>S/N</small> <b>{{ $asset->serial }}</b></div>@endif
+                                @if ($asset->erp_number)<div><small>ERP</small> <b>{{ $asset->erp_number }}</b></div>@endif
+                                <div>{{ $asset->product->name }}</div>
+                            </div>
                         </div>
                     </div>
                 @endfor
@@ -55,20 +59,20 @@
 
     <style>
         .label-sheet{display:flex;flex-wrap:wrap;gap:3mm}
-        .lbl{box-sizing:border-box;display:flex;gap:1.5mm;align-items:center;padding:1.5mm;border:1px dashed #cbd5e1;background:#fff;overflow:hidden;color:#000;font-family:Arial,sans-serif}
+        .lbl{box-sizing:border-box;outline:1px dashed #cbd5e1;background:#fff;overflow:hidden;color:#000;font-family:Arial,sans-serif}
+        .lbl-id{font-family:"Courier New",Courier,monospace;font-weight:700;line-height:1;text-align:center;white-space:nowrap;margin-bottom:1mm}
+        .lbl-row{display:flex;gap:1.5mm;align-items:flex-start}
+        .lbl-qr{flex:none}
         .lbl-qr svg{width:100%;height:100%;display:block}
-        .lbl-text{flex:1;min-width:0;font-size:7pt;line-height:1.2;overflow:hidden}
-        .lbl-text div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .lbl-text.sm{font-size:6pt}
-        .lbl-co{font-weight:700;text-transform:uppercase}
-        .lbl-inv{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:1.25em}
-        .lbl-ph{margin-top:.5mm}
+        .lbl-text{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}
+        .lbl-text div+div{margin-top:.6mm}
+        .lbl-text small{font-size:.8em}
         @media print{
-            .lbl{border:0}
+            .lbl{outline:0}
             .label-sheet.roll{display:block}
             .label-sheet.roll .lbl{break-after:page;page-break-after:always}
             .label-sheet.a4{gap:2mm}
-            .label-sheet.a4 .lbl{border:.2mm dashed #ddd}
+            .label-sheet.a4 .lbl{outline:.2mm dashed #ddd}
         }
         @if ($layout === 'roll') @page{size:{{ $w }}mm {{ $h }}mm;margin:0} @else @page{size:A4;margin:8mm} @endif
     </style>

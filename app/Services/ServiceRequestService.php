@@ -174,6 +174,7 @@ class ServiceRequestService
             $this->stock->toService($request->asset, $request->link->centerName(), $by);
             $request->update(['status' => ServiceRequest::SENT, 'sent_at' => now()]);
             $this->event($request, 'status', $by, ServiceRequest::SENT, $comment);
+            $this->tell('repair', $request, ServiceRequest::SENT, $by);
         });
     }
 
@@ -201,6 +202,7 @@ class ServiceRequestService
         }
         $request->update(['quote_amount' => $amount, 'quote_note' => $note, 'quote_status' => 'pending']);
         $this->event($request, 'quote', $by, null, $note, ['amount' => $amount]);
+        $this->tell('service', $request, 'quote_pending', $by);
     }
 
     /** Chain: approve or decline the quote. */
@@ -212,6 +214,7 @@ class ServiceRequestService
         }
         $request->update(['quote_status' => $approve ? 'approved' : 'declined']);
         $this->event($request, $approve ? 'quote_approved' : 'quote_declined', $by, null, $comment);
+        $this->tell('repair', $request, 'quote_'.$request->quote_status, $by);
     }
 
     /** Center: repair starts (after an approved quote, when one was sent). */
@@ -259,6 +262,7 @@ class ServiceRequestService
             $status = $repaired ? ServiceRequest::REPAIRED : ServiceRequest::NOT_REPAIRED;
             $request->update(['status' => $status, 'repair_note' => $note, 'parts' => $repaired ? $saved : null]);
             $this->event($request, 'status', $by, $status, $note, $saved ? ['parts' => $saved] : null);
+            $this->tell('service', $request, $status, $by);
         });
     }
 
@@ -313,6 +317,14 @@ class ServiceRequestService
 
         if (! in_array($request->status, $statuses, true)) {
             throw ValidationException::withMessages(['status' => __('This step is not possible now (status: :status).', ['status' => $request->statusLabel()])]);
+        }
+    }
+
+    /** Telegram to the other side: "repair" = the center, "service" = the chain. An outside center has no other side. */
+    private function tell(string $type, ServiceRequest $request, string $state, User $by): void
+    {
+        if ($request->center_holding_id) {
+            CompanyAlerts::send($type, $type === 'repair' ? $request->center_holding_id : $request->holding_id, $request, $state, $by);
         }
     }
 
