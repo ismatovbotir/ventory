@@ -29,11 +29,13 @@ class RegisterController extends Controller
         $this->middleware('guest');
     }
 
+    /** The signup form's "Company type" select: client (retail chain), seller (supplier) or both. */
+    public const KINDS = ['retail' => ['retail'], 'supplier' => ['supplier'], 'both' => ['retail', 'supplier']];
+
     protected function validator(array $data)
     {
         return Validator::make($data, [
-            'types' => ['required', 'array', 'min:1'],
-            'types.*' => ['distinct', Rule::in(array_keys(config('ventory.company_types')))],
+            'company_type' => ['required', 'string', Rule::in(array_keys(self::KINDS))],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -45,7 +47,7 @@ class RegisterController extends Controller
         return DB::transaction(function () use ($data) {
             $holding = Holding::create([
                 'name' => $data['name'],
-                'types' => array_values($data['types']),
+                'types' => self::KINDS[$data['company_type']],
                 'status' => Holding::DRAFT,
             ]);
 

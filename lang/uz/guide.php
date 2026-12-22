@@ -8,7 +8,7 @@ return [
             'title' => '1. Nimadan boshlash kerak',
             'steps' => [
                 'Ventory saytini oching va <b>Roʻyxatdan oʻtish</b> tugmasini bosing.',
-                '<b>Kompaniya turi</b>ni tanlang: <b>Chakana savdo tarmogʻi</b> (uskunadan foydalanadigan doʻkonlar) yoki <b>Taʼminotchi</b> (uskunani taʼmirlash, xizmat koʻrsatish va sotish).',
+                '<b>Kompaniya turi</b> ni tanlang: mijoz (uskunalar, sarf materiallari va xizmat sotib oladi), sotuvchi (uskunalarni sotadi, taʼmirlaydi va xizmat koʻrsatadi) yoki <b>Mijoz va sotuvchi</b>.',
                 'Ismingiz, e-pochtangiz va kamida 8 belgidan iborat parolni kiriting. Siz kompaniya hisobining <b>egasi</b> boʻlasiz.',
                 'Roʻyxatdan oʻtgach, <b>Kompaniya profili</b> sahifasi ochiladi.',
             ],

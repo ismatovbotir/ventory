@@ -158,7 +158,6 @@
     "Products": "Mahsulotlar",
     "Staff": "Xodim",
     "Super admin": "Super admin",
-    "Tick everything your company does. A supplier repairs, maintains and sells equipment.": "Kompaniyangiz bilan shugʻullanadigan hamma narsani belgilang. Taʼminotchi uskunani taʼmirlaydi, unga xizmat koʻrsatadi va sotadi.",
     "Change": "Oʻzgartirish",
     "role.hint": "Administrator: kompaniya profilidan tashqari hammasi. Omborchi: ombor va ehtiyot qismlar. Filial xodimi: faqat oʻz filiallari. Texnik: taʼmirlash va xizmat koʻrsatish. Kuzatuvchi: faqat koʻrish.",
     "Branches": "Filiallar",
@@ -1585,5 +1584,8 @@
     "Only suppliers answer tenders.": "Tenderlarga faqat yetkazib beruvchilar javob beradi.",
     "This brand is not offered in this category.": "Bu brend ushbu toifada taklif etilmaydi.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Brend faqat belgilangan toifalarda taklif etiladi. Asosiy toifa uning barcha kichik toifalarini qamrab oladi.",
-    "not offered": "taklif etilmaydi"
+    "not offered": "taklif etilmaydi",
+    "Client: buys equipment, consumables and service": "Mijoz: uskunalar, sarf materiallari va xizmat sotib oladi",
+    "Seller: sells, repairs and maintains equipment": "Sotuvchi: uskunalarni sotadi, taʼmirlaydi va xizmat koʻrsatadi",
+    "Client and seller": "Mijoz va sotuvchi"
 }

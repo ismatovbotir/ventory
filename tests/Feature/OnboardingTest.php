@@ -41,7 +41,7 @@ class OnboardingTest extends TestCase
     public function test_signup_creates_draft_company_and_owner(): void
     {
         $this->post('/register', [
-            'types' => ['supplier'],
+            'company_type' => 'supplier',
             'name' => 'Aziz Karimov',
             'email' => 'aziz@example.com',
             'password' => 'secret123',
@@ -58,20 +58,25 @@ class OnboardingTest extends TestCase
     public function test_signup_rejects_unknown_company_type(): void
     {
         $this->post('/register', [
-            'types' => ['super_admin'],
+            'company_type' => 'super_admin',
             'name' => 'X',
             'email' => 'x@example.com',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('types.0');
+        ])->assertSessionHasErrors('company_type');
 
         $this->post('/register', [
             'name' => 'X',
             'email' => 'x@example.com',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('types');
+        ])->assertSessionHasErrors('company_type');
 
+        // Client and seller: both types.
+        $this->post('/register', ['company_type' => 'both', 'name' => 'B', 'email' => 'b@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect('/company');
+        $this->assertSame(['retail', 'supplier'], User::where('email', 'b@example.com')->sole()->holding->types);
+        auth()->logout();
+        $this->get('/register')->assertOk()->assertSee('<select id="company_type"', false);
         $this->assertGuest();
     }
 

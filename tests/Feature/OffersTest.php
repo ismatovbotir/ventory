@@ -154,7 +154,7 @@ class OffersTest extends TestCase
         $this->get('/open-tenders')->assertOk()->assertSee('TN-000001')->assertDontSee('SavdoMart');
         $this->get("/open-tenders/{$tender->id}")->assertOk()->assertSee('Barcode scanners, 2D')->assertDontSee('SavdoMart')->assertSee('Register as a supplier');
         $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect('/login');
-        $this->get('/register?type=supplier')->assertOk()->assertSee('value="supplier" checked', false);
+        $this->get('/register?type=supplier')->assertOk()->assertSee('value="supplier" selected', false);
 
         // A stranger supplier (not connected) answers; a chain can't.
         $stranger = $this->company(['supplier'], 'Stranger');

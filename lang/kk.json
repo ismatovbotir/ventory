@@ -158,7 +158,6 @@
     "Products": "Тауарлар",
     "Staff": "Қызметкер",
     "Super admin": "Супер-админ",
-    "Tick everything your company does. A supplier repairs, maintains and sells equipment.": "Компанияңыз айналысатын барлығын белгілеңіз. Жеткізуші жабдықты жөндейді, қызмет көрсетеді және сатады.",
     "Change": "Өзгерту",
     "role.hint": "Әкімші: компания профилінен басқасының бәрі. Қойма қызметкері: қойма және қосалқы бөлшектер. Филиал қызметкері: тек өз филиалдары. Техник: жөндеу және қызмет көрсету. Бақылаушы: тек қарау.",
     "Branches": "Филиалдар",
@@ -1585,5 +1584,8 @@
     "Only suppliers answer tenders.": "Тендерлерге тек жеткізушілер жауап береді.",
     "This brand is not offered in this category.": "Бұл бренд осы санатта ұсынылмайды.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд тек белгіленген санаттарда ұсынылады. Негізгі санат барлық ішкі санаттарын қамтиды.",
-    "not offered": "ұсынылмайды"
+    "not offered": "ұсынылмайды",
+    "Client: buys equipment, consumables and service": "Клиент: жабдық, шығын материалдары мен қызмет сатып алады",
+    "Seller: sells, repairs and maintains equipment": "Сатушы: жабдықты сатады, жөндейді және қызмет көрсетеді",
+    "Client and seller": "Клиент және сатушы"
 }

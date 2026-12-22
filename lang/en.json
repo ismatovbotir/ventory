@@ -158,7 +158,6 @@
     "Products": "Products",
     "Staff": "Staff",
     "Super admin": "Super admin",
-    "Tick everything your company does. A supplier repairs, maintains and sells equipment.": "Tick everything your company does. A supplier repairs, maintains and sells equipment.",
     "Change": "Change",
     "role.hint": "Administrator: everything except the company profile. Warehouse staff: stock and spare parts. Branch staff: only their branches. Technician: repairs and maintenance. Viewer: read only.",
     "Branches": "Branches",
@@ -1585,5 +1584,8 @@
     "Only suppliers answer tenders.": "Only suppliers answer tenders.",
     "This brand is not offered in this category.": "This brand is not offered in this category.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "The brand is offered only in the ticked categories. A main category covers all its subcategories.",
-    "not offered": "not offered"
+    "not offered": "not offered",
+    "Client: buys equipment, consumables and service": "Client: buys equipment, consumables and service",
+    "Seller: sells, repairs and maintains equipment": "Seller: sells, repairs and maintains equipment",
+    "Client and seller": "Client and seller"
 }

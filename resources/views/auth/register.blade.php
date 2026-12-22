@@ -10,18 +10,14 @@
         @csrf
 
         <div class="fld">
-            <label>{{ __('Company type') }}</label>
-            <span class="hint">{{ __('Tick everything your company does. A supplier repairs, maintains and sells equipment.') }}</span>
-            @foreach (config('ventory.company_types') as $key => $label)
-                <label class="opt">
-                    <input type="checkbox" name="types[]" value="{{ $key }}" @checked(in_array($key, old('types', request('type') === 'supplier' ? ['supplier'] : ['retail']), true))>
-                    <span><span class="b">{{ __($label) }}</span></span>
-                </label>
-            @endforeach
-            @error('types')
-                <span class="err-text">{{ $message }}</span>
-            @enderror
-            @error('types.*')
+            <label for="company_type">{{ __('Company type') }}</label>
+            <select id="company_type" name="company_type" required>
+                @foreach (['retail' => __('Client'), 'supplier' => __('Seller'), 'both' => __('Client and seller')] as $key => $label)
+                    <option value="{{ $key }}" @selected(old('company_type', request('type') === 'supplier' ? 'supplier' : 'retail') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+            <span class="hint">{{ __('Client: buys equipment, consumables and service') }}. {{ __('Seller: sells, repairs and maintains equipment') }}.</span>
+            @error('company_type')
                 <span class="err-text">{{ $message }}</span>
             @enderror
         </div>

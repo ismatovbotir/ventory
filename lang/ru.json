@@ -158,7 +158,6 @@
     "Products": "Товары",
     "Staff": "Сотрудник",
     "Super admin": "Супер-админ",
-    "Tick everything your company does. A supplier repairs, maintains and sells equipment.": "Отметьте всё, чем занимается компания. Поставщик ремонтирует, обслуживает и продаёт оборудование.",
     "Change": "Изменить",
     "role.hint": "Администратор: всё, кроме профиля компании. Кладовщик: склад и запчасти. Сотрудник филиала: только свои филиалы. Техник: ремонт и обслуживание. Наблюдатель: только просмотр.",
     "Branches": "Филиалы",
@@ -1585,5 +1584,8 @@
     "Only suppliers answer tenders.": "На тендеры отвечают только поставщики.",
     "This brand is not offered in this category.": "Этот бренд не предлагается в этой категории.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд предлагается только в отмеченных категориях. Основная категория включает все свои подкатегории.",
-    "not offered": "не предлагается"
+    "not offered": "не предлагается",
+    "Client: buys equipment, consumables and service": "Клиент: покупает оборудование, расходные материалы и сервис",
+    "Seller: sells, repairs and maintains equipment": "Продавец: продаёт, ремонтирует и обслуживает оборудование",
+    "Client and seller": "Клиент и продавец"
 }

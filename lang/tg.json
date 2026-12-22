@@ -158,7 +158,6 @@
     "Products": "Маҳсулот",
     "Staff": "Корманд",
     "Super admin": "Супер-админ",
-    "Tick everything your company does. A supplier repairs, maintains and sells equipment.": "Ҳама чизеро, ки ширкати шумо мекунад, қайд кунед. Таъминкунанда таҷҳизотро таъмир мекунад, хизмат мерасонад ва мефурӯшад.",
     "Change": "Тағйир додан",
     "role.hint": "Администратор: ҳама чиз ба ҷуз профили ширкат. Анбордор: анбор ва қисмҳои эҳтиётӣ. Корманди филиал: танҳо филиалҳои худ. Техник: таъмир ва хизматрасонӣ. Нозир: танҳо дидан.",
     "Branches": "Филиалҳо",
@@ -1585,5 +1584,8 @@
     "Only suppliers answer tenders.": "Ба тендерҳо танҳо таъминкунандагон ҷавоб медиҳанд.",
     "This brand is not offered in this category.": "Ин бренд дар ин категория пешниҳод намешавад.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд танҳо дар категорияҳои қайдшуда пешниҳод мешавад. Категорияи асосӣ ҳамаи зеркатегорияҳояшро дар бар мегирад.",
-    "not offered": "пешниҳод намешавад"
+    "not offered": "пешниҳод намешавад",
+    "Client: buys equipment, consumables and service": "Мизоҷ: таҷҳизот, маводи истеъмолӣ ва хизмат мехарад",
+    "Seller: sells, repairs and maintains equipment": "Фурӯшанда: таҷҳизотро мефурӯшад, таъмир ва хизмат мекунад",
+    "Client and seller": "Мизоҷ ва фурӯшанда"
 }
