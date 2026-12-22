@@ -6,7 +6,7 @@ use App\Models\Concerns\SharedWithCenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A chain's service center: one on Ventory (requested by the chain, accepted
@@ -24,11 +24,11 @@ class ServiceLink extends Model
 
     public const ENDED = 'ended';
 
-    protected $fillable = ['holding_id', 'center_holding_id', 'name', 'phone', 'address', 'status', 'maintenance', 'parts', 'user_id'];
+    protected $fillable = ['holding_id', 'center_holding_id', 'name', 'phone', 'address', 'status', 'parts', 'user_id'];
 
     protected function casts(): array
     {
-        return ['maintenance' => 'boolean', 'parts' => 'boolean'];
+        return ['parts' => 'boolean'];
     }
 
     public function isOutside(): bool
@@ -36,10 +36,10 @@ class ServiceLink extends Model
         return $this->center_holding_id === null;
     }
 
-    /** Branches where the center may run maintenance tests. */
-    public function branches(): BelongsToMany
+    /** Agreements for outsourced maintenance. */
+    public function agreements(): HasMany
     {
-        return $this->belongsToMany(Branch::class, 'service_link_branch')->withoutGlobalScope('tenant');
+        return $this->hasMany(ServiceAgreement::class)->orderByDesc('ends_on');
     }
 
     public function scopeActive(Builder $query): void

@@ -27,8 +27,8 @@ class RepairController extends Controller
                 ->whereNot('status', ServiceRequest::CREATED) // not sent yet: the chain's draft
                 ->when($tab === 'open', fn ($q) => $q->open())
                 ->with(['asset.product', 'holding', 'link'])->latest()->paginate(50)->withQueryString()),
-            'pending' => ServiceLink::where('center_holding_id', $center)->where('status', ServiceLink::PENDING)->with(['holding', 'branches'])->get(),
-            'clients' => ServiceLink::where('center_holding_id', $center)->active()->with(['holding', 'branches'])->get(),
+            'pending' => ServiceLink::where('center_holding_id', $center)->where('status', ServiceLink::PENDING)->with('holding')->get(),
+            'clients' => ServiceLink::where('center_holding_id', $center)->active()->with(['holding', 'agreements'])->get(),
         ]);
     }
 

@@ -5,9 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Who runs a maintenance test at a branch: a connected service center, or the
- * company's own staff (service_link_id null). Without a row the center allowed
- * at the branch does it (App\Services\MaintenancePerformers).
+ * Who runs a maintenance type: outsourced under a service agreement, or in-house (App\Services\MaintenancePerformers).
+ * branch_id null = the rule for every branch; a row with a branch is an exception. No agreement, or no row = in-house.
  */
 return new class extends Migration
 {
@@ -17,8 +16,8 @@ return new class extends Migration
             $table->ulid('id')->primary();
             $table->foreignUlid('holding_id')->constrained();
             $table->foreignUlid('maintenance_template_id')->constrained()->cascadeOnDelete();
-            $table->foreignUlid('branch_id')->constrained('locations')->cascadeOnDelete();
-            $table->foreignUlid('service_link_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignUlid('branch_id')->nullable()->constrained('locations')->cascadeOnDelete();
+            $table->foreignUlid('service_agreement_id')->nullable()->constrained(); // a chosen agreement can't be deleted
             $table->foreignUlid('user_id')->constrained(); // who chose
             $table->timestamps();
             $table->unique(['holding_id', 'maintenance_template_id', 'branch_id'], 'maintenance_performers_unique');

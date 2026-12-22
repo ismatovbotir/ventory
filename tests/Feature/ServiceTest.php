@@ -16,6 +16,7 @@ use App\Models\PartReplacement;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
+use App\Models\ServiceAgreement;
 use App\Models\ServiceCoverage;
 use App\Models\ServiceLink;
 use App\Models\ServiceRequest;
@@ -96,14 +97,53 @@ class ServiceTest extends TestCase
         return Tenant::asSystem(fn () => ServiceCoverage::where('holding_id', $center->holding_id)->latest('id')->first());
     }
 
-    private function connect(bool $maintenance = false): ServiceLink
+    private function connect(): ServiceLink
     {
-        $this->actingAs($this->chain)->post("/service-centers/{$this->centerHolding->id}/connect", ['maintenance' => $maintenance, 'branches' => [$this->branch->id]])->assertSessionHasNoErrors();
+        $this->actingAs($this->chain)->post("/service-centers/{$this->centerHolding->id}/connect")->assertSessionHasNoErrors();
         $link = ServiceLink::where('center_holding_id', $this->centerHolding->id)->sole();
         $this->actingAs($this->center)->post("/repairs/links/{$link->id}", ['answer' => 'accept'])->assertRedirect();
         $this->actingAs($this->chain);
 
         return $link->fresh();
+    }
+
+    private function scaleCheck(): MaintenanceTemplate
+    {
+        return MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+    }
+
+    /** The chain asks for the weekly scale check and scale repairs. */
+    private function request(string $to, array $more = []): ServiceAgreement
+    {
+        $scale = $this->scale->product_id;
+        $this->actingAs($this->chain)->post('/agreements', $more + ['to' => $to, 'starts_on' => today()->toDateString(), 'ends_on' => today()->addYear()->toDateString(), 'all_branches' => 1,
+            'items' => ["$scale|{$this->scaleCheck()->id}", "$scale|repair"]])->assertSessionHasNoErrors()->assertRedirect();
+
+        return ServiceAgreement::latest('id')->first();
+    }
+
+    /** The center's answer; $prices by service, a service left out can't be done. */
+    private function offer(ServiceAgreement $a, array $more = [], array $prices = ['maintenance' => 50000, 'repair' => 200000], ?User $by = null)
+    {
+        $lines = $a->lines()->get()->mapWithKeys(fn ($l) => [$l->id => ['offered' => isset($prices[$l->service]) ? 1 : 0, 'price' => $prices[$l->service] ?? null]])->all();
+
+        return $this->actingAs($by ?? $this->center)->put("/agreements/{$a->id}/offer", $more + ['version' => $a->fresh()->version, 'number' => 'A-1', 'starts_on' => $a->starts_on->toDateString(),
+            'ends_on' => $a->ends_on->toDateString(), 'lines' => $lines]);
+    }
+
+    private function answer(ServiceAgreement $a, string $answer, ?User $by = null, array $more = [])
+    {
+        return $this->actingAs($by ?? $this->chain)->post("/agreements/{$a->id}/answer", $more + ['answer' => $answer, 'version' => $a->fresh()->version]);
+    }
+
+    /** Requested, offered and accepted. */
+    private function agreement(ServiceLink $link, array $more = []): ServiceAgreement
+    {
+        $a = $this->request($link->id, $more);
+        $this->offer($a)->assertSessionHasNoErrors();
+        $this->answer($a, 'accept')->assertSessionHasNoErrors();
+
+        return $a->fresh();
     }
 
     private function step(ServiceRequest $sr, string $action, array $data = [], ?User $as = null)
@@ -281,10 +321,106 @@ class ServiceTest extends TestCase
         $this->actingAs($viewer)->post('/service', ['serial' => 'SC1', 'service_link_id' => $link->id, 'fault' => 'x'])->assertForbidden();
     }
 
-    public function test_center_runs_maintenance_where_the_chain_allows_and_the_report_belongs_to_the_chain(): void
+    public function test_chain_asks_the_center_answers_with_prices_and_the_chain_accepts(): void
     {
-        $link = $this->connect(maintenance: true);
-        $template = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        $run = route('maintenance.create', [$this->scale->id, $this->scaleCheck()->id]);
+        // The form lists the chain's installed models with the services that fit them.
+        $this->actingAs($this->chain)->get("/agreements/create?center={$this->centerHolding->id}")->assertOk()->assertSee('TexServis')->assertSee('CAS PR-15')->assertSee('Scale: weekly check');
+        $a = $this->request($this->centerHolding->id, ['comment' => 'Mornings only']); // asks for the connection too
+        $this->assertSame(['requested', 'pending', 2], [$a->state, $a->link->status, $a->lines->count()]);
+        $this->assertSame([['CAS PR-15', 1]], $a->lines->map(fn ($l) => [$l->model, $l->quantity])->unique()->values()->all());
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('Waits for the center');
+
+        // The center sees models and quantities, never devices.
+        $this->actingAs($this->center)->get('/agreements')->assertOk()->assertSee($this->chain->holding->name)->assertSee('Answer');
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('CAS PR-15')->assertSee('Mornings only')->assertSee('We can do it')->assertDontSee('SC1')->assertDontSee('PR1');
+        $this->get("/stock/{$this->scale->id}")->assertNotFound();
+        $this->get($run)->assertNotFound();
+
+        // It ticks what it can do; every ticked service needs a price.
+        $this->offer($a, [], [])->assertSessionHasErrors('agreement');
+        $this->offer($a, [], ['maintenance' => null])->assertSessionHasErrors('agreement');
+        $line = $a->lines->firstWhere('service', 'maintenance');
+        $this->offer($a, ['lines' => [$line->id => ['offered' => 1, 'price' => null]]])->assertSessionHasErrors('agreement');
+        $this->offer($a, [], ['maintenance' => 50000])->assertSessionHasNoErrors();
+        $this->assertSame(['offered', 'active', 'A-1'], [$a->fresh()->state, $a->link->fresh()->status, $a->fresh()->number]);
+        $this->get($run)->assertNotFound(); // not accepted yet
+        $this->answer($a, 'accept', $this->center)->assertForbidden();
+
+        // The chain sees prices and what is not included, refuses with a reason, gets a better offer.
+        $this->actingAs($this->chain)->get('/home')->assertSee('Service agreements that wait for you: 1');
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('50 000')->assertSee('Not included')->assertSee('Accept this agreement?');
+        $this->answer($a, 'reject')->assertSessionHasErrors('reason');
+        $this->answer($a, 'reject', null, ['reason' => 'Too expensive'])->assertSessionHasNoErrors();
+        $this->actingAs($this->center)->get("/agreements/{$a->id}")->assertSee('Too expensive');
+        $seen = $a->fresh()->version;
+        $this->offer($a, [], ['maintenance' => 40000, 'repair' => 150000])->assertSessionHasNoErrors();
+        $this->answer($a, 'accept', null, ['version' => $seen])->assertSessionHasErrors('agreement'); // terms it hasn't seen
+        $this->answer($a, 'accept')->assertSessionHasNoErrors();
+        $this->assertSame(['accepted', '40000.00'], [$a->fresh()->state, $a->lines()->where('service', 'maintenance')->value('price')]);
+
+        // Accepted: this maintenance type is the center's now, and nothing can be answered again.
+        $this->get('/maintenance/templates')->assertSee('TexServis, № A-1, until '.$a->ends_on->format('d.m.Y'));
+        $this->actingAs($this->center)->get($run)->assertOk();
+        $this->offer($a)->assertSessionHasErrors('agreement');
+        $this->actingAs($this->chain)->delete("/agreements/{$a->id}")->assertSessionHasErrors('agreement');
+
+        // The agreed repair price is offered for a quote.
+        $this->newRequest($a->link, $this->scale);
+        $sr = ServiceRequest::sole();
+        $this->step($sr, 'receive', [], $this->center)->assertSessionHasNoErrors();
+        $this->get("/service/{$sr->id}")->assertOk()->assertSee('Price in the service agreement')->assertSee('150 000');
+    }
+
+    public function test_center_declines_and_the_chain_corrects_its_request(): void
+    {
+        $a = $this->request($this->connect()->id);
+        $this->answer($a, 'decline', $this->center)->assertSessionHasErrors('reason');
+        $this->answer($a, 'decline', $this->center, ['reason' => 'No engineers there'])->assertSessionHasNoErrors();
+        $this->actingAs($this->chain)->get("/agreements/{$a->id}")->assertSee('No engineers there');
+        $this->get("/agreements/{$a->id}/edit")->assertOk()->assertSee('CAS PR-15');
+        $body = ['starts_on' => today()->toDateString(), 'ends_on' => today()->addMonth()->toDateString(), 'all_branches' => 1];
+        $this->put("/agreements/{$a->id}", $body)->assertSessionHasErrors('items');
+        $this->put("/agreements/{$a->id}", $body + ['items' => ["{$this->printer->product_id}|{$this->scaleCheck()->id}"]])->assertSessionHasErrors('items'); // a scale test for a cash register
+        $this->put("/agreements/{$a->id}", $body + ['items' => ["{$this->printer->product_id}|repair"]])->assertSessionHasNoErrors();
+        $this->assertSame(['requested', 'ATOL 30F'], [$a->fresh()->state, $a->lines()->sole()->model]);
+        $this->delete("/agreements/{$a->id}")->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('service_agreement_lines', 0);
+    }
+
+    public function test_new_terms_replace_the_agreement_when_they_start(): void
+    {
+        $old = $this->agreement($this->connect());
+        $starts = today()->addDays(10);
+        $new = $this->request('', ['replaces' => $old->id, 'starts_on' => $starts->toDateString()]);
+        $this->offer($new, ['number' => 'A-2'])->assertSessionHasNoErrors();
+        $this->assertTrue($old->fresh()->ends_on->isSameDay($old->ends_on)); // nothing changes until the chain accepts
+        $this->answer($new, 'accept')->assertSessionHasNoErrors();
+        $this->assertTrue($old->fresh()->ends_on->isSameDay($starts->copy()->subDay()));
+
+        $run = route('maintenance.create', [$this->scale->id, $this->scaleCheck()->id]);
+        foreach ([0, 9, 10, 100] as $day) { // no gap between the two
+            $this->travelTo($starts->copy()->subDays(10)->addDays($day)->setTime(12, 0));
+            $this->actingAs($this->center)->get($run)->assertOk();
+        }
+    }
+
+    public function test_agreement_covers_only_the_models_in_it(): void
+    {
+        $link = $this->connect();
+        $other = Product::create(['name' => 'DIGI SM-100', 'category_id' => Category::where('en', 'Scale')->value('id')]);
+        [$digi] = app(StockService::class)->receive($this->warehouse, $other, ['DG1'], [], $this->chain)->all();
+        app(StockService::class)->move(collect([$digi]), 'issue', ['branch_id' => $this->branch->id], $this->chain);
+        $this->agreement($link);
+        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertSee('SC1')->assertDontSee('DG1');
+        $this->get(route('maintenance.create', [$digi->id, $this->scaleCheck()->id]))->assertNotFound();
+        $this->actingAs($this->chain)->get('/maintenance?tab=all&by=own')->assertSee('DG1')->assertDontSee('SC1');
+    }
+
+    public function test_center_runs_outsourced_maintenance_and_the_report_belongs_to_the_chain(): void
+    {
+        $template = $this->scaleCheck();
+        $agreement = $this->agreement($this->connect());
         $this->actingAs($this->center);
 
         $this->get('/maintenance?tab=all')->assertOk()->assertSee('SC1');
@@ -300,63 +436,118 @@ class ServiceTest extends TestCase
         $this->get(route('maintenance.report', $report->id))->assertOk();
         $this->actingAs($this->chain)->get(route('maintenance.report', $report->id))->assertOk()->assertSee('TexServis');
 
-        // Not at a branch the chain picked, or once it switches maintenance off: 404.
-        $this->put("/service-links/{$link->id}/maintenance", ['maintenance' => 0])->assertRedirect();
+        // The chain ends the agreement early: today is still covered, tomorrow not.
+        $this->post("/agreements/{$agreement->id}/end", ['last_day' => today()->subDay()->toDateString()])->assertSessionHasErrors('agreement');
+        $this->post("/agreements/{$agreement->id}/end", ['last_day' => today()->toDateString()])->assertSessionHasNoErrors();
+        $this->travel(1)->days();
         $this->actingAs($this->center)->get(route('maintenance.create', [$this->scale->id, $template->id]))->assertNotFound();
         $this->get('/maintenance?tab=all')->assertDontSee('SC1');
     }
 
-    public function test_each_test_has_one_performer_per_branch(): void
+    public function test_each_maintenance_type_is_in_house_or_outsourced_until_the_agreement_ends(): void
     {
-        $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        $scale = $this->scaleCheck();
         $url = "/maintenance/templates/{$scale->id}/performers";
-        $this->actingAs($this->chain)->get($url)->assertOk()->assertSee('No service center may run');
-        $link = $this->connect(maintenance: true);
         $run = route('maintenance.create', [$this->scale->id, $scale->id]);
+        $this->actingAs($this->chain)->get($url)->assertOk()->assertSee('No accepted agreement includes this maintenance type yet');
+        $link = $this->connect();
+        $agreement = $this->agreement($link, ['ends_on' => today()->addDays(40)->toDateString()]);
 
-        // No choice yet: the center allowed at the branch does it.
-        $this->get('/maintenance/templates')->assertOk()->assertSee('TexServis (1)');
-        $this->get($url)->assertOk()->assertSee('Chilonzor');
-        $this->get('/maintenance?tab=all&by='.$link->id)->assertSee('SC1');
-        $this->get('/maintenance?tab=all&by=own')->assertDontSee('SC1');
+        $this->get('/maintenance?tab=all&by='.$link->id)->assertSee('SC1')->assertDontSee('PR1');
+        $this->get('/maintenance?tab=all&by=own')->assertSee('PR1')->assertDontSee('SC1');
+        $this->get($run)->assertOk(); // the company may still run it itself
+        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertSee('SC1')->assertDontSee('PR1');
 
-        // Own staff: gone for the center, which keeps the other tests.
-        $this->put($url, ['performers' => [$this->branch->id => '']])->assertSessionHasNoErrors()->assertRedirect('/maintenance/templates');
-        $this->get('/maintenance?tab=all&by=own')->assertSee('SC1')->assertDontSee('PR1');
-        $this->get($run)->assertOk();
-        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertOk()->assertDontSee('SC1')->assertSee('PR1');
-        $this->get($run)->assertNotFound();
-        $this->post(route('maintenance.store', [$this->scale->id, $scale->id]))->assertNotFound();
+        // Back in-house, one branch as an exception, and outsourced again.
+        $this->actingAs($this->chain)->put($url, ['performer' => 'out'])->assertSessionHasErrors('agreement');
+        $this->put($url, ['performer' => 'in'])->assertSessionHasNoErrors();
+        $this->actingAs($this->center)->get($run)->assertNotFound();
+        $this->actingAs($this->chain)->put($url, ['performer' => 'in', 'branches' => [$this->branch->id => $agreement->id]])->assertSessionHasNoErrors();
+        $this->get('/maintenance/templates')->assertSee('Exceptions: 1');
+        $this->actingAs($this->center)->get($run)->assertOk();
+        $this->actingAs($this->chain)->put($url, ['performer' => 'out', 'agreement' => $agreement->id, 'branches' => [$this->branch->id => '']])->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('maintenance_performers', 1);
+        // A type that isn't in the agreement.
+        $printer = MaintenanceTemplate::whereHas('categories', fn ($q) => $q->where('en', 'Cash register'))->first();
+        $this->put("/maintenance/templates/{$printer->id}/performers", ['performer' => 'out', 'agreement' => $agreement->id])->assertSessionHasErrors('agreement');
 
         // A company's copy keeps the choice.
-        $this->actingAs($this->chain)->post("/maintenance/templates/{$scale->id}/clone")->assertRedirect();
+        $this->post("/maintenance/templates/{$scale->id}/clone")->assertRedirect();
         $copy = MaintenanceTemplate::where('source_id', $scale->id)->sole();
-        $this->assertDatabaseHas('maintenance_performers', ['maintenance_template_id' => $copy->id, 'branch_id' => $this->branch->id, 'service_link_id' => null]);
+        $run = route('maintenance.create', [$this->scale->id, $copy->id]);
+        $this->actingAs($this->center)->get($run)->assertOk();
 
-        // Back to the center; when it is no longer allowed there, own staff do it.
-        $url = "/maintenance/templates/{$copy->id}/performers";
-        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertSessionHasNoErrors();
-        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertSee('SC1');
-        $this->actingAs($this->chain)->put("/service-links/{$link->id}/maintenance", ['maintenance' => 0]);
-        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertSessionHasErrors('performers');
-        $this->get('/maintenance?tab=all')->assertSee('SC1')->assertDontSee('TexServis');
+        // The last day still counts; the day after, the test is in-house and the dashboard says so.
+        $this->travelTo($agreement->ends_on->copy()->setTime(18, 0));
+        $this->get($run)->assertOk();
+        $this->actingAs($this->chain)->get('/home')->assertSee('Service agreements that end within 30 days: 1');
+        $this->travel(1)->days();
+        $this->actingAs($this->center)->get($run)->assertNotFound();
+        $this->actingAs($this->chain)->get('/home')->assertSee('Ended agreements still chosen for maintenance: 1');
+        $this->get('/maintenance?tab=all&by=own')->assertSee('SC1');
+        $this->get('/maintenance/templates')->assertSee('Ended');
+    }
+
+    public function test_disconnecting_or_a_later_due_date_is_in_house(): void
+    {
+        $link = $this->connect(); // the scale is due in 7 days
+        $this->agreement($link, ['ends_on' => today()->addDays(6)->toDateString()]);
+        $this->get('/maintenance?tab=all&by=own')->assertSee('SC1');
+        $this->actingAs($this->center)->get('/maintenance?tab=all')->assertDontSee('SC1');
+        $run = route('maintenance.create', [$this->scale->id, $this->scaleCheck()->id]);
+        $this->get($run)->assertOk();
+        $this->actingAs($this->chain)->post("/service-links/{$link->id}/end");
+        $this->actingAs($this->center)->get($run)->assertNotFound();
+    }
+
+    public function test_agreements_are_seen_by_the_two_companies_only(): void
+    {
+        $link = $this->connect();
+        $other = User::factory()->create();
+        $foreign = Tenant::asSystem(fn () => Branch::create(['holding_id' => $other->holding_id, 'name' => 'Foreign', 'region_id' => Region::value('id')]));
+        $second = Branch::create(['name' => 'Yunusobod', 'region_id' => Region::value('id'), 'warehouse_id' => $this->warehouse->id]);
+        $base = ['to' => $link->id, 'starts_on' => today()->toDateString(), 'ends_on' => today()->addYear()->toDateString(), 'all_branches' => 0, 'items' => ["{$this->scale->product_id}|repair"]];
+        $this->post('/agreements', $base)->assertSessionHasErrors('branches');
+        $this->post('/agreements', $base + ['branches' => [$foreign->id]])->assertSessionHasErrors('branches.0');
+        $this->post('/agreements', $base + ['branches' => [$second->id]])->assertSessionHasErrors('items'); // no scales there
+        $this->post('/agreements', ['ends_on' => '2020-01-01'] + $base)->assertSessionHasErrors('ends_on');
+        $this->post('/agreements', ['to' => '', 'all_branches' => 1] + $base)->assertSessionHasErrors('to');
+        $a = $this->agreement($link, ['all_branches' => 0, 'branches' => [$this->branch->id]]);
+        $this->put("/maintenance/templates/{$this->scaleCheck()->id}/performers", ['performer' => 'in', 'branches' => [$second->id => $a->id]])->assertSessionHasErrors('agreement');
+
+        $this->actingAs($this->center)->get("/agreements/{$a->id}")->assertOk()->assertSee('Chilonzor')->assertDontSee('Renew or change');
+        $this->get('/agreements/create')->assertForbidden();
+        foreach ([['put', '', $base], ['delete', '', []], ['post', '/end', ['last_day' => today()->toDateString()]]] as [$method, $path, $data]) {
+            $this->{$method}("/agreements/{$a->id}{$path}", ['branches' => [$this->branch->id]] + $data)->assertForbidden();
+        }
+        $this->assertSame('accepted', $a->fresh()->state);
+        $this->actingAs($other)->get('/agreements')->assertOk()->assertDontSee('A-1');
+        $this->get("/agreements/{$a->id}")->assertNotFound();
+        $this->answer($a, 'accept', $other)->assertNotFound();
+        $this->offer($a, [], ['repair' => 1], $other)->assertNotFound();
+        $this->post('/agreements', ['all_branches' => 1] + $base)->assertNotFound(); // another company's connection
+        $this->put("/maintenance/templates/{$this->scaleCheck()->id}/performers", ['performer' => 'out', 'agreement' => $a->id])->assertSessionHasErrors('agreement');
+        $this->actingAs(User::factory()->staff()->create(['holding_id' => $this->chain->holding_id]))->get('/agreements')->assertForbidden();
+
+        // A hidden center can't be asked by a new client.
+        $this->centerHolding->update(['hidden' => true]);
+        $this->actingAs($other)->post("/service-centers/{$this->centerHolding->id}/connect")->assertStatus(422);
+        $this->post('/agreements', ['to' => $this->centerHolding->id, 'all_branches' => 1] + $base)->assertNotFound();
+        $this->assertSame(1, Tenant::asSystem(fn () => ServiceLink::count()));
     }
 
     public function test_only_the_company_chooses_performers(): void
     {
         $template = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
-        $link = $this->connect(maintenance: true);
         $url = "/maintenance/templates/{$template->id}/performers";
         $viewer = User::factory()->staff()->create(['holding_id' => $this->chain->holding_id]);
         $this->actingAs($viewer)->get($url)->assertForbidden();
-        $this->put($url, ['performers' => [$this->branch->id => '']])->assertForbidden();
+        $this->put($url, ['performer' => 'in'])->assertForbidden();
 
-        // Another company can't open this chain's own template or choose for its branch.
+        // Another company can't open this chain's own template.
         $this->actingAs($this->chain);
         $own = MaintenanceTemplate::create(['holding_id' => $this->chain->holding_id, 'uz' => 'X', 'ru' => 'X', 'en' => 'X', 'interval_days' => 30, 'is_active' => true]);
         $this->actingAs(User::factory()->create())->get("/maintenance/templates/{$own->id}/performers")->assertNotFound();
-        $this->put($url, ['performers' => [$this->branch->id => $link->id]])->assertRedirect();
-        $this->assertDatabaseCount('maintenance_performers', 0);
     }
 
     public function test_monthly_summary_counts_planned_and_done_for_both_sides(): void
@@ -365,8 +556,7 @@ class ServiceTest extends TestCase
         $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
         MaintenanceTemplate::whereKeyNot($scale->id)->update(['is_active' => false]);
         DB::table('assets')->where('id', $this->scale->id)->update(['installed_at' => '2027-02-24']); // due 3, 10, 17, 24, 31 March
-        $link = $this->connect(maintenance: true);
-        DB::table('service_links')->where('id', $link->id)->update(['created_at' => '2027-02-01']);
+        $agreement = $this->agreement($this->connect(), ['starts_on' => '2027-02-01', 'ends_on' => '2027-12-31']);
         $report = fn (string $at, bool $passed) => DB::table('maintenance_reports')->insert(['id' => (string) str()->ulid(), 'holding_id' => $this->chain->holding_id, 'asset_id' => $this->scale->id,
             'maintenance_template_id' => $scale->id, 'template' => '{}', 'passed' => $passed, 'branch_id' => $this->branch->id, 'user_id' => $this->center->id,
             'performer_name' => 'T', 'performer_holding_id' => $this->centerHolding->id, 'created_at' => $at]);
@@ -376,9 +566,15 @@ class ServiceTest extends TestCase
 
         foreach ([$this->chain, $this->center] as $user) {
             $row = $this->actingAs($user)->get('/maintenance?tab=summary')->assertOk()->assertSee('Chilonzor')->assertSee('TexServis')->viewData('summary')->sole();
-            $this->assertSame([5, 3, 3, 1], [$row['planned'], $row['done'], $row['not_done'], $row['failed']]);
+            $this->assertSame([5, 3, 3, 1, 150000.0], [$row['planned'], $row['done'], $row['not_done'], $row['failed'], $row['amount']]); // 3 × 50 000
         }
         $this->assertSame($this->chain->holding->name, $row['client']);
+
+        // The agreement ends on the 20th: the tests of the 24th and the 31st are in-house.
+        $agreement->update(['ends_on' => '2027-03-20']);
+        $rows = $this->actingAs($this->chain)->get('/maintenance?tab=summary')->viewData('summary')->keyBy('performed_by');
+        $this->assertSame([[3, 1], [2, 2]], [[$rows['TexServis']['planned'], $rows['TexServis']['not_done']], [$rows['In-house']['planned'], $rows['In-house']['not_done']]]);
+        $this->assertSame(3, $this->actingAs($this->center)->get('/maintenance?tab=summary')->viewData('summary')->sole()['planned']);
 
         // February: nothing was due. A strange month falls back to this one, a future one too.
         $this->assertCount(0, $this->get('/maintenance?tab=summary&month=2027-02')->assertOk()->viewData('summary'));
@@ -387,6 +583,26 @@ class ServiceTest extends TestCase
 
         // Another company sees none of it.
         $this->assertCount(0, $this->actingAs(User::factory()->create())->get('/maintenance?tab=summary')->assertOk()->viewData('summary'));
+    }
+
+    public function test_a_center_outside_ventory_can_have_an_agreement(): void
+    {
+        $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
+        MaintenanceTemplate::whereKeyNot($scale->id)->update(['is_active' => false]);
+        $this->actingAs($this->chain)->post('/service-centers/outside', ['name' => 'Usta Karim']);
+        $a = $this->request(ServiceLink::sole()->id);
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('This center is not on Ventory');
+        $this->offer($a, [], ['maintenance' => 30000], $this->chain)->assertSessionHasNoErrors(); // the chain enters what the center gave it
+        $this->assertSame('accepted', $a->fresh()->state);
+        $this->get('/maintenance?tab=all')->assertSee('Usta Karim');
+
+        // The company enters the result; the summary counts it for the outside center.
+        DB::table('maintenance_reports')->insert(['id' => (string) str()->ulid(), 'holding_id' => $this->chain->holding_id, 'asset_id' => $this->scale->id, 'maintenance_template_id' => $scale->id,
+            'template' => '{}', 'passed' => true, 'branch_id' => $this->branch->id, 'user_id' => $this->chain->id, 'performer_name' => 'T', 'created_at' => now()]);
+        $row = $this->get('/maintenance?tab=summary')->assertOk()->viewData('summary')->firstWhere('done', 1);
+        $this->assertSame(['Usta Karim', 30000.0], [$row['performed_by'], $row['amount']]);
+        $this->get('/maintenance?tab=reports')->assertOk();
+        $this->get('/service-centers')->assertOk()->assertSee('A-1');
     }
 
     public function test_each_side_is_told_in_telegram_about_the_others_steps(): void

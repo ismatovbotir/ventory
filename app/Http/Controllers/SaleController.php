@@ -6,7 +6,6 @@ use App\Models\Consumable;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\SaleService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,14 +33,14 @@ class SaleController extends Controller
     {
         $this->seller($request);
 
-        return $this->form(null);
+        return $this->form($request, null);
     }
 
     public function edit(Request $request, string $sale): View|RedirectResponse
     {
         $sale = $this->find($request, $sale);
 
-        return $sale->isEditable() ? $this->form($sale)
+        return $sale->isEditable() ? $this->form($request, $sale)
             : redirect()->route('sales.show', $sale)->with('error', __('This sale was sent to the client. Take it back to change it.'));
     }
 
@@ -62,15 +61,6 @@ class SaleController extends Controller
         $sale = $this->find($request, $sale);
 
         return view('sales.show', ['sale' => $sale, 'items' => $this->sales->items($sale)]);
-    }
-
-    /** The company behind an INN, for the form. Exact INN only and throttled, so the client list can't be browsed. */
-    public function client(Request $request): JsonResponse
-    {
-        $this->seller($request);
-        $inn = $request->validate(['inn' => ['required', 'string', 'max:14']])['inn'];
-
-        return response()->json(['clients' => $this->sales->clients($inn, $request->user())]);
     }
 
     public function send(Request $request, string $sale): RedirectResponse
@@ -98,7 +88,6 @@ class SaleController extends Controller
     {
         $holding = $request->user()->holding_id;
         $data = $request->validate([
-            'buyer_inn' => ['nullable', 'regex:/^(\d{9}|\d{14})$/'],
             'buyer_id' => ['nullable', 'string', 'max:26'],
             'date' => ['required', 'date', 'before_or_equal:today'],
             'invoice_number' => ['nullable', 'string', 'max:255'],
@@ -113,7 +102,7 @@ class SaleController extends Controller
             'goods.*.quantity' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'goods.*.price' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'save' => ['nullable', 'in:draft,send'],
-        ], ['buyer_inn.regex' => __('INN must be 9 digits (or a 14-digit PINFL).')]);
+        ]);
         $user = $request->user();
 
         if (($data['save'] ?? 'draft') === 'draft') {
@@ -125,10 +114,11 @@ class SaleController extends Controller
         return redirect()->route('sales.show', $sale)->with('status', __('Sent to :name.', ['name' => $sale->buyerName()]));
     }
 
-    private function form(?Sale $sale): View
+    private function form(Request $request, ?Sale $sale): View
     {
         return view('sales.form', [
             'sale' => $sale,
+            'clients' => $this->sales->clients($request->user()),
             'products' => Product::orderBy('name')->get(['id', 'name', 'part_number']),
             'goods' => Consumable::with('unit')->orderBy('name')->get(),
         ]);

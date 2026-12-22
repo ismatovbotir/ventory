@@ -41,7 +41,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - Layouts:
   - `layouts/app.blade.php`: top bar, sidebar and `@yield('content')`, for signed-in pages.
   - `layouts/guest.blade.php`: centred card, for auth pages and the welcome page.
-- Sidebar: `resources/views/layouts/sidebar.blade.php` holds the menu, in the mock's order. A group (`['group', label, icon, [items]]`) shows a heading with indented items (Receipts → Devices, Consumables). Sections and groups fold (native `<details>`; closed ones are kept in localStorage; the one with the current page always opens). One link is `layouts/sidebar-item.blade.php`.
+- Sidebar: `resources/views/layouts/sidebar.blade.php` holds the menu, in the mock's order; for retail chains Operations is split into **Documents** (numbered documents, movement log) and **Operations** (tickets, service, maintenance, parts, labels), and ERP numbers are under Equipment. A group (`['group', label, icon, [items]]`) shows a heading with indented items (Receipts → Devices, Consumables). Sections and groups fold (native `<details>`; closed ones are kept in localStorage; the one with the current page always opens). One link is `layouts/sidebar-item.blade.php`.
   - Each item names a route (e.g. `stock.index`). It shows dimmed until that route exists, so **name your module's routes to match**.
 - Country, region and city: `@include('partials.place-fields', ['value' => $record])` (needs `$regions` with country and cities). Regions follow the country; the city is disabled until a region is chosen and lists only that region's cities. It also has the optional free-text `district` (street and building go there too). The **address is never typed**: `App\Support\Address::compose()` builds it from country, region, city and district when the form is saved; the form shows it disabled. Used by Locations and the company profile (copied to the central warehouse on approval).
 - Form fields: `@include('partials.field', ['name' => ..., 'label' => __('...'), 'type' => ...])`.
@@ -218,7 +218,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 ## Sales between companies
 - A **seller** sells to a **client**, both approved companies on Ventory (`sales`, `SL-000001` per seller). `holding_id` = seller, `buyer_holding_id` = client; the model's own scope shows it to the client only once sent. Statuses `draft` → `sent` → `accepted` | `rejected` (reason; corrected and sent again); the seller can take a sent one back.
 - All rules are in `App\Services\SaleService`. The seller keeps **no stock**: serials are entered in the document and required to send. Consumables by quantity in the same document.
-- The client is found by **exact INN** (`clients()`, throttled; chains and service centers only). Never offer a list of companies. An unknown INN can stay in a draft.
+- The seller picks from `clients()`: only companies that chose it as a seller (`seller_links`), checked again by `send()`. A draft may have no client yet.
 - `send()` stores a `snapshot` (both companies, items, class and package codes). The client's pages read only that, never the seller's catalog.
 - Seller: `/sales` (`sales.manage`). Client: **Incoming sales** `/purchases` (`stock.manage`): chooses a warehouse and its own item per line (remembered in `sales.mapping`; "new" needs `catalog.manage`). `accept()` creates and posts the receipts, all or nothing, with the seller's INN and invoice (default: the SL number). `version` stops accepting a document changed since the page was opened.
 - The client and the seller are told in Telegram (`CompanyAlerts`: `sale`, `sale_answer`).
@@ -227,7 +227,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 ## Telegram bot
 - `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.
 - A user connects on Company profile or Incoming sales: `TelegramLink::url()` makes a one-time code (15 minutes) for `t.me/<bot>?start=…`; the webhook `POST /api/telegram/webhook` (secret header) saves `users.telegram_chat_id`. `/stop` or a blocked bot disconnects. Private chats only.
-- **Who gets what** (`App\Services\CompanyAlerts`, Company profile → Telegram messages, owner only; every company type): per message type any of owner (default for all), team group (`holdings.telegram_group_id`), responsible staff; stored in `holdings.telegram_alerts`. Types: `maintenance` (daily), `ticket`, `service`, `repair`, `sale`, `sale_answer`, `low_stock`; texts `alert.*`. Add a new message there: a type in `TYPES`, its text in `text()`, and `CompanyAlerts::send()` where it happens. No prices, serials, contacts or free text in messages.
+- **Who gets what** (`App\Services\CompanyAlerts`, Company profile → Telegram messages, owner only; every company type): per message type any of owner (default for all), team group (`holdings.telegram_group_id`), responsible staff; stored in `holdings.telegram_alerts`. Types: `maintenance` (daily), `agreement`, `ticket`, `service`, `repair`, `sale`, `sale_answer`, `low_stock`; texts `alert.*`. Add a new message there: a type in `TYPES`, its text in `text()`, and `CompanyAlerts::send()` where it happens. No prices, serials, contacts or free text in messages.
   - `SendCompanyAlert`: one job per recipient; it checks again who may get it and that the event is still true.
   - The group is chosen in Telegram (one-time `?startgroup=` code) or typed; a typed ID needs the bot and the owner in that group (`TelegramLink::assertGroup()`).
 - `telegram:reminders` runs daily at 9:00 by the scheduler: the server needs cron for `php artisan schedule:run` and a queue worker (`composer dev` runs both).
@@ -235,7 +235,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 
 ## Service centers (module 05)
 - Chain:
-  - `/service-centers`: find centers by region and model, ranked by the support level the super admin set. Connect (the center accepts), or add an outside center. Allow maintenance tests per connection at chosen branches.
+  - `/service-centers`: find centers by region and model, ranked by the support level the super admin set. Connect (the center accepts), or add an outside center. Outsourced maintenance: service agreements.
   - `/service`: repair requests.
 - Center:
   - `/repairs`: incoming requests, connection requests, clients.
@@ -248,13 +248,26 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - Permissions: `service.request` (chain steps), `service.manage` (center steps), `service.partners` (connections, coverage).
 - A center's maintenance report keeps `holding_id` = chain and `performer_holding_id` = center.
 
+## Service agreements
+- `/agreements` (`service.partners`), all rules in `App\Services\ServiceAgreements`. One record (`service_agreements`) from request to agreement: `requested` (the chain ticks services per installed model: maintenance types, repair) → `offered` (the center ticks what it can do, a price per line, number, dates) → `accepted`; or `declined` (center) / `rejected` (chain; the center may offer again), both with a reason.
+- Price = UZS per device, each time the service is done (`service_agreement_lines.price`). The agreed repair price is prefilled in a repair quote.
+- `version` grows with every step: nobody answers terms they haven't seen. An accepted agreement never changes: new terms are a new request (`replaces_id`); the old one ends the day before the new one starts. The chain may end one early.
+- The center sees model names, quantities and branch names in a request, never devices or serials. It sees a device only when it runs its outsourced test or repairs it.
+- A request to a center that isn't connected also asks for the connection; the center's offer accepts it. For a center outside Ventory the chain enters the offer, accepted at once.
+
+## Companies and sellers
+- `/companies`: approved companies see each other (name, types, region, contacts), never devices or stock. `holdings.hidden` (Company profile, off by default) takes a company out of this list and of Find a service center (`Holding::visible()`); existing partners still work with it. Use `visible()` in every list of other companies.
+- **Sellers** (`seller_links`): a chain or service center chooses its sellers here; only they can send it sales.
+
 ## Maintenance tests (module 09, built early)
 - Super admin manages everything: **test tools** directory (`/admin/directories/tools`: kinds of instrument, shown on the test form as information only) and **global templates** (`/admin/maintenance`): categories, interval days and/or counter (e.g. every 25 km), ordered steps (`check`, `measure`, `count`, `photo`, `text`; min/max; required tool; one counter step).
 - Companies don't register their own instruments or certificates (removed 2026-12-21 on request).
 - Companies: `/maintenance/templates` (switch off or copy a global one, own templates by category/model), `/maintenance` (overdue / 14 days / planned / reports), run a test, counter readings on the device page.
 - All rules are in `App\Services\MaintenanceService` (templates, due dates, record a test, readings). `MaintenanceTemplate` has its own scope: companies see global (`holding_id` null) + own, and can't save a global one.
-- **Performed by** (`App\Services\MaintenancePerformers`, `maintenance_performers`): each test has one performer per branch, own staff or a connected center. Chosen per template at `/maintenance/templates/{id}/performers`, only among centers allowed at the branch (`service_links.maintenance` + branches). No choice = that center (the first connected); a chosen center no longer allowed = own staff. A center sees and runs only its own tests; the chain may still run any.
-  - `/maintenance?tab=summary&month=YYYY-MM`: planned / done / not done / failed per branch and performer, for both sides; the past uses today's devices and performers.
+- **Performed by** (`App\Services\MaintenancePerformers`, `maintenance_performers`): each maintenance type is **in-house** (default) or **outsourced** under a service agreement, chosen at `/maintenance/templates/{id}/performers`: one rule for every branch (`branch_id` null) and exceptions per branch. A center sees and runs only its own tests; the chain may still run any.
+  - The agreement comes from the request flow below (Service agreements); accepting it outsources its maintenance types by itself. `at()` answers who runs a test of a model on a day: outside the period, branches or models of the agreement, or with the center disconnected = in-house. A test due after the end is in-house.
+  - Warnings: dashboard (30 days, and ended but still chosen), Telegram type `agreement` (every step of the flow; 30, 7, 0 days before the end).
+  - `/maintenance?tab=summary&month=YYYY-MM`: planned / done / not done / failed per branch and performer, for both sides; agreement dates count, otherwise today's devices and settings. Amount = done × agreed price (`service.partners` only).
 - Reports and their results are immutable and keep a snapshot of the template. Permissions: `maintenance.run`, `maintenance.manage`.
 - Steps can have an instruction (`maintenance_steps.help`, uz/ru/en) shown on the test form.
 - **Photos live in Telegram**, not on disk: `App\Services\TelegramMedia` posts them to the media group and returns the `file_id`, which is all we store (`maintenance_results.photo_id`); `maintenance.photo` streams it back. Settings in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MEDIA_CHAT_ID`, `TELEGRAM_ADMIN_ID`. Without a token, local/testing fall back to the public disk (`local:` ids); production refuses the photo.

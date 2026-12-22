@@ -18,7 +18,7 @@ return [
             'title' => '2. Kompaniya profilini toʻldiring',
             'steps' => [
                 '<b>Kompaniya nomi</b>: rasmiy nomi, masalan «SavdoMart MChJ».',
-                '<b>STIR (INN)</b>: 9 ta raqam. Yakka tartibdagi tadbirkor 14 xonali JSHSHIR kiritishi mumkin.',
+                '<b>STIR (INN)</b>: 9 ta raqam. Yakka tartibdagi tadbirkor 14 xonali JSHSHIR kiritishi mumkin. <b>Kompaniyamni boshqa kompaniyalardan yashirish</b>: boshqa kompaniyalar sizni <b>Kompaniyalar</b> sahifasida topmasligi uchun belgilang. Qurilmalaringizni baribir hech kim koʻrmaydi.',
                 '<b>Aloqa telefoni</b> majburiy. Brend va aloqa e-pochtasi — ixtiyoriy. <b>Davlat</b>, <b>Hudud</b>, keyin <b>Shahar</b>ni tanlang: tasdiqlangandan keyin u yerda markaziy ombor yaratiladi. <b>Tuman</b> maydoniga koʻcha va binoni ham yozish mumkin; <b>Manzil</b> avtomatik toʻldiriladi.',
                 '<b>Kenglik</b> va <b>Uzunlik</b> — ixtiyoriy: ular ofisingizni xaritada belgilaydi.',
                 '<b>Tekshiruvga yuborish</b> tugmasini bosing.',
@@ -96,7 +96,7 @@ return [
             'steps' => [
                 'Ventory reglamentlarni tayyorlaydi: har bir turdagi uskunada nima va qanchalik tez-tez tekshiriladi, masalan, tarozilar har hafta (termokallak, tugmalar, nol, etalon toshlar). Ularni <b>Reglamentlar</b> sahifasida koʻring.',
                 'Keraksiz reglamentni oʻchiring yoki oʻz qadamlaringiz va chegaralaringizni belgilash uchun <b>Nusxalash va oʻzgartirish</b> tugmasini bosing. Kategoriya yoki aniq modellar uchun <b>Yangi reglament</b> ham qoʻshish mumkin.',
-                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi. <b>Reglamentlar</b> sahifasidagi <b>Bajaruvchi</b> ustunida har bir filialda testni kim oʻtkazishini tanlang: oʻz xodimlaringiz yoki ulangan servis markazi. <b>Reglament ishlari</b> sahifasidagi <b>Oylik xulosa</b> har bir filialda rejalashtirilgan va bajarilgan testlarni koʻrsatadi.',
+                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi. <b>Reglamentlar</b> sahifasidagi <b>Bajaruvchi</b> ustunida <b>Oʻzgartirish</b> ni bosing va <b>Oʻz kuchimiz bilan</b> yoki <b>Autsorsing</b> ni tanlang. Autsorsing uchun shartnoma kerak: servis markazi va tugash sanasi undan olinadi, bu sanadan keyin testlar yana oʻz xodimlaringizga oʻtadi. <b>Reglament ishlari</b> sahifasidagi <b>Oylik xulosa</b> har bir filialda rejalashtirilgan va bajarilgan testlarni koʻrsatadi.',
                 'Termoprinterlar uchun qurilma sahifasida <b>Koʻrsatkichni kiritish</b> orqali termokallak km ini kiriting. Ventory keyingi testni oldindan hisoblaydi va kallak resursi tugayotganda ogohlantiradi. Kallak almashtirilganda <b>Qism almashtirildi</b> belgisini qoʻying.',
             ],
             'tip' => 'Har bir qadamda yoʻriqnoma (ⓘ) bor, masalan, test sahifasini qanday chop etish. Test chop etish suratlari Telegram guruhida saqlanadi. Hisobotlarni oʻzgartirib boʻlmaydi; chop etish va imzolash uchun Chop etish tugmasini bosing.',
@@ -105,7 +105,7 @@ return [
             'title' => '10. Servis markazlari',
             'steps' => [
                 '<b>Servis markazlari</b> boʻlimini oching: hudud va model boʻyicha qidiring. Ventory har bir markaz nimani taʼmirlashini tekshiradi va <b>Vakolatli</b>, <b>Sertifikatlangan</b> yoki <b>Asosiy</b> deb belgilaydi; eng mosi birinchi turadi.',
-                '<b>Ulanish</b> tugmasini bosing. Markaz qabul qilgach ishlaydi. Markaz texnik koʻrik testlarini oʻtkazishi mumkin boʻlsa, <b>Shuningdek, texnik koʻrik testlariga ruxsat berish:</b> va filiallarni belgilang; hisobotlar sizniki boʻlib qoladi.',
+                'Xizmatlarni autsorsingga berish uchun markaz yonidagi <b>Xizmat soʻrash</b> tugmasini bosing, har bir modelga kerakli xizmatlarni (reglament turlari, taʼmirlash) belgilang va <b>Soʻrov yuborish</b> tugmasini bosing. Markaz bajara oladiganlarini belgilab, har biriga narx qoʻyadi va shartnomasini yuboradi; <b>Servis shartnomalari</b> sahifasida <b>Qabul qilish</b> tugmasini bosing. Markaz qurilmalaringizni emas, model nomlari va sonini koʻradi. <b>Ulanish</b> faqat taʼmirga yuborish uchun. Hisobotlar sizniki boʻlib qoladi.',
                 'Ventoryda boʻlmagan ustaxona: uni <b>Ventorydan tashqaridagi markaz</b> boʻlimida qoʻshing va taʼmir bosqichlarini oʻzingiz belgilang.',
                 '<b>Servis arizalari</b> sahifasida <b>Yangi soʻrov</b> tugmasini bosing: seriya raqami, markaz va nosozlik. Markaz narx yuborsa, uni <b>Sizni kutmoqda</b> boʻlimida tasdiqlang. Qurilma qaytganda <b>Qurilma qaytdi</b> boʻlimida qayerga borishini tanlang: oʻsha filial va joy, ombor yoki hisobdan chiqarish.',
             ],
@@ -180,7 +180,7 @@ return [
             'title' => '18. Sotuv va xaridlar',
             'steps' => [
                 'Yetkazib beruvchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Sotish uchun «Uskuna sotuvchisi» kompaniya turi kerak; savdo tarmoqlari va servis markazlari xarid qila oladi.',
-                'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz STIRi</b>ni kiriting: mijoz nomi chiqadi.',
+                'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz</b>ni tanlang: roʻyxatda faqat <b>Kompaniyalar</b> sahifasida sizni <b>Sotuvchi sifatida tanlash</b> tugmasi bilan tanlagan kompaniyalar bor.',
                 'Model va sonini qoʻshing, har bir qatorda <b>Seriya raqamlari</b>ni bosib, ularni skanerlang. Sarf materiallarini soni bilan qoʻshing. <b>Mijozga yuborish</b>ni bosing; mijoz javob bermaguncha <b>Sotuvni qaytarib olish</b> uni yana qoralama qiladi.',
                 'Xarid: <b>Kiruvchi sotuvlar</b>ni oching; menyudagi raqam sizni kutayotgan sotuvni bildiradi. Seriya raqamlarini tekshiring, omborni va har bir qator qaysi pozitsiyangiz ekanini tanlang, soʻng <b>Qabul qilish</b>ni bosing. Kirim hujjatlari oʻzi yaratiladi va oʻtkaziladi. Har bir yangi sotuv haqida Telegramda xabar olish uchun shu sahifada <b>Telegramni ulash</b>ni bosing.',
                 'Xato bormi? Sababini yozing va <b>Rad etish</b>ni bosing. Sotuvchi hujjatni tuzatib, qayta yuboradi.',

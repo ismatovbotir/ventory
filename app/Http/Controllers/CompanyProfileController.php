@@ -53,6 +53,7 @@ class CompanyProfileController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],
             'map_url' => MapLink::rules(),
             'handover_badge' => ['sometimes', 'boolean'], // shown to approved retail chains
+            'hidden' => ['sometimes', 'boolean'],
         ], [
             'tax_id.regex' => __('INN must be 9 digits (or a 14-digit PINFL).'),
             'city_id.exists' => __('Choose a city in the selected region.'),
@@ -75,6 +76,7 @@ class CompanyProfileController extends Controller
         ])->save();
 
         $holding->name = $data['name'];
+        $holding->hidden = $data['hidden'] ?? $holding->hidden;
         $holding->handover_badge = $data['handover_badge'] ?? $holding->handover_badge;
 
         // A new or rejected profile goes (back) to the super admin for review.

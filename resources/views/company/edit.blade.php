@@ -39,6 +39,11 @@
             </div>
             @include('partials.place-fields', ['value' => $company])
             @include('partials.field', ['name' => 'map_url', 'label' => __('Yandex Maps link'), 'type' => 'url', 'value' => old('map_url', $company->map_url), 'optional' => true, 'hint' => __('In Yandex Maps, find the place and press Share, then paste the link.')])
+            <div class="fld wide">
+                <input type="hidden" name="hidden" value="0">
+                <label class="chk"><input type="checkbox" name="hidden" value="1" @checked(old('hidden', $holding->hidden))> {{ __('Hide my company from other companies') }}</label>
+                <span class="hint">{{ __('Off: other companies on Ventory find your name, type, region and contacts in Companies. They never see your devices or stock. On: only companies you already work with know you are here.') }}</span>
+            </div>
             @if ($holding->isActive() && $holding->hasType('retail'))
                 <div class="fld wide">
                     <input type="hidden" name="handover_badge" value="0">

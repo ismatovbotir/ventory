@@ -16,7 +16,7 @@
     <h3>{{ __('Your service centers') }}</h3>
     <div class="tbl mb16">
         <table>
-            <thead><tr><th>{{ __('Service center') }}</th><th>{{ __('Status') }}</th><th>{{ __('Maintenance tests') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Service center') }}</th><th>{{ __('Status') }}</th><th>{{ __('Service agreements') }}</th><th></th></tr></thead>
             <tbody>
                 @forelse ($links as $link)
                     <tr>
@@ -27,26 +27,13 @@
                         </td>
                         <td><span class="badge {{ $link->status === 'active' ? 'b-grn' : 'b-amb' }}">{{ __('link.'.$link->status) }}</span></td>
                         <td>
-                            @if ($link->isOutside())
-                                <span class="muted">—</span>
-                            @elseif ($canLink)
-                                <form method="POST" action="{{ route('centers.maintenance', $link) }}" class="link-maint">
-                                    @csrf @method('PUT')
-                                    <label class="chk"><input type="hidden" name="maintenance" value="0"><input type="checkbox" name="maintenance" value="1" @checked($link->maintenance)> {{ __('Allowed at:') }}</label>
-                                    <div class="small">
-                                        @foreach ($branches as $b)
-                                            <label class="chk" style="display:inline-flex;margin-right:10px"><input type="checkbox" name="branches[]" value="{{ $b->id }}" @checked($link->branches->contains('id', $b->id))> {{ $b->name }}</label>
-                                        @endforeach
-                                    </div>
-                                    <div class="small muted">{{ __('The center runs every test there, unless you choose otherwise on') }} <a href="{{ route('mtemplates.index') }}">{{ __('Maintenance templates') }}</a>.</div>
-                                    <button type="submit" class="btn sm">{{ __('Save') }}</button>
-                                </form>
+                            @include('service.link-agreements')
+                            @if ($canLink)<a class="small" href="{{ route('agreements.create', ['link' => $link->id]) }}">＋ {{ __('Request service') }}</a>@endif
+                            @if ($canLink && ! $link->isOutside())
                                 <form method="POST" action="{{ route('centers.parts', $link) }}" style="margin-top:6px">
                                     @csrf @method('PUT')
                                     <label class="chk"><input type="hidden" name="parts" value="0"><input type="checkbox" name="parts" value="1" @checked($link->parts) onchange="this.form.submit()"> {{ __('May use our spare parts') }}</label>
                                 </form>
-                            @else
-                                {{ $link->maintenance ? $link->branches->pluck('name')->implode(', ') : __('No') }}
                             @endif
                         </td>
                         <td style="text-align:right">
@@ -110,17 +97,8 @@
                             @if (isset($linked[$center->id]))
                                 <span class="badge {{ $linked[$center->id] === 'active' ? 'b-grn' : 'b-amb' }}">{{ __('link.'.$linked[$center->id]) }}</span>
                             @elseif ($canLink)
-                                <details class="connect">
-                                    <summary class="btn sm p">{{ __('Connect') }}</summary>
-                                    <form method="POST" action="{{ route('centers.connect', $center) }}" class="card" style="margin-top:6px;min-width:240px">
-                                        @csrf
-                                        <label class="chk"><input type="checkbox" name="maintenance" value="1"> {{ __('Also allow maintenance tests at:') }}</label>
-                                        @foreach ($branches as $b)
-                                            <label class="chk" style="margin-left:18px"><input type="checkbox" name="branches[]" value="{{ $b->id }}"> {{ $b->name }}</label>
-                                        @endforeach
-                                        <button type="submit" class="btn sm p">{{ __('Send request') }}</button>
-                                    </form>
-                                </details>
+                                <a class="btn sm p" href="{{ route('agreements.create', ['center' => $center->id]) }}">{{ __('Request service') }}</a>
+                                <form method="POST" action="{{ route('centers.connect', $center) }}" style="margin-top:6px">@csrf<button type="submit" class="btn sm">{{ __('Connect') }}</button></form>
                             @endif
                         </div>
                     </div>

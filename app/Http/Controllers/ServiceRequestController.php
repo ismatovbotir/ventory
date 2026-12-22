@@ -10,6 +10,7 @@ use App\Models\PartReplacement;
 use App\Models\ServiceLink;
 use App\Models\ServiceRequest;
 use App\Models\Warehouse;
+use App\Services\ServiceAgreements;
 use App\Services\ServiceRequestService;
 use App\Services\SparePartService;
 use App\Support\Tenant;
@@ -103,6 +104,8 @@ class ServiceRequestController extends Controller
         return view('service.show', [
             'sr' => $sr,
             'isChain' => $isChain,
+            // From the service agreement, for the quote and for the client who answers it.
+            'agreedPrice' => Tenant::asSystem(fn () => app(ServiceAgreements::class)->repairPrice($sr->service_link_id, $sr->asset->product_id)),
             'actions' => $this->allowedActions($sr, $user),
             'warehouses' => $isChain ? Warehouse::visibleTo($user)->orderBy('name')->get(['id', 'name']) : collect(),
             'branches' => $isChain ? Branch::visibleTo($user)->with('areas.spots')->orderBy('name')->get(['id', 'name']) : collect(),

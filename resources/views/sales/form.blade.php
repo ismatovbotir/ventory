@@ -3,7 +3,7 @@
 @section('title', __('Sale'))
 
 @php
-    $saved = $sale ? ['buyer_inn' => $sale->buyer_inn, 'buyer_id' => $sale->buyer_holding_id, 'date' => $sale->date->toDateString(), 'invoice_number' => $sale->invoice_number,
+    $saved = $sale ? ['buyer_id' => $sale->buyer_holding_id, 'date' => $sale->date->toDateString(), 'invoice_number' => $sale->invoice_number,
         'warranty_until' => $sale->warranty_until?->toDateString(), 'comment' => $sale->comment] : [];
     $in = fn ($key, $default = '') => old($key, $saved[$key] ?? $default);
     $sent = session()->hasOldInput(); // back after an error: what was typed, even if all lines were removed
@@ -34,10 +34,12 @@
                 <h3>{{ __('Document') }}</h3>
                 <div class="grid g3">
                     <div class="fld">
-                        <label for="buyer_inn">{{ __('Client INN') }}</label>
-                        <input id="buyer_inn" name="buyer_inn" value="{{ $in('buyer_inn') }}" inputmode="numeric" pattern="\d{9}|\d{14}" maxlength="14" class="mono" placeholder="123456789" autocomplete="off">
-                        <select id="buyer_id" name="buyer_id" aria-label="{{ __('Client') }}" hidden disabled style="margin-top:6px"></select>
-                        <span class="hint" id="buyer-name" role="status">{{ __('9 digits (company) or 14 digits (individual PINFL).') }}</span>
+                        <label for="buyer_id">{{ __('Client') }}</label>
+                        <select id="buyer_id" name="buyer_id">
+                            <option value="">—</option>
+                            @foreach ($clients as $c)<option value="{{ $c['id'] }}" @selected($in('buyer_id') === $c['id'])>{{ $c['name'] }} · {{ $c['inn'] }}</option>@endforeach
+                        </select>
+                        <span class="hint">{{ $clients->isEmpty() ? __('No clients yet. A company becomes your client when it chooses you as a seller in Companies.') : __('Companies that chose you as a seller.') }}</span>
                     </div>
                     <div class="fld"><label for="date">{{ __('Date') }}</label><input id="date" type="date" name="date" value="{{ $in('date', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></div>
                     <div class="fld"><label for="invoice_number">{{ __('Invoice number') }}</label><input id="invoice_number" name="invoice_number" value="{{ $in('invoice_number') }}" maxlength="255"><span class="hint">{{ __('Empty: the number of this document.') }}</span></div>
@@ -88,34 +90,8 @@
                 <button type="submit" name="save" value="send" class="btn p">{{ __('Send to the client') }}</button>
             </div>
         </form>
-        @php
-            $clientTexts = ['hint' => __('9 digits (company) or 14 digits (individual PINFL).'), 'none' => __('No client with this INN on Ventory. Only approved chains and service centers can receive a sale.'),
-                'many' => __('Several companies have this INN: choose one.'), 'failed' => __('Could not check the INN. Try again.')];
-        @endphp
         <script>
             (() => {
-                // Client by INN: the name appears as soon as the number is complete.
-                const T = @json($clientTexts), url = @json(route('sales.client')), chosen = @json($in('buyer_id'));
-                const inn = document.getElementById('buyer_inn'), select = document.getElementById('buyer_id'), name = document.getElementById('buyer-name');
-                let asked = 0;
-                const say = (text, cls = 'hint') => { name.className = cls; name.textContent = text; };
-                const check = async () => {
-                    const value = inn.value.trim(), n = ++asked;
-                    select.hidden = select.disabled = true; select.replaceChildren();
-                    if (!/^(\d{9}|\d{14})$/.test(value)) return say(T.hint);
-                    try {
-                        const r = await fetch(url + '?inn=' + value, { headers: { Accept: 'application/json' } });
-                        if (!r.ok) throw new Error();
-                        const { clients } = await r.json();
-                        if (n !== asked) return;
-                        if (!clients.length) return say(T.none, 'err-text');
-                        if (clients.length === 1) return say('✓ ' + clients[0].name, 'hint b');
-                        clients.forEach(c => select.add(new Option(c.name, c.id, false, c.id === chosen)));
-                        select.hidden = select.disabled = false; say(T.many);
-                    } catch { if (n === asked) say(T.failed, 'err-text'); }
-                };
-                inn.addEventListener('input', check); check();
-
                 const body = document.querySelector('#goods tbody');
                 if (!body) return;
                 const money = n => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n);

@@ -7,6 +7,7 @@ use App\Models\Consumable;
 use App\Models\Holding;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SellerLink;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Collection;
@@ -25,27 +26,23 @@ class SaleService
     public function __construct(private StockService $stock, private ConsumableService $consumables) {}
 
     /**
-     * Approved companies with exactly this INN that keep stock (chains and service centers), except the
-     * asking one. The only look across companies here: exact INN in, id and name out.
+     * Clients of this seller: approved companies that chose it (SellerLink), by name. Sales go only to them.
      *
-     * @return Collection<int, array{id: string, name: string}>
+     * @return Collection<string, array{id: string, name: string, inn: string}> by id
      */
-    public function clients(?string $inn, User $by): Collection
+    public function clients(User $by): Collection
     {
-        if (! preg_match('/^(\d{9}|\d{14})$/', (string) $inn)) {
-            return collect();
-        }
-        $companies = Company::withoutGlobalScope('tenant')->where('tax_id', $inn)->where('holding_id', '!=', $by->holding_id)->get(['holding_id', 'name'])->keyBy('holding_id');
+        $ids = Holding::whereKey(SellerLink::withoutGlobalScope('tenant')->where('seller_holding_id', $by->holding_id)->pluck('holding_id'))
+            ->where('status', Holding::ACTIVE)->pluck('id');
 
-        return Holding::whereKey($companies->keys()->all())->where('status', Holding::ACTIVE)->get()
-            ->filter(fn (Holding $h) => $h->hasType('retail') || $h->hasType('service'))
-            ->map(fn (Holding $h) => ['id' => $h->id, 'name' => $companies[$h->id]->name])->values();
+        return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name', 'tax_id'])->unique('holding_id')->sortBy('name')
+            ->mapWithKeys(fn (Company $c) => [$c->holding_id => ['id' => $c->holding_id, 'name' => $c->name, 'inn' => $c->tax_id]]);
     }
 
     /**
      * Save a draft (new, or replacing a draft or a rejected sale).
      *
-     * @param  array  $data  buyer_inn, buyer_id (when several companies share the INN), date, invoice_number, warranty_until, comment,
+     * @param  array  $data  buyer_id (one of clients()), date, invoice_number, warranty_until, comment,
      *                       lines: [[product_id, serial, price]], goods: [[consumable_id, quantity, price]]
      */
     public function save(?Sale $sale, array $data, User $by): Sale
@@ -65,17 +62,9 @@ class SaleService
         }
         $this->assertItems($lines, $goods);
 
-        $buyer = null;
-        if (filled($data['buyer_inn'] ?? null)) {
-            $found = $this->clients($data['buyer_inn'], $by);
-            $buyer = $found->count() === 1 ? $found[0]['id'] : $found->firstWhere('id', $data['buyer_id'] ?? null)['id'] ?? null;
-            // An INN that is not on Ventory (yet) can stay in a draft; send() looks for the client again.
-            if (! $buyer && $found->isNotEmpty()) {
-                $this->fail('buyer_inn', __('Several companies have this INN: choose one.'));
-            }
-        }
+        $buyer = filled($data['buyer_id'] ?? null) ? $this->clients($by)[$data['buyer_id']] ?? $this->fail('buyer_id', __('This company has not chosen you as a seller.')) : null;
         $fields = [
-            'status' => Sale::DRAFT, 'buyer_holding_id' => $buyer, 'buyer_inn' => $data['buyer_inn'] ?? null, 'date' => $data['date'] ?? today(),
+            'status' => Sale::DRAFT, 'buyer_holding_id' => $buyer['id'] ?? null, 'buyer_inn' => $buyer['inn'] ?? null, 'date' => $data['date'] ?? today(),
             'invoice_number' => $data['invoice_number'] ?? null, 'warranty_until' => $data['warranty_until'] ?? null, 'comment' => $data['comment'] ?? null,
             'lines' => $lines->all(), 'goods' => $goods->all(), 'snapshot' => null,
         ];
@@ -108,18 +97,12 @@ class SaleService
             if ($sale->status !== Sale::DRAFT) {
                 $this->fail('sale', __('Only a draft can be sent.'));
             }
-            // Looked up again: the client may have joined, or been blocked, since the draft was saved.
-            $found = $this->clients($sale->buyer_inn, $by);
-            if (! $found->contains('id', $sale->buyer_holding_id)) {
-                if ($found->count() !== 1) {
-                    $this->fail('buyer_inn', match (true) {
-                        blank($sale->buyer_inn) => __('Enter the INN of a client on Ventory.'),
-                        $found->isEmpty() => __('No client with this INN on Ventory. Only approved chains and service centers can receive a sale.'),
-                        default => __('Several companies have this INN: choose one.'),
-                    });
-                }
-                $sale->buyer_holding_id = $found[0]['id'];
+            // Looked up again: the client may have removed this seller since the draft was saved.
+            $client = $this->clients($by)[$sale->buyer_holding_id ?? ''] ?? null;
+            if (! $client) {
+                $this->fail('buyer_id', $sale->buyer_holding_id ? __('This company has not chosen you as a seller.') : __('Choose the client.'));
             }
+            $sale->buyer_inn = $client['inn'];
             $seller = Company::where('holding_id', $by->holding_id)->oldest()->first();
             if (! preg_match('/^(\d{9}|\d{14})$/', (string) $seller?->tax_id)) {
                 $this->fail('sale', __('Fill in the INN in your company profile first.'));
@@ -139,7 +122,7 @@ class SaleService
             }
             $this->assertItems($lines, collect($sale->goods));
 
-            $buyer = Company::withoutGlobalScope('tenant')->where('holding_id', $sale->buyer_holding_id)->where('tax_id', $sale->buyer_inn)->first();
+            $buyer = Company::withoutGlobalScope('tenant')->where('holding_id', $sale->buyer_holding_id)->oldest()->first();
             $sale->update([
                 'status' => Sale::SENT, 'version' => $sale->version + 1, 'sent_at' => now(), 'decided_by' => null, 'decided_at' => null, 'reject_reason' => null,
                 'snapshot' => ['seller' => $this->party($seller), 'buyer' => $this->party($buyer)] + $this->items($sale),

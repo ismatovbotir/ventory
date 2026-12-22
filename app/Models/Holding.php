@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,13 +31,13 @@ class Holding extends Model
     /** Declined by the super admin; the owner can fix the profile and send it again. */
     public const REJECTED = 'rejected';
 
-    protected $fillable = ['name', 'types', 'status', 'approved_at', 'handover_badge', 'telegram_group_id', 'telegram_alerts'];
+    protected $fillable = ['name', 'types', 'status', 'approved_at', 'handover_badge', 'hidden', 'telegram_group_id', 'telegram_alerts'];
 
-    protected $attributes = ['handover_badge' => false];
+    protected $attributes = ['handover_badge' => false, 'hidden' => false];
 
     protected function casts(): array
     {
-        return ['approved_at' => 'datetime', 'types' => 'array', 'telegram_alerts' => 'array', 'handover_badge' => 'boolean'];
+        return ['approved_at' => 'datetime', 'types' => 'array', 'telegram_alerts' => 'array', 'handover_badge' => 'boolean', 'hidden' => 'boolean'];
     }
 
     public function users(): HasMany
@@ -53,6 +54,17 @@ class Holding extends Model
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;
+    }
+
+    /** Approved companies that others may find. */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where('status', self::ACTIVE)->where('hidden', false);
+    }
+
+    public function scopeOfType(Builder $query, string $type): void
+    {
+        $query->whereJsonContains('types', $type);
     }
 
     public function branches(): HasMany

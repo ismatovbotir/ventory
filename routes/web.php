@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CompanyListController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyTelegramController;
 use App\Http\Controllers\ConsumableController;
@@ -31,6 +32,7 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\ServiceAgreementController;
 use App\Http\Controllers\ServiceCenterController;
 use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\StockController;
@@ -168,7 +170,6 @@ Route::middleware('auth')->group(function () {
         Route::middleware('can:sales.manage')->group(function () {
             Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
             Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
-            Route::get('/sales/client', [SaleController::class, 'client'])->middleware('throttle:30,1')->name('sales.client');
             Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
             Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
             Route::get('/sales/{sale}/edit', [SaleController::class, 'edit'])->name('sales.edit');
@@ -240,11 +241,27 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock/{asset}/replace', [PartController::class, 'create'])->name('parts.create');
         Route::post('/stock/{asset}/replace', [PartController::class, 'store'])->name('parts.store');
 
+        // Companies on Ventory, and the sellers a client chose.
+        Route::get('/companies', [CompanyListController::class, 'index'])->name('companies.index');
+        Route::post('/companies/{seller}/seller', [CompanyListController::class, 'addSeller'])->name('companies.seller');
+        Route::delete('/companies/{seller}/seller', [CompanyListController::class, 'removeSeller'])->name('companies.seller.remove');
+
         // Service centers and repair requests (module 05).
+        Route::middleware('can:service.partners')->group(function () {
+            Route::get('/agreements', [ServiceAgreementController::class, 'index'])->name('agreements.index');
+            Route::get('/agreements/create', [ServiceAgreementController::class, 'create'])->name('agreements.create');
+            Route::post('/agreements', [ServiceAgreementController::class, 'store'])->name('agreements.store');
+            Route::get('/agreements/{agreement}', [ServiceAgreementController::class, 'show'])->name('agreements.show');
+            Route::get('/agreements/{agreement}/edit', [ServiceAgreementController::class, 'edit'])->name('agreements.edit');
+            Route::put('/agreements/{agreement}', [ServiceAgreementController::class, 'update'])->name('agreements.update');
+            Route::put('/agreements/{agreement}/offer', [ServiceAgreementController::class, 'offer'])->name('agreements.offer');
+            Route::post('/agreements/{agreement}/answer', [ServiceAgreementController::class, 'answer'])->name('agreements.answer');
+            Route::post('/agreements/{agreement}/end', [ServiceAgreementController::class, 'end'])->name('agreements.end');
+            Route::delete('/agreements/{agreement}', [ServiceAgreementController::class, 'destroy'])->name('agreements.destroy');
+        });
         Route::get('/service-centers', [ServiceCenterController::class, 'index'])->name('centers.index');
         Route::post('/service-centers/outside', [ServiceCenterController::class, 'outside'])->name('centers.outside');
         Route::post('/service-centers/{center}/connect', [ServiceCenterController::class, 'connect'])->name('centers.connect');
-        Route::put('/service-links/{link}/maintenance', [ServiceCenterController::class, 'maintenance'])->name('centers.maintenance');
         Route::put('/service-links/{link}/parts', [ServiceCenterController::class, 'parts'])->name('centers.parts');
         Route::post('/service-links/{link}/end', [ServiceCenterController::class, 'end'])->name('centers.end');
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');

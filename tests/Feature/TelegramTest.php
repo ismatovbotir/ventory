@@ -8,10 +8,14 @@ use App\Models\Category;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Holding;
+use App\Models\MaintenancePerformer;
+use App\Models\MaintenanceTemplate;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\SellerLink;
+use App\Models\ServiceAgreement;
 use App\Models\ServiceLink;
 use App\Models\Unit;
 use App\Models\User;
@@ -83,11 +87,12 @@ class TelegramTest extends TestCase
 
     private function sale(string $serial = 'S1'): Sale
     {
+        Tenant::asSystem(fn () => SellerLink::firstOrCreate(['holding_id' => $this->client->holding_id, 'seller_holding_id' => $this->seller->holding_id], ['user_id' => $this->client->id]));
         $this->actingAs($this->seller);
         $model = Product::firstOrCreate(['name' => 'ATOL'], ['category_id' => Category::value('id')]);
         $sales = app(SaleService::class);
 
-        return $sales->send($sales->save(null, ['buyer_inn' => '300000001', 'lines' => [['product_id' => $model->id, 'serial' => $serial, 'price' => 777]]], $this->seller), $this->seller);
+        return $sales->send($sales->save(null, ['buyer_id' => $this->client->holding_id, 'lines' => [['product_id' => $model->id, 'serial' => $serial, 'price' => 777]]], $this->seller), $this->seller);
     }
 
     private function replied(string $text, int $chat = 555): void
@@ -217,7 +222,7 @@ class TelegramTest extends TestCase
 
         // An error is tried again; a blocked bot disconnects the user, and the group.
         $this->actingAs($this->seller);
-        $fixed = app(SaleService::class)->save($sale->fresh(), ['buyer_inn' => '300000001', 'lines' => $sale->lines], $this->seller);
+        $fixed = app(SaleService::class)->save($sale->fresh(), ['buyer_id' => $this->client->holding_id, 'lines' => $sale->lines], $this->seller);
         app(SaleService::class)->send($fixed, $this->seller);
         $this->status = 500;
         try {
@@ -330,7 +335,7 @@ class TelegramTest extends TestCase
         app(StockService::class)->move($units, 'issue', ['branch_id' => $branch->id], $this->client);
         auth()->logout();
 
-        $texts = fn () => Http::recorded(fn ($r) => str_ends_with($r->url(), '/sendMessage'))->mapWithKeys(fn ($p) => [$p[0]['chat_id'] => $p[0]['text']])->all();
+        $texts = fn () => Http::recorded(fn ($r) => str_ends_with($r->url(), '/sendMessage') && ! str_contains($r['text'], 'agreement'))->mapWithKeys(fn ($p) => [$p[0]['chat_id'] => $p[0]['text']])->all();
         $this->artisan('telegram:reminders')->assertSuccessful(); // just installed: nothing is due
         $this->assertSame([], $texts());
 
@@ -342,12 +347,20 @@ class TelegramTest extends TestCase
         $this->assertStringContainsString('Due today or tomorrow: 2', $texts()['2']);
 
         // The center takes over: its owner is reminded, the chain's owner sees who is late, the chain's staff nothing.
-        $link = Tenant::asSystem(fn () => ServiceLink::create(['holding_id' => $this->client->holding_id, 'center_holding_id' => $center->holding_id, 'status' => 'active', 'maintenance' => true, 'user_id' => $this->client->id]));
-        $link->branches()->sync([$branch->id]);
+        Tenant::asSystem(function () use ($center) {
+            $client = ['holding_id' => $this->client->holding_id, 'user_id' => $this->client->id];
+            $link = ServiceLink::create($client + ['center_holding_id' => $center->holding_id, 'status' => 'active']);
+            $agreement = ServiceAgreement::create($client + ['service_link_id' => $link->id, 'center_holding_id' => $center->holding_id, 'number' => 'A-7', 'state' => 'accepted', 'accepted_at' => now(), 'starts_on' => today(), 'ends_on' => today()->addDays(11)]);
+            $agreement->lines()->create(['product_id' => Product::where('holding_id', $this->client->holding_id)->whereHas('category', fn ($q) => $q->where('en', 'Scale'))->value('id'), 'model' => 'Scale', 'quantity' => 2, 'service' => 'maintenance',
+                'maintenance_template_id' => MaintenanceTemplate::where('en', 'Scale: weekly check')->value('id'), 'offered' => true, 'price' => 1]);
+            MaintenancePerformer::create($client + ['maintenance_template_id' => MaintenanceTemplate::where('en', 'Scale: weekly check')->value('id'), 'service_agreement_id' => $agreement->id]);
+        });
+        $this->client->holding->update(['telegram_alerts' => ['maintenance' => ['owner', 'staff'], 'agreement' => []]]); // only the center hears about the agreement
         $this->travel(4)->days();
         $before = $this->sentCount();
         $this->artisan('telegram:reminders');
-        $this->assertSame($before + 2, $this->sentCount());
+        $this->assertSame($before + 3, $this->sentCount());
+        $this->replied('Service agreement ends: № A-7', 3); // 7 days before the end
         $this->assertStringContainsString("Overdue: 2\n– TexServis: 2", $texts()['1']);
         $this->assertStringContainsString('Overdue: 2', $texts()['3']);
         $this->assertStringNotContainsString('–', $texts()['3']);

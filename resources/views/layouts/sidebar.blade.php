@@ -41,30 +41,35 @@
         // Sales that sellers sent to this company, with the number that wait for an answer.
         $purchases = ['purchases.index', 'Incoming sales', '⇩', 'stock.manage', [], $user ? \App\Models\Sale::boughtBy($user)->where('status', \App\Models\Sale::SENT)->count() : 0];
 
+        $agreements = ['agreements.index', 'Service agreements', '§', 'service.partners', [], $user?->can('service.partners') && $holding ? \App\Models\ServiceAgreement::toDo($holding->id) : 0];
+
         if ($holding?->hasType('retail')) {
             array_push($nav,
                 ['stock.index', 'Devices', '▤'], // under Overview: serial stock, installed base, regions and branches
                 ['sec', 'Equipment'],
                 ['catalog.index', 'Model catalog', '☰'],
                 ['consumables.index', 'Consumables', '◫'],
-                ['sec', 'Operations'],
-                ['tickets.index', 'Tickets', '✉'],
+                ['stock.erp', 'ERP numbers', '#'],
+                ['sec', 'Documents'],
                 $purchases,
                 ['group', 'Receipts', '⇣', [
                     ['receipts.index', 'Devices', '▤'],
                     ['consumable-receipts.index', 'Consumables', '◫'],
                 ]],
                 ['corrections.index', 'Corrections', '±'],
-                ['stock.erp', 'ERP numbers', '#'],
                 ['handovers.index', 'Handover', '⇆'],
                 ['stocktakes.index', 'Inventory count', '☑'],
+                ['movements.index', 'Movement log', '⇄'],
+                ['sec', 'Operations'],
+                ['tickets.index', 'Tickets', '✉'],
                 ['service.index', 'Service requests', '⚒'],
                 ['maintenance.index', 'Maintenance', '✓'],
                 ['parts.index', 'Spare part replacements', '⛭'],
                 ['labels.index', 'Labels', '▦'],
-                ['movements.index', 'Movement log', '⇄'],
                 ['sec', 'B2B'],
+                ['companies.index', 'Companies', 'building'],
                 ['centers.index', 'Service centers', '✚'],
+                $agreements,
                 ['market.index', 'Marketplace', '🛒'],
             );
         }
@@ -76,6 +81,7 @@
                 ['repairs.index', 'Repair requests', 'wrench'],
                 $purchases,
                 ['maintenance.index', 'Maintenance', 'maintenance'],
+                $agreements,
                 ['catalog.index', 'Model catalog', '☰'],
                 ['consumables.index', $holding->hasType('seller') ? 'Consumables' : 'Spare parts warehouse', 'spare-part'],
             );
@@ -91,6 +97,10 @@
                 ['catalog.index', 'Model catalog', '☰'], // both with the class (MXIK) and package codes
                 ['consumables.index', 'Consumables', '◫'],
             );
+        }
+
+        if (! $holding?->hasType('retail')) {
+            array_push($nav, ['sec', 'B2B'], ['companies.index', 'Companies', 'building']);
         }
 
         $nav[] = ['sec', 'Setup'];

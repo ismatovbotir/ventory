@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Holding;
+use App\Models\ServiceAgreement;
 use App\Services\CompanyAlerts;
 use App\Services\TelegramBot;
 use App\Support\Icons;
@@ -37,11 +38,16 @@ Artisan::command('telegram:webhook {url? : public https address of the app, defa
     $this->info("Telegram sends messages to {$url}");
 })->purpose('Register the Telegram bot webhook');
 
-// Overdue maintenance tests and those due today or tomorrow, once a day per company (nothing due = no message).
+// Overdue maintenance tests, those due today or tomorrow, and agreements that end soon, once a day per company (nothing due = no message).
 Artisan::command('telegram:reminders', function () {
     Holding::where('status', Holding::ACTIVE)->each(function (Holding $holding) {
         if (TelegramBot::configured() && Cache::add('telegram-reminders:'.$holding->id.':'.today()->toDateString(), true, now()->addDay())) {
             CompanyAlerts::send('maintenance', $holding->id);
+            // Service agreements: 30 days and 7 days before the end, and on the last day.
+            foreach ([30, 7, 0] as $days) {
+                ServiceAgreement::where('state', ServiceAgreement::ACCEPTED)->whereDate('ends_on', today()->addDays($days))->where(fn ($q) => $q->where('holding_id', $holding->id)->orWhere('center_holding_id', $holding->id))
+                    ->each(fn (ServiceAgreement $a) => CompanyAlerts::send('agreement', $holding->id, $a, $a->ends_on->toDateString()));
+            }
         }
     });
 })->purpose('Send the daily maintenance reminders to Telegram');

@@ -37,29 +37,33 @@
             <button type="submit" class="btn sm">{{ __('Show') }}</button>
         </form>
         @php($clients = $summary->contains(fn ($r) => $r['client'] !== null))
+        @php($money = auth()->user()->can('service.partners') && $summary->sum('amount') > 0)
+        @php($sum = fn ($n) => number_format($n, 0, '.', ' '))
         <div class="tbl">
             <table>
-                <thead><tr>@if ($clients)<th>{{ __('Client') }}</th>@endif<th>{{ __('Branch') }}</th><th>{{ __('Performed by') }}</th><th class="num">{{ __('Planned') }}</th><th class="num">{{ __('Done') }}</th><th class="num">{{ __('Not done') }}</th><th class="num">{{ __('Failed') }}</th></tr></thead>
+                <thead><tr>@if ($clients)<th>{{ __('Client') }}</th>@endif<th>{{ __('Branch') }}</th><th>{{ __('Performed by') }}</th><th class="num">{{ __('Planned') }}</th><th class="num">{{ __('Done') }}</th><th class="num">{{ __('Not done') }}</th><th class="num">{{ __('Failed') }}</th>@if ($money)<th class="num">{{ __('By agreement, sum') }}</th>@endif</tr></thead>
                 <tbody>
                     @forelse ($summary as $r)
                         <tr>
                             @if ($clients)<td>{{ $r['client'] ?? '—' }}</td>@endif
-                            <td>{{ $r['branch'] }}</td><td>{{ $r['performer'] }}</td>
+                            <td>{{ $r['branch'] }}</td><td>{{ $r['performed_by'] }}</td>
                             <td class="num">{{ $r['planned'] }}</td><td class="num">{{ $r['done'] }}</td>
                             <td class="num {{ $r['not_done'] ? 'red b' : '' }}">{{ $r['not_done'] }}</td><td class="num {{ $r['failed'] ? 'red' : '' }}">{{ $r['failed'] }}</td>
+                            @if ($money)<td class="num">{{ $r['amount'] ? $sum($r['amount']) : '—' }}</td>@endif
                         </tr>
                     @empty
                         <tr><td colspan="7" class="empty">{{ __('Nothing planned.') }}</td></tr>
                     @endforelse
                     @if ($summary->count() > 1)
-                        <tr class="b"><td colspan="{{ $clients ? 3 : 2 }}">{{ __('Total') }}</td>@foreach (['planned', 'done', 'not_done', 'failed'] as $k)<td class="num">{{ $summary->sum($k) }}</td>@endforeach</tr>
+                        <tr class="b"><td colspan="{{ $clients ? 3 : 2 }}">{{ __('Total') }}</td>@foreach (['planned', 'done', 'not_done', 'failed'] as $k)<td class="num">{{ $summary->sum($k) }}</td>@endforeach@if ($money)<td class="num">{{ $sum($summary->sum('amount')) }}</td>@endif</tr>
                     @endif
                 </tbody>
             </table>
         </div>
-        <p class="small muted">{{ __('Planned: tests due by days in the whole month. Tests by counter are only in Done. Past months are counted with today\'s devices and performers.') }}</p>
+        <p class="small muted">{{ __('Planned: tests due by days in the whole month. Tests by counter are only in Done. Past months are counted with today\'s devices and settings.') }}</p>
     @elseif ($tab === 'reports')
-        @if ($links->isNotEmpty())<form method="GET" class="filters"><input type="hidden" name="tab" value="reports">@include('maintenance.by')</form>@endif
+        @php($onVentory = $links->whereNotNull('center_holding_id'))
+        @if ($onVentory->isNotEmpty())<form method="GET" class="filters"><input type="hidden" name="tab" value="reports">@include('maintenance.by', ['links' => $onVentory])</form>@endif
         <div class="tbl">
             <table>
                 <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Serial number') }}</th><th>{{ __('Model') }}</th><th>{{ __('Template') }}</th><th>{{ __('Branch') }}</th><th>{{ __('Performed by') }}</th><th>{{ __('Result') }}</th></tr></thead>
@@ -108,10 +112,10 @@
                                 @endif
                             </td>
                             @include('maintenance.due', ['row' => $row])
-                            <td>{{ $row['link']?->centerName() ?? __('Our staff') }}</td>
+                            <td>@if ($a = $row['agreement']){{ $a->centerName() }}<div class="small muted">№ {{ $a->number }}, {{ __('until :date', ['date' => $a->ends_on->format('d.m.Y')]) }}</div>@else{{ __('In-house') }}@endif</td>
                             <td style="text-align:right">
                                 {{-- Another company's test can still be run here, but isn't ours to do. --}}
-                                @if ($canRun)<a class="btn sm {{ ! $row['link'] || $row['link']->center_holding_id === $me ? 'p' : '' }}" href="{{ route('maintenance.create', [$row['asset'], $row['template']]) }}">{{ __('Run test') }}</a>@endif
+                                @if ($canRun)<a class="btn sm {{ ! $row['agreement'] || $row['agreement']->center_holding_id === $me ? 'p' : '' }}" href="{{ route('maintenance.create', [$row['asset'], $row['template']]) }}">{{ __('Run test') }}</a>@endif
                             </td>
                         </tr>
                     @empty

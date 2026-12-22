@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
  *   checks each coverage item and gives it a support level.
  * - service_links: a chain's connection with a center on Ventory (requested by
  *   the chain, accepted by the center) or an outside center the chain tracks
- *   itself. Optionally the center may run maintenance tests at chosen branches.
+ *   itself. Maintenance is outsourced with service_agreements.
  * - service_requests / service_request_events: repairs and their full history.
  */
 return new class extends Migration
@@ -53,16 +53,9 @@ return new class extends Migration
             $table->string('phone')->nullable();
             $table->string('address')->nullable();
             $table->string('status', 10); // pending, active, declined, ended
-            $table->boolean('maintenance')->default(false); // center may run maintenance tests
             $table->boolean('parts')->default(false); // the center may use the chain's spare parts
             $table->foreignUlid('user_id')->constrained();
             $table->timestamps();
-        });
-
-        Schema::create('service_link_branch', function (Blueprint $table) {
-            $table->foreignUlid('service_link_id')->constrained()->cascadeOnDelete();
-            $table->foreignUlid('branch_id')->constrained('locations')->cascadeOnDelete();
-            $table->primary(['service_link_id', 'branch_id']);
         });
 
         Schema::create('service_requests', function (Blueprint $table) {
@@ -108,7 +101,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['service_request_events', 'service_requests', 'service_link_branch', 'service_links', 'service_coverage', 'service_regions', 'service_profiles'] as $table) {
+        foreach (['service_request_events', 'service_requests', 'service_links', 'service_coverage', 'service_regions', 'service_profiles'] as $table) {
             Schema::dropIfExists($table);
         }
     }

@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\ConsumableService;
+use App\Services\StockService;
 use App\Support\Tenant;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,6 +49,7 @@ class SalesTest extends TestCase
         $this->withSession(['locale' => 'en']);
         $this->seller = $this->company(['seller'], self::SELLER_INN, 'POS Market');
         $this->client = $this->company(['retail'], self::CLIENT_INN, 'SavdoMart');
+        $this->choose($this->client);
 
         $this->actingAs($this->client);
         $this->warehouse = Warehouse::create(['name' => 'Central', 'region_id' => Region::value('id'), 'is_central' => true]);
@@ -65,9 +67,16 @@ class SalesTest extends TestCase
         return $user;
     }
 
+    /** The client chooses the seller; only then can it get sale documents. */
+    private function choose(User $client): void
+    {
+        $this->actingAs($client)->post("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors()->assertRedirect();
+        $this->actingAs($this->seller);
+    }
+
     private function data(array $serials = ['S1', 'S2'], array $more = []): array
     {
-        return $more + ['buyer_inn' => self::CLIENT_INN, 'date' => today()->toDateString(), 'save' => 'send',
+        return $more + ['buyer_id' => $this->client->holding_id, 'date' => today()->toDateString(), 'save' => 'send',
             'lines' => array_map(fn ($s) => ['product_id' => $this->atol->id, 'serial' => $s, 'price' => 1000], $serials),
             'goods' => [['consumable_id' => $this->paper->id, 'quantity' => 10, 'price' => 5]]];
     }
@@ -87,7 +96,7 @@ class SalesTest extends TestCase
 
     public function test_client_accepts_and_gets_posted_receipts(): void
     {
-        $this->get('/sales/create')->assertOk()->assertSee('ATOL 30F')->assertSee('Client INN');
+        $this->get('/sales/create')->assertOk()->assertSee('ATOL 30F')->assertSee('SavdoMart');
         $sale = $this->sent([' s1 ', 'S2']);
         $this->assertSame(['SL-000001', 'sent', 1, 2050.0], [$sale->code(), $sale->status, $sale->version, $sale->total()]);
         $this->get("/sales/{$sale->id}")->assertOk()->assertSee('SavdoMart')->assertSee('S1, S2');
@@ -162,8 +171,8 @@ class SalesTest extends TestCase
     {
         $this->post('/sales', $this->data(['S1', '']))->assertSessionHasErrors('lines');
         $this->post('/sales', $this->data(['S1', 's1']))->assertSessionHasErrors('lines');
-        $this->post('/sales', $this->data(['S1'], ['buyer_inn' => '']))->assertSessionHasErrors('buyer_inn');
-        $this->post('/sales', $this->data(['S1'], ['buyer_inn' => '999999999']))->assertSessionHasErrors('buyer_inn');
+        $this->post('/sales', $this->data(['S1'], ['buyer_id' => '']))->assertSessionHasErrors('buyer_id');
+        $this->post('/sales', $this->data(['S1'], ['buyer_id' => $this->company(['retail'], '300000066', 'Stranger')->holding_id]))->assertSessionHasErrors('buyer_id');
         $this->post('/sales', $this->data([], ['goods' => []]))->assertSessionHasErrors('lines');
         $this->assertSame(0, Sale::count());
 
@@ -184,35 +193,53 @@ class SalesTest extends TestCase
         $this->sent(['S7']);
     }
 
-    public function test_a_draft_can_wait_until_the_client_joins(): void
+    public function test_only_companies_that_chose_the_seller_are_its_clients(): void
     {
-        $inn = '300000055';
-        $this->post('/sales', $this->data(['S1'], ['buyer_inn' => $inn, 'save' => 'draft']))->assertSessionHasNoErrors();
-        $sale = Sale::sole();
-        $this->assertSame([null, $inn], [$sale->buyer_holding_id, $sale->buyer_inn]);
-        $this->post("/sales/{$sale->id}/send")->assertSessionHasErrors('buyer_inn');
+        $chain = $this->company(['retail'], '300000055', 'New Chain');
+        $this->actingAs($this->seller)->get('/sales/create')->assertOk()->assertSee('SavdoMart')->assertDontSee('New Chain');
+        $this->post('/sales', $this->data(['S1'], ['buyer_id' => $chain->holding_id, 'save' => 'draft']))->assertSessionHasErrors('buyer_id');
+        $this->post('/sales', $this->data(['S1'], ['buyer_id' => null, 'save' => 'draft']))->assertSessionHasNoErrors();
+        $draft = Sale::sole();
+        $this->post("/sales/{$draft->id}/send")->assertSessionHasErrors('buyer_id');
 
-        $joined = $this->company(['retail'], $inn, 'New Chain');
-        $this->post("/sales/{$sale->id}/send")->assertSessionHasNoErrors();
-        $this->assertSame($joined->holding_id, $sale->fresh()->buyer_holding_id);
-        $this->actingAs($joined)->get('/purchases')->assertOk()->assertSee('SL-000001')->assertSee('Incoming sales');
+        $this->choose($chain);
+        $this->get('/sales/create')->assertSee('New Chain');
+        $this->put("/sales/{$draft->id}", $this->data(['S1'], ['buyer_id' => $chain->holding_id, 'save' => 'draft']))->assertSessionHasNoErrors();
+
+        // Removed before the draft was sent; a sale already sent stays with the client.
+        $sent = $this->sent(['S2']);
+        $this->actingAs($chain)->delete("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors();
+        $this->actingAs($this->client)->delete("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors();
+        $this->actingAs($this->seller)->post("/sales/{$draft->id}/send")->assertSessionHasErrors('buyer_id');
+        $this->actingAs($this->client)->get("/purchases/{$sent->id}")->assertOk();
     }
 
-    public function test_client_is_found_by_exact_inn_only(): void
+    public function test_companies_find_each_other_unless_hidden_and_see_no_devices(): void
     {
-        $this->getJson('/sales/client?inn='.self::CLIENT_INN)->assertOk()->assertExactJson(['clients' => [['id' => $this->client->holding_id, 'name' => 'SavdoMart']]]);
-        $this->getJson('/sales/client?inn=3000')->assertExactJson(['clients' => []]);
-        $this->getJson('/sales/client?inn='.self::SELLER_INN)->assertExactJson(['clients' => []]); // itself
+        $center = $this->company(['service'], '300000077', 'TexServis');
         $this->company(['retail'], '300000009', 'Not approved', Holding::PENDING);
-        $this->company(['seller'], '300000008', 'Only sells');
-        $this->getJson('/sales/client?inn=300000009')->assertExactJson(['clients' => []]);
-        $this->getJson('/sales/client?inn=300000008')->assertExactJson(['clients' => []]);
+        $this->actingAs($this->client);
+        $product = Product::create(['name' => 'Secret model', 'category_id' => Category::value('id')]);
+        app(StockService::class)->receive($this->warehouse, $product, ['SECRET-1'], [], $this->client);
 
-        // The same INN twice: the seller has to choose.
-        $second = $this->company(['service'], self::CLIENT_INN, 'SavdoMart Service');
-        $this->post('/sales', $this->data())->assertSessionHasErrors('buyer_inn');
-        $this->post('/sales', $this->data(['S1'], ['buyer_id' => $second->holding_id]))->assertSessionHasNoErrors();
-        $this->assertSame($second->holding_id, Sale::sole()->buyer_holding_id);
+        foreach ([$center, $this->seller] as $user) {
+            $this->actingAs($user)->get('/companies')->assertOk()->assertSee('SavdoMart')->assertSee('+998901234567')->assertDontSee('Not approved')->assertDontSee('Secret')->assertDontSee('SECRET-1');
+        }
+        $this->get('/companies?type=retail')->assertSee('SavdoMart')->assertDontSee('TexServis');
+        $this->get('/companies?q=tex')->assertSee('TexServis')->assertDontSee('SavdoMart');
+
+        // Hidden: only its partners know it, and nobody new can choose it.
+        $this->client->holding->update(['hidden' => true]);
+        $this->seller->holding->update(['hidden' => true]);
+        $this->actingAs($center)->get('/companies')->assertDontSee('SavdoMart')->assertDontSee('POS Market');
+        $this->post("/companies/{$this->seller->holding_id}/seller")->assertNotFound();
+        $this->actingAs($this->client)->get('/companies')->assertSee('POS Market')->assertSee('Remove from my sellers');
+        $this->sent(['S3']); // they still work together
+
+        // Only the owner or an administrator chooses sellers, and only companies that sell.
+        $staff = User::factory()->staff()->create(['holding_id' => $this->client->holding_id]);
+        $this->actingAs($staff)->delete("/companies/{$this->seller->holding_id}/seller")->assertForbidden();
+        $this->actingAs($this->client)->post("/companies/{$center->holding_id}/seller")->assertNotFound();
     }
 
     public function test_permissions_and_tenancy(): void

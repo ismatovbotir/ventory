@@ -23,7 +23,7 @@ return [
             'title' => '2. Fill in the company profile',
             'steps' => [
                 '<b>Company name</b>: the official name, for example “SavdoMart MChJ”.',
-                '<b>INN (STIR)</b>: 9 digits. A sole trader can enter a 14-digit PINFL.',
+                '<b>INN (STIR)</b>: 9 digits. A sole trader can enter a 14-digit PINFL. <b>Hide my company from other companies</b>: tick it if other companies should not find you on <b>Companies</b>. Nobody sees your devices either way.',
                 '<b>Contact phone</b> is required. Brand and contact email are optional. Choose the <b>Country</b>, the <b>Region</b> and then the <b>City</b>: your central warehouse is created there after approval. In <b>District</b> you can also write the street and building; the <b>Address</b> fills itself in.',
                 '<b>Latitude</b> and <b>Longitude</b> are optional: they put your office on the map.',
                 'Press <b>Send for review</b>.',
@@ -101,7 +101,7 @@ return [
             'steps' => [
                 'Ventory prepares maintenance templates: what is tested on each kind of equipment and how often, e.g. scales every week (thermal head, buttons, zero, reference weights). See them on <b>Maintenance templates</b>.',
                 'Switch off a template you don\'t need, or press <b>Copy and change</b> to set your own steps and limits. You can also add a <b>New template</b> for a category or for specific models.',
-                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits. Choose who runs each test at each branch in the <b>Performed by</b> column on <b>Maintenance templates</b>: your staff or a connected service center. <b>Monthly summary</b> on <b>Scheduled maintenance</b> shows planned and done tests per branch.',
+                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits. In the <b>Performed by</b> column on <b>Maintenance templates</b> press <b>Change</b> and choose <b>In-house</b> or <b>Outsourced</b>. Outsourcing needs an agreement: the service center and the end date come from it, and after that date the tests are in-house again. <b>Monthly summary</b> on <b>Scheduled maintenance</b> shows planned and done tests per branch.',
                 'For thermal printers enter the print head km on the device page with <b>Enter reading</b>. Ventory predicts the next test and warns when the head is near the end of its life. Tick <b>Part replaced</b> when the head is replaced.',
             ],
             'tip' => 'Each step shows an instruction (ⓘ), e.g. how to print the test page. Photos of test prints are kept in the Telegram storage group. Reports cannot be changed; press Print to print and sign one.',
@@ -110,7 +110,7 @@ return [
             'title' => '10. Service centers',
             'steps' => [
                 'Open <b>Service centers</b>: search by region and model. Ventory checks what each center repairs and marks it <b>Authorized</b>, <b>Certified</b> or <b>Basic</b>; the best match is first.',
-                'Press <b>Connect</b>. It works once the center accepts. Tick <b>Also allow maintenance tests at:</b> and the branches if the center may run maintenance tests there; their reports stay yours.',
+                'To outsource services, press <b>Request service</b> next to a center, tick the services each of your models needs (maintenance types, repair) and press <b>Send request</b>. The center ticks what it can do, sets a price for each and sends you its agreement; press <b>Accept</b> on <b>Service agreements</b>. The center sees model names and quantities, not your devices. <b>Connect</b> is only for sending repairs. The reports stay yours.',
                 'A repair shop that is not on Ventory: add it under <b>Center outside Ventory</b> and mark the repair steps yourself.',
                 'On <b>Service requests</b> press <b>New request</b>: serial number, center and fault. If the center sends a price, approve it under <b>Waiting for you</b>. When the device is back, choose where it goes under <b>Device is back</b>: the same branch and spot, a warehouse, or write-off.',
             ],
@@ -185,7 +185,7 @@ return [
             'title' => '18. Sales and purchases',
             'steps' => [
                 'A supplier and its client can do a sale inside Ventory; both must be approved companies. Selling needs the company type “Equipment seller”; chains and service centers can buy.',
-                'Selling: add what you sell to <b>Model catalog</b> and <b>Consumables</b>. Open <b>Sales documents</b>, press <b>New sale</b> and enter the <b>Client INN</b>: the client’s name appears.',
+                'Selling: add what you sell to <b>Model catalog</b> and <b>Consumables</b>. Open <b>Sales documents</b>, press <b>New sale</b> and choose the <b>Client</b>: only companies that chose you on <b>Companies</b> with <b>Choose as seller</b> are listed.',
                 'Add models and quantities, press <b>Serial numbers</b> on each line and scan them. Add consumables by quantity. Press <b>Send to the client</b>; until the client answers, <b>Take back the sale</b> makes it a draft again.',
                 'Buying: open <b>Incoming sales</b>; a number in the menu means a sale waits for you. Check the serial numbers, choose the warehouse and which of your items each line is, then press <b>Accept</b>. The receipts are made and posted for you. To get a Telegram message about each new sale, press <b>Connect Telegram</b> there.',
                 'Something is wrong? Enter the reason and press <b>Reject</b>. The seller corrects the document and sends it again.',

@@ -15,9 +15,14 @@ use App\Models\Employee;
 use App\Models\Handover;
 use App\Models\Holding;
 use App\Models\Location;
+use App\Models\MaintenancePerformer;
+use App\Models\MaintenanceTemplate;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\SellerLink;
+use App\Models\ServiceAgreement;
+use App\Models\ServiceAgreementLine;
 use App\Models\ServiceCoverage;
 use App\Models\ServiceLink;
 use App\Models\ServiceProfile;
@@ -239,9 +244,11 @@ class DevCompanies
                 return;
             }
             $paper = Consumable::where('holding_id', $seller->holding_id)->orderBy('name')->first();
+            $retail = User::where('email', self::COMPANIES['retail']['owner']['email'])->firstOrFail();
+            SellerLink::firstOrCreate(['holding_id' => $retail->holding_id, 'seller_holding_id' => $seller->holding_id], ['user_id' => $retail->id]);
             $sales = app(SaleService::class);
             $sales->send($sales->save(null, [
-                'buyer_inn' => self::COMPANIES['retail']['company']['tax_id'], 'date' => today(), 'warranty_until' => today()->addYear(),
+                'buyer_id' => $retail->holding_id, 'date' => today(), 'warranty_until' => today()->addYear(),
                 'lines' => array_map(fn ($n) => ['product_id' => $product->id, 'serial' => 'DEMO-'.$n, 'price' => 3500000], [1, 2, 3]),
                 'goods' => $paper ? [['consumable_id' => $paper->id, 'quantity' => 50, 'price' => 9000]] : [],
             ], $seller), $seller);
@@ -285,8 +292,20 @@ class DevCompanies
             }
 
             $owner = User::where('email', self::COMPANIES['retail']['owner']['email'])->first();
-            $link = ServiceLink::create(['holding_id' => $retail->id, 'center_holding_id' => $center->id, 'status' => ServiceLink::ACTIVE, 'maintenance' => true, 'user_id' => $owner->id]);
-            $link->branches()->sync(Branch::where('holding_id', $retail->id)->pluck('id'));
+            $link = ServiceLink::create(['holding_id' => $retail->id, 'center_holding_id' => $center->id, 'status' => ServiceLink::ACTIVE, 'user_id' => $owner->id]);
+            // The receipt printer and cash register test, and repairs, by agreement for a year.
+            $template = MaintenanceTemplate::whereNull('holding_id')->whereHas('categories', fn ($q) => $q->where('en', 'Cash register'))->first();
+            $register = Product::where('holding_id', $retail->id)->whereHas('category', fn ($q) => $q->where('en', 'Cash register'))->first();
+            if ($template && $register) {
+                $agreement = ServiceAgreement::create(['holding_id' => $retail->id, 'service_link_id' => $link->id, 'center_holding_id' => $center->id, 'state' => ServiceAgreement::ACCEPTED,
+                    'number' => '1', 'starts_on' => today(), 'ends_on' => today()->addYear(), 'accepted_at' => now(), 'user_id' => $owner->id]);
+                $line = ['product_id' => $register->id, 'model' => $register->name, 'quantity' => 1, 'offered' => true];
+                $agreement->lines()->createMany([
+                    $line + ['service' => ServiceAgreementLine::MAINTENANCE, 'maintenance_template_id' => $template->id, 'price' => 50000],
+                    $line + ['service' => ServiceAgreementLine::REPAIR, 'price' => 150000],
+                ]);
+                MaintenancePerformer::create(['holding_id' => $retail->id, 'maintenance_template_id' => $template->id, 'service_agreement_id' => $agreement->id, 'user_id' => $owner->id]);
+            }
 
             $asset = Asset::where('holding_id', $retail->id)->where('status', Asset::FAULTY)->first()
                 ?? Asset::where('holding_id', $retail->id)->where('status', Asset::IN_WH)->first();

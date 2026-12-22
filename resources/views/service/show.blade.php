@@ -103,12 +103,13 @@
                         @case('quote')
                             <h3>{{ __('Send a quote') }}</h3>
                             <p class="small muted">{{ __('The chain approves it before repair starts. Skip it for free or warranty repairs.') }}</p>
-                            <div class="fld"><label>{{ __('Amount, sum') }}</label><input name="quote_amount" inputmode="decimal" required></div>
+                            <div class="fld"><label>{{ __('Amount, sum') }}</label><input name="quote_amount" inputmode="decimal" required value="{{ $agreedPrice }}">@if ($agreedPrice !== null)<span class="hint">{{ __('Price in the service agreement') }}: {{ $Q($agreedPrice) }} {{ __('sum') }}</span>@endif</div>
                             <input name="comment" placeholder="{{ __('What the price includes') }}" maxlength="2000">
                             <button type="submit" class="btn">{{ __('Send quote') }}</button>
                             @break
                         @case('decide_quote')
                             <h3>{{ __('Quote') }}: {{ $Q($sr->quote_amount) }} {{ __('sum') }}</h3>
+                            @if ($agreedPrice !== null)<p class="small">{{ __('Price in the service agreement') }}: {{ $Q($agreedPrice) }} {{ __('sum') }}</p>@endif
                             @if ($sr->quote_note)<p class="small">{{ $sr->quote_note }}</p>@endif
                             <input name="comment" placeholder="{{ __('Comment') }}" maxlength="2000">
                             <div style="display:flex;gap:8px">

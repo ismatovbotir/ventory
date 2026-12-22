@@ -20,7 +20,6 @@
                 <div class="barrow" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
                     <div>
                         <b>{{ $link->chainName() }}</b>
-                        @if ($link->maintenance)<div class="small muted">{{ __('Also maintenance tests at:') }} {{ $link->branches->pluck('name')->implode(', ') }}</div>@endif
                     </div>
                     @if ($canLink)
                         <div style="display:flex;gap:6px">
@@ -42,12 +41,12 @@
     <h3 style="margin-top:18px">{{ __('Clients') }}</h3>
     <div class="tbl">
         <table>
-            <thead><tr><th>{{ __('Client') }}</th><th>{{ __('Maintenance tests') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Client') }}</th><th>{{ __('Service agreements') }}</th><th></th></tr></thead>
             <tbody>
                 @forelse ($clients as $link)
                     <tr>
                         <td class="b">{{ $link->chainName() }}</td>
-                        <td>{{ $link->maintenance ? $link->branches->pluck('name')->implode(', ') : __('No') }}</td>
+                        <td>@include('service.link-agreements')</td>
                         <td style="text-align:right">@if ($canLink)<form method="POST" action="{{ route('repairs.link', $link) }}">@csrf<button name="answer" value="end" class="btn sm">{{ __('Disconnect') }}</button></form>@endif</td>
                     </tr>
                 @empty

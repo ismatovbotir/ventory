@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Asset;
-use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Holding;
@@ -14,7 +13,6 @@ use App\Models\ServiceRequest;
 use App\Models\ServiceRequestEvent;
 use App\Models\User;
 use App\Support\Tenant;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -48,7 +46,7 @@ class ServiceRequestService
             ->with(['category', 'brand'])
             ->when($categories, fn ($q) => $q->whereIn('category_id', $categories))
             ->when($brandId, fn ($q) => $q->where(fn ($b) => $b->whereNull('brand_id')->orWhere('brand_id', $brandId)))
-            ->whereHas('holding', fn ($h) => $h->where('status', Holding::ACTIVE)
+            ->whereHas('holding', fn ($h) => $h->visible()
                 ->when($regionId, fn ($r) => $r->whereIn('id', DB::table('service_regions')->where('region_id', $regionId)->select('holding_id'))))
             ->get();
 
@@ -69,22 +67,19 @@ class ServiceRequestService
     }
 
     /** The chain asks a center on Ventory to work with it. */
-    public function requestLink(Holding $center, User $by, bool $maintenance = false, array $branchIds = []): ServiceLink
+    public function requestLink(Holding $center, User $by): ServiceLink
     {
-        abort_unless($center->hasType('service') && $center->status === Holding::ACTIVE && $center->id !== $by->holding_id, 422);
+        abort_unless($center->hasType('service') && $center->isActive() && ! $center->hidden && $center->id !== $by->holding_id, 422);
 
         $existing = ServiceLink::where('holding_id', $by->holding_id)->where('center_holding_id', $center->id)->first();
         if ($existing && in_array($existing->status, [ServiceLink::PENDING, ServiceLink::ACTIVE], true)) {
             throw ValidationException::withMessages(['center' => __('You are already connected to this service center, or waiting for an answer.')]);
         }
 
-        return DB::transaction(function () use ($existing, $center, $by, $maintenance, $branchIds) {
-            $link = $existing ?? new ServiceLink(['holding_id' => $by->holding_id, 'center_holding_id' => $center->id]);
-            $link->fill(['status' => ServiceLink::PENDING, 'maintenance' => $maintenance, 'user_id' => $by->id])->save();
-            $link->branches()->sync($maintenance ? $this->ownBranches($by, $branchIds) : []);
+        $link = $existing ?? new ServiceLink(['holding_id' => $by->holding_id, 'center_holding_id' => $center->id]);
+        $link->fill(['status' => ServiceLink::PENDING, 'user_id' => $by->id])->save();
 
-            return $link;
-        });
+        return $link;
     }
 
     /** An outside center (not on Ventory): the chain tracks repairs there itself. */
@@ -112,21 +107,11 @@ class ServiceRequestService
         $link->update(['status' => ServiceLink::ENDED]);
     }
 
-    /** The chain changes whether the center may run maintenance tests, and where. */
     /** Chain: allow (or stop) the center using the chain's spare parts. */
     public function setParts(ServiceLink $link, bool $allowed, User $by): void
     {
         abort_unless($link->isChain($by->holding_id) && ! $link->isOutside(), 403);
         $link->update(['parts' => $allowed]);
-    }
-
-    public function setMaintenance(ServiceLink $link, bool $allowed, array $branchIds, User $by): void
-    {
-        abort_unless($link->isChain($by->holding_id) && ! $link->isOutside(), 403);
-        DB::transaction(function () use ($link, $allowed, $branchIds, $by) {
-            $link->update(['maintenance' => $allowed]);
-            $link->branches()->sync($allowed ? $this->ownBranches($by, $branchIds) : []);
-        });
     }
 
     // ---------------------------------------------------------------- requests
@@ -334,35 +319,5 @@ class ServiceRequestService
             'service_request_id' => $request->id, 'type' => $type, 'status' => $status, 'comment' => $comment,
             'data' => $data, 'user_id' => $by->id, 'actor_holding_id' => $by->holding_id,
         ]);
-    }
-
-    /** @return string[] ids of the chain's own branches among $ids */
-    private function ownBranches(User $by, array $ids): array
-    {
-        return Branch::where('holding_id', $by->holding_id)->whereIn('id', $ids)->pluck('id')->all();
-    }
-
-    // ---------------------------------------------------------------- maintenance by a center
-
-    /**
-     * Installed devices of client chains a center may test: links with
-     * maintenance allowed, at the chosen branches.
-     */
-    public function maintainableAssets(User $centerUser): EloquentCollection
-    {
-        $links = ServiceLink::where('center_holding_id', $centerUser->holding_id)->active()->where('maintenance', true)->with('branches')->get();
-        $branchIds = $links->flatMap(fn ($l) => $l->branches->pluck('id'))->unique()->values();
-
-        return $branchIds->isEmpty()
-            ? new EloquentCollection
-            : Tenant::asSystem(fn () => Asset::whereIn('branch_id', $branchIds)->where('status', Asset::INSTALLED)
-                ->with(['product.category', 'branch', 'spot', 'holding'])->get());
-    }
-
-    public function mayMaintain(User $centerUser, Asset $asset): bool
-    {
-        return $asset->status === Asset::INSTALLED
-            && ServiceLink::where('center_holding_id', $centerUser->holding_id)->where('holding_id', $asset->holding_id)->active()->where('maintenance', true)
-                ->whereHas('branches', fn ($b) => $b->where('locations.id', $asset->branch_id))->exists();
     }
 }

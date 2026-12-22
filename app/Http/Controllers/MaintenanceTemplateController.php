@@ -7,12 +7,14 @@ use App\Models\Category;
 use App\Models\MaintenanceReport;
 use App\Models\MaintenanceTemplate;
 use App\Models\Product;
+use App\Models\ServiceAgreement;
 use App\Models\TestTool;
 use App\Services\MaintenancePerformers;
 use App\Services\MaintenanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -29,13 +31,14 @@ class MaintenanceTemplateController extends Controller
         $templates = MaintenanceTemplate::with(['categories', 'products', 'steps', 'disabledBy' => fn ($q) => $q->where('holdings.id', $holding)])
             ->orderBy('ru')->get();
 
-        // Who runs each test: shown when a service center is allowed at a branch.
         $performers = app(MaintenancePerformers::class);
-        $branches = $performers->links($holding)->isEmpty() ? collect() : Branch::visibleTo($request->user())->pluck('id');
 
         return view('maintenance.templates.index', [
-            'performers' => $branches->isEmpty() ? null : $templates->mapWithKeys(fn ($t) => [$t->id => $branches
-                ->countBy(fn ($b) => $performers->at($holding, $t->id, $b)?->centerName() ?? __('Our staff'))]),
+            // In-house or outsourced, for clients of service centers.
+            'performers' => $request->user()->holding->hasType('retail') ? $templates->mapWithKeys(fn ($t) => [$t->id => [
+                'agreement' => $performers->agreements($holding)[$performers->rule($holding, $t->id)?->service_agreement_id] ?? null,
+                'exceptions' => $performers->exceptions($holding, $t->id),
+            ]]) : null,
             'global' => $templates->filter->isGlobal(),
             'own' => $templates->reject->isGlobal(),
         ]);
@@ -92,28 +95,37 @@ class MaintenanceTemplateController extends Controller
         return redirect()->route('mtemplates.index')->with('status', __('Deleted.'));
     }
 
-    /** Who runs this test at each branch: own staff or a connected service center. */
+    /** In-house or outsourced: the type's rule and the exceptions at single branches. */
     public function performers(Request $request, MaintenanceTemplate $template, MaintenancePerformers $performers): View
     {
         Gate::authorize('maintenance.manage');
         $holding = $request->user()->holding_id;
+        $rows = Branch::visibleTo($request->user())->orderBy('name')->get()->map(fn (Branch $b) => [
+            'branch' => $b,
+            'rule' => $performers->rule($holding, $template->id, $b->id),
+            'now' => $performers->at($holding, $template->id, $b->id),
+        ]);
+        $rule = $performers->rule($holding, $template->id);
+        $used = $rows->pluck('rule')->push($rule)->pluck('service_agreement_id')->filter();
 
         return view('maintenance.templates.performers', [
             'template' => $template,
-            'links' => $performers->links($holding),
-            'rows' => Branch::visibleTo($request->user())->orderBy('name')->get()->map(fn (Branch $b) => [
-                'branch' => $b,
-                'candidates' => $performers->candidates($holding, $b->id),
-                'link' => $performers->at($holding, $template->id, $b->id),
-            ]),
+            'rule' => $rule,
+            'rows' => $rows,
+            // Ended ones only while they are still chosen.
+            'agreements' => $performers->agreements($holding)->filter(fn ($a) => $used->contains($a->id) || (! in_array($a->status(), ServiceAgreement::DEAD, true) && $performers->lineOf($a, $template->id)))->values(),
         ]);
     }
 
     public function savePerformers(Request $request, MaintenanceTemplate $template, MaintenancePerformers $performers): RedirectResponse
     {
         Gate::authorize('maintenance.manage');
-        $data = $request->validate(['performers' => ['array'], 'performers.*' => ['nullable', 'string']]);
-        $performers->save($template, Branch::visibleTo($request->user())->get(), $data['performers'] ?? [], $request->user());
+        $data = $request->validate([
+            'performer' => ['required', Rule::in(['in', 'out'])],
+            'agreement' => ['exclude_unless:performer,out', 'required', 'string'],
+            'branches' => ['array'], 'branches.*' => ['nullable', 'string'],
+        ], ['agreement.required' => __('Choose an agreement that has not ended.')]);
+        $performers->save($template, $data['agreement'] ?? null, Branch::visibleTo($request->user())->get(), $data['branches'] ?? [], $request->user());
 
         return redirect()->route('mtemplates.index')->with('status', __('Saved: :name', ['name' => $template->label()]));
     }

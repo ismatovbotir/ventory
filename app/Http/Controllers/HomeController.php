@@ -7,6 +7,7 @@ use App\Models\AssetMovement;
 use App\Models\Branch;
 use App\Models\Consumable;
 use App\Models\PartReplacement;
+use App\Models\ServiceAgreement;
 use App\Models\User;
 use App\Services\ConsumableService;
 use App\Services\MaintenanceService;
@@ -56,6 +57,12 @@ class HomeController extends Controller
                 ? __(':count installed devices were not verified for 30+ days.', ['count' => $unseen]) : null,
             ($overdue = app(MaintenanceService::class)->plan($assets()->where('status', Asset::INSTALLED)->with('product.category')->get(), $user->holding_id)->where('status', 'overdue')->count())
                 ? __(':count maintenance tests are overdue.', ['count' => $overdue]) : null,
+            $user->can('service.partners') && ($n = ServiceAgreement::where('state', ServiceAgreement::ACCEPTED)->whereDate('ends_on', '>=', today())->whereDate('ends_on', '<=', today()->addDays(ServiceAgreement::SOON_DAYS))->count())
+                ? __('Service agreements that end within 30 days: :count.', ['count' => $n]) : null,
+            $user->can('service.partners') && ($n = ServiceAgreement::toDo($user->holding_id))
+                ? __('Service agreements that wait for you: :count.', ['count' => $n]) : null,
+            $user->can('service.partners') && ($n = ServiceAgreement::where('holding_id', $user->holding_id)->where('state', ServiceAgreement::ACCEPTED)->whereDate('ends_on', '<', today())->whereHas('performers')->count())
+                ? __('Ended agreements still chosen for maintenance: :count. Those tests are in-house now.', ['count' => $n]) : null,
             ($parts = PartReplacement::whereIn('asset_id', $assets()->select('id'))->whereBetween('warranty_until', [today(), today()->addDays(30)])->count())
                 ? __('Part warranty ends within 30 days: :count.', ['count' => $parts]) : null,
             ($lowStock = $this->lowConsumables($user))

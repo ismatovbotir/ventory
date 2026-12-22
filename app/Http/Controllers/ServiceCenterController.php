@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Holding;
@@ -18,7 +17,7 @@ use Illuminate\View\View;
 /**
  * Chain: "Service centers". Find centers by region and equipment (ranked by
  * the support level the super admin gave), connect, add outside centers,
- * allow maintenance tests at chosen branches.
+ * let them use our spare parts. Maintenance: ServiceAgreementController.
  */
 class ServiceCenterController extends Controller
 {
@@ -38,7 +37,7 @@ class ServiceCenterController extends Controller
         $category = $product?->category_id ?? ($filters['category'] ?? null);
         $brand = $product?->brand_id ?? ($filters['brand'] ?? null);
 
-        $links = ServiceLink::where('holding_id', $request->user()->holding_id)->with(['center', 'branches'])
+        $links = ServiceLink::where('holding_id', $request->user()->holding_id)->with(['center', 'agreements'])
             ->whereIn('status', [ServiceLink::PENDING, ServiceLink::ACTIVE])->latest()->get();
 
         return view('service.centers', [
@@ -50,15 +49,13 @@ class ServiceCenterController extends Controller
             'products' => Product::orderBy('name')->get(['id', 'name']),
             'categories' => Category::whereNull('parent_id')->with('children')->orderBy('ru')->get(),
             'brands' => Brand::orderBy('name')->get(),
-            'branches' => Branch::orderBy('name')->get(['id', 'name']),
         ]);
     }
 
     public function connect(Request $request, Holding $center): RedirectResponse
     {
         Gate::authorize('service.partners');
-        $data = $request->validate(['maintenance' => ['nullable', 'boolean'], 'branches' => ['array'], 'branches.*' => ['string']]);
-        $this->service->requestLink($center, $request->user(), (bool) ($data['maintenance'] ?? false), $data['branches'] ?? []);
+        $this->service->requestLink($center, $request->user());
 
         return back()->with('status', __('Request sent to :name. It works once the service center accepts.', ['name' => $center->name]));
     }
@@ -74,15 +71,6 @@ class ServiceCenterController extends Controller
         $this->service->addOutside($data, $request->user());
 
         return back()->with('status', __('Saved: :name', ['name' => $data['name']]));
-    }
-
-    public function maintenance(Request $request, ServiceLink $link): RedirectResponse
-    {
-        Gate::authorize('service.partners');
-        $data = $request->validate(['maintenance' => ['nullable', 'boolean'], 'branches' => ['array'], 'branches.*' => ['string']]);
-        $this->service->setMaintenance($link, (bool) ($data['maintenance'] ?? false), $data['branches'] ?? [], $request->user());
-
-        return back()->with('status', __('Saved.'));
     }
 
     public function parts(Request $request, ServiceLink $link): RedirectResponse

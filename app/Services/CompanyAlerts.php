@@ -8,6 +8,7 @@ use App\Models\Consumable;
 use App\Models\Holding;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\ServiceAgreement;
 use App\Models\ServiceRequest;
 use App\Models\Ticket;
 use App\Models\User;
@@ -38,6 +39,7 @@ class CompanyAlerts
     /** Message type => company types that get it, and the permission that makes someone "responsible staff". Text: alert.* */
     public const TYPES = [
         'maintenance' => [['retail', 'service'], 'maintenance.run'],
+        'agreement' => [['retail', 'service'], 'service.partners'],
         'ticket' => [['retail'], 'tickets.manage'],
         'service' => [['retail'], 'service.request'],
         'repair' => [['service'], 'service.manage'],
@@ -46,7 +48,7 @@ class CompanyAlerts
         'low_stock' => [['retail', 'service', 'seller'], 'stock.manage'],
     ];
 
-    public function __construct(private MaintenanceService $maintenance, private MaintenancePerformers $performers, private ServiceRequestService $services) {}
+    public function __construct(private MaintenanceService $maintenance, private MaintenancePerformers $performers) {}
 
     /** @return string[] the message types this company gets */
     public static function typesFor(Holding $holding): array
@@ -112,6 +114,7 @@ class CompanyAlerts
     {
         $lines = Tenant::asSystem(fn () => match ($type) {
             'maintenance' => $this->maintenanceText($holding, $reader, $locale),
+            'agreement' => $this->agreementText($holding, $subjectId, $state, $locale),
             'ticket' => $this->ticketText($holding, $subjectId, $locale),
             'service', 'repair' => $this->serviceText($type, $holding, $subjectId, $state, $locale),
             'sale', 'sale_answer' => $this->saleText($type, $holding, $subjectId, $state, $locale),
@@ -130,10 +133,10 @@ class CompanyAlerts
         }
         $assets = Asset::where('holding_id', $holding->id)->where('status', Asset::INSTALLED)->visibleTo($viewer)->with('product.category')->get();
         if ($holding->hasType('service') && ! Visibility::limited($viewer)) {
-            $assets = $assets->concat($this->services->maintainableAssets($viewer));
+            $assets = $assets->concat($this->performers->clientDevices($holding->id));
         }
         $plan = $this->performers->assign($this->maintenance->plan($assets), $holding->id);
-        $ours = fn (array $row) => ! $row['link'] || $row['link']->center_holding_id === $holding->id;
+        $ours = fn (array $row) => ! $row['agreement'] || $row['agreement']->center_holding_id === $holding->id;
         if ($reader && ! $reader->isOwner()) {
             $plan = $plan->filter($ours);
         }
@@ -156,7 +159,30 @@ class CompanyAlerts
     /** "– TexServis: 4", for tests a service center has to run. */
     private function byCenter(Collection $rows): array
     {
-        return $rows->countBy(fn ($r) => $r['link']->centerName())->map(fn ($n, $name) => "– {$name}: {$n}")->values()->all();
+        return $rows->countBy(fn ($r) => $r['agreement']->centerName())->map(fn ($n, $name) => "– {$name}: {$n}")->values()->all();
+    }
+
+    /** $state: "<step>:<version>" (told to the other company while nothing changed since), or the end date (reminder to both). */
+    private function agreementText(Holding $holding, ?string $id, string $state, string $locale): ?array
+    {
+        $a = ServiceAgreement::where(fn ($q) => $q->where('holding_id', $holding->id)->orWhere('center_holding_id', $holding->id))->with(['link.center', 'holding'])->find($id);
+        [$step, $version] = array_pad(explode(':', $state, 2), 2, null);
+        $title = match (true) {
+            ! $a => null,
+            $version === null => $a->ends_on->toDateString() === $state && $a->inForce() ? 'Service agreement ends' : null,
+            $a->version !== (int) $version => null,
+            default => [
+                'requested' => 'New request for a service agreement', 'offered' => 'A service center sent you an agreement', 'accepted' => 'Service agreement accepted',
+                'rejected' => 'The client rejected your agreement', 'declined' => 'The service center declined your request', 'ended' => 'The client ended the service agreement early',
+            ][$step] ?? null,
+        };
+
+        return $title ? [
+            __($title, [], $locale).($a->number ? ': № '.$a->number : ''),
+            $a->holding_id === $holding->id ? __('Service center', [], $locale).': '.$a->centerName() : __('Client', [], $locale).': '.$a->holding->name,
+            in_array($step, ['requested', 'declined'], true) ? null : __('Until (last day)', [], $locale).': '.$a->ends_on->format('d.m.Y'),
+            route('agreements.show', $a),
+        ] : null;
     }
 
     private function ticketText(Holding $holding, ?string $id, string $locale): ?array
