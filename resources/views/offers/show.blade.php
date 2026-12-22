@@ -55,9 +55,9 @@
                                 $choices = $own->filter(fn ($i) => $fits($kind === 'lines' ? $i->category : $i->consumableCategory, $wanted));
                             @endphp
                             <tr>
-                                <td><span class="b">{{ $line['name'] }}</span> × {{ $line['quantity'] }}<div class="small muted">{{ $categories[$wanted]?->label() ?? '' }}@if (! empty($line['brand_id'])) · {{ $brands[$line['brand_id']] ?? '' }}@endif</div></td>
+                                <td>@include('tenders.line', ['line' => $line, 'kind' => $kind])</td>
                                 <td>
-                                    <select name="{{ $kind }}[{{ $k }}][{{ $field }}]" @disabled(! $open) aria-label="{{ $line['name'] }}">
+                                    <select name="{{ $kind }}[{{ $k }}][{{ $field }}]" @disabled(! $open) aria-label="{{ $categories[$wanted]?->label() }}">
                                         <option value="">{{ __('Not offered') }}</option>
                                         @foreach ($choices as $i)<option value="{{ $i->id }}" @selected($val($kind, $k, $field) === $i->id)>{{ $i->name }}@if ($kind === 'lines' && $i->brand) · {{ $i->brand->name }}@endif</option>@endforeach
                                     </select>

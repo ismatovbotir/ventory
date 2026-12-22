@@ -46,12 +46,14 @@ class OfferService
     {
         $this->assertBuyer($by);
         $n = 0;
-        $lines = collect($data['lines'] ?? [])->filter(fn ($l) => filled($l['name'] ?? null))->map(fn ($l) => [
-            'key' => 'l'.(++$n), 'name' => trim($l['name']), 'category_id' => (int) $l['category_id'], 'brand_id' => filled($l['brand_id'] ?? null) ? (int) $l['brand_id'] : null,
+        // A line is a category (and for models an optional brand), a free description and the quantity.
+        $text = fn ($row) => filled($row['description'] ?? null) ? trim($row['description']) : null;
+        $lines = collect($data['lines'] ?? [])->filter(fn ($l) => filled($l['category_id'] ?? null))->map(fn ($l) => [
+            'key' => 'l'.(++$n), 'description' => $text($l), 'category_id' => (int) $l['category_id'], 'brand_id' => filled($l['brand_id'] ?? null) ? (int) $l['brand_id'] : null,
             'quantity' => max(1, (int) ($l['quantity'] ?? 1)),
         ])->values();
-        $goods = collect($data['goods'] ?? [])->filter(fn ($g) => filled($g['name'] ?? null))->map(fn ($g) => [
-            'key' => 'g'.(++$n), 'name' => trim($g['name']), 'consumable_category_id' => (int) $g['consumable_category_id'], 'quantity' => round(max(0, (float) ($g['quantity'] ?? 0)), 3),
+        $goods = collect($data['goods'] ?? [])->filter(fn ($g) => filled($g['consumable_category_id'] ?? null))->map(fn ($g) => [
+            'key' => 'g'.(++$n), 'description' => $text($g), 'consumable_category_id' => (int) $g['consumable_category_id'], 'quantity' => round(max(0, (float) ($g['quantity'] ?? 0)), 3),
         ])->values();
         $options = app(ServiceAgreements::class)->options($by->holding_id);
         $services = collect($data['services'] ?? [])->unique()->values()->map(function (string $item) use ($options, &$n) {

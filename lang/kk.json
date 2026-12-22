@@ -1476,8 +1476,6 @@
     "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.": "Әр жеткізуші ҚҚС-мен екі баға берді: ол ұсынған барлық жолды алсаңыз — біреуі, тек кейбірін алсаңыз — «бөлік» бағасы. Таңдауыңыз сәйкес бағамен есептеледі.",
     "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.": "Әр жеткізуші өз модельдері мен бағаларын ұсынады. Сұралғаннан басқа модель алмастыру деп белгіленеді.",
     "Enter the price with VAT.": "ҚҚС-мен бағаны енгізіңіз.",
-    "For example: Dell OptiPlex 7010": "Мысалы: Dell OptiPlex 7010",
-    "For example: Receipt paper 57 mm": "Мысалы: чек таспасы 57 мм",
     "Lowest price": "Ең төмен баға",
     "Make a sale": "Сату жасау",
     "Models": "Модельдер",
@@ -1509,7 +1507,6 @@
     "This request is closed.": "Бұл сұрау жабық.",
     "This request was already sent.": "Бұл сұрау жіберіліп қойған.",
     "Total if you take all its lines": "Барлық жолын алсаңыз барлығы",
-    "What you need": "Не керек",
     "Your choice": "Сіздің таңдауыңыз",
     "Your offer": "Сіздің ұсынысыңыз",
     "can’t supply": "жеткізе алмайды",
@@ -1561,12 +1558,13 @@
     "Your ratings": "Сіздің бағаларыңыз",
     "Structure": "Құрылым",
     "Add a supplier": "Жеткізуші қосу",
-    "Enter what you need and choose its category.": "Не керек екенін жазып, санатын таңдаңыз.",
-    "Enter what you need, its category and the quantity.": "Не керек екенін, санатын және санын енгізіңіз.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Әзірге жолдар жоқ. Оларды жоғарыда қосыңыз немесе Модельдер каталогында модельдерді белгілеп, «Тендер жасау» батырмасын басыңыз.",
     "No lines yet.": "Әзірге жолдар жоқ.",
     "QR codes of places": "Орындардың QR кодтары",
     "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Оларды орнына жапсырыңыз. Телефонмен сканерлегенде код онда не барын және кім жауапты екенін ашады; Тапсыруда орынды таңдайды.",
     "No devices here.": "Мұнда құрылғылар жоқ.",
-    "Spot": "Орын"
+    "Spot": "Орын",
+    "Choose the category and enter the quantity.": "Санатты таңдап, санын енгізіңіз.",
+    "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модель, техникалық параметрлер, не үшін: мысалы Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Өлшем, материал, не үшін: мысалы термоқағаз 57 мм × 30 м"
 }

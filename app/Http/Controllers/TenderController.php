@@ -122,14 +122,14 @@ class TenderController extends Controller
             'suppliers' => ['nullable', 'array'],
             'suppliers.*' => ['string', 'max:26'],
             'lines' => ['nullable', 'array', 'max:200'],
-            'lines.*.name' => ['nullable', 'string', 'max:255'],
-            'lines.*.category_id' => ['required_with:lines.*.name', 'nullable', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
+            'lines.*.description' => ['nullable', 'string', 'max:2000'],
+            'lines.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
             'lines.*.brand_id' => ['nullable', 'integer', 'exists:brands,id'],
-            'lines.*.quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'goods' => ['nullable', 'array', 'max:200'],
-            'goods.*.name' => ['nullable', 'string', 'max:255'],
-            'goods.*.consumable_category_id' => ['required_with:goods.*.name', 'nullable', 'integer', Rule::exists('categories', 'id')->whereNotNull('consumable_type')],
-            'goods.*.quantity' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'goods.*.description' => ['nullable', 'string', 'max:2000'],
+            'goods.*.consumable_category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNotNull('consumable_type')],
+            'goods.*.quantity' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'save' => ['nullable', 'in:draft,send'],
         ]);
         $user = $request->user();
@@ -149,15 +149,13 @@ class TenderController extends Controller
             'categories' => Category::equipment()->with('parent')->get()->sortBy(fn ($c) => ($c->parent?->label() ?? $c->label()).'|'.($c->parent ? $c->label() : '')),
             'consumableCategories' => Category::consumableTree(),
             'brands' => Brand::orderBy('name')->pluck('name', 'id'),
-            'models' => Product::where('type', 'equipment')->orderBy('name')->get(['id', 'name', 'category_id', 'brand_id']),
-            'items' => Consumable::orderBy('name')->get(['id', 'name', 'consumable_category_id']),
             'options' => app(ServiceAgreements::class)->options($request->user()->holding_id),
             // "Create tender" on the Model catalog or Consumables: the ticked items as the first rows.
             'picked' => $pr ? null : [
                 'lines' => Product::whereKey((array) $request->query('products', []))->orderBy('name')->get()
-                    ->map(fn ($p) => ['name' => $p->name, 'category_id' => $p->category_id, 'brand_id' => $p->brand_id, 'quantity' => 1])->all(),
+                    ->map(fn ($p) => ['description' => $p->name, 'category_id' => $p->category_id, 'brand_id' => $p->brand_id, 'quantity' => 1])->all(),
                 'goods' => Consumable::whereKey((array) $request->query('consumables', []))->orderBy('name')->get()
-                    ->map(fn ($c) => ['name' => $c->name, 'consumable_category_id' => $c->consumable_category_id, 'quantity' => ''])->all(),
+                    ->map(fn ($c) => ['description' => $c->name, 'consumable_category_id' => $c->consumable_category_id, 'quantity' => ''])->all(),
             ],
         ]);
     }

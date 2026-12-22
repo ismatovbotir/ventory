@@ -1476,8 +1476,6 @@
     "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.": "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.",
     "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.": "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.",
     "Enter the price with VAT.": "Enter the price with VAT.",
-    "For example: Dell OptiPlex 7010": "For example: Dell OptiPlex 7010",
-    "For example: Receipt paper 57 mm": "For example: Receipt paper 57 mm",
     "Lowest price": "Lowest price",
     "Make a sale": "Make a sale",
     "Models": "Models",
@@ -1509,7 +1507,6 @@
     "This request is closed.": "This request is closed.",
     "This request was already sent.": "This request was already sent.",
     "Total if you take all its lines": "Total if you take all its lines",
-    "What you need": "What you need",
     "Your choice": "Your choice",
     "Your offer": "Your offer",
     "can’t supply": "can’t supply",
@@ -1561,12 +1558,13 @@
     "Your ratings": "Your ratings",
     "Structure": "Structure",
     "Add a supplier": "Add a supplier",
-    "Enter what you need and choose its category.": "Enter what you need and choose its category.",
-    "Enter what you need, its category and the quantity.": "Enter what you need, its category and the quantity.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "No lines yet. Add them above, or tick models in Model catalog and press Create tender.",
     "No lines yet.": "No lines yet.",
     "QR codes of places": "QR codes of places",
     "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.",
     "No devices here.": "No devices here.",
-    "Spot": "Spot"
+    "Spot": "Spot",
+    "Choose the category and enter the quantity.": "Choose the category and enter the quantity.",
+    "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512",
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Size, material, what it is for: for example thermal paper 57 mm × 30 m"
 }

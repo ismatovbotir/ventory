@@ -1476,8 +1476,6 @@
     "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.": "Ҳар таъминкунанда ду нархро бо ААИ дод: агар ҳамаи сатрҳои пешниҳодкардаашро гиред — яке, агар танҳо баъзеашро — нархи «қисм». Интихоби шумо бо нархи мувофиқ ҳисоб мешавад.",
     "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.": "Ҳар таъминкунанда моделҳо ва нархҳои худро пешниҳод мекунад. Модели дигар ҳамчун ивазкунанда қайд мешавад.",
     "Enter the price with VAT.": "Нархро бо ААИ ворид кунед.",
-    "For example: Dell OptiPlex 7010": "Масалан: Dell OptiPlex 7010",
-    "For example: Receipt paper 57 mm": "Масалан: лентаи чек 57 мм",
     "Lowest price": "Нархи пасттарин",
     "Make a sale": "Сохтани фурӯш",
     "Models": "Моделҳо",
@@ -1509,7 +1507,6 @@
     "This request is closed.": "Ин дархост пӯшида аст.",
     "This request was already sent.": "Ин дархост аллакай фиристода шудааст.",
     "Total if you take all its lines": "Ҳамагӣ, агар ҳамаи сатрҳояшро гиред",
-    "What you need": "Чӣ лозим",
     "Your choice": "Интихоби шумо",
     "Your offer": "Пешниҳоди шумо",
     "can’t supply": "расонида наметавонад",
@@ -1561,12 +1558,13 @@
     "Your ratings": "Баҳоҳои шумо",
     "Structure": "Сохтор",
     "Add a supplier": "Илова кардани таъминкунанда",
-    "Enter what you need and choose its category.": "Чӣ лозим аст нависед ва категорияашро интихоб кунед.",
-    "Enter what you need, its category and the quantity.": "Чӣ лозим, категория ва миқдорро ворид кунед.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Ҳоло сатрҳо нест. Онҳоро дар боло илова кунед ё дар Феҳристи моделҳо моделҳоро қайд карда, «Сохтани тендер»-ро пахш кунед.",
     "No lines yet.": "Ҳоло сатрҳо нест.",
     "QR codes of places": "Рамзҳои QR-и ҷойҳо",
     "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Онҳоро дар ҷояш часпонед. Ҳангоми скан бо телефон рамз нишон медиҳад, ки дар он ҷо чӣ ҳаст ва кӣ масъул аст; дар Супоридан ҷойро интихоб мекунад.",
     "No devices here.": "Дар ин ҷо дастгоҳ нест.",
-    "Spot": "Ҷой"
+    "Spot": "Ҷой",
+    "Choose the category and enter the quantity.": "Категорияро интихоб кунед ва миқдорро ворид кунед.",
+    "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модел, параметрҳои техникӣ, барои чӣ: масалан Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Андоза, мавод, барои чӣ: масалан коғази термикӣ 57 мм × 30 м"
 }

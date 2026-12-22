@@ -342,11 +342,12 @@ tr.spot td:first-child{padding-left:30px}
 .pmenu-list form{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .pmenu-list .cnt{background:var(--ambbg);color:var(--amb);border-radius:999px;font-size:11px;padding:0 7px;font-weight:700}
 /* Tender form: the add bar per tab, suppliers as tags. */
-.add-lines.tender-add{grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) minmax(0,1fr) 100px auto}
-.add-lines.tender-add.goods{grid-template-columns:minmax(0,2fr) minmax(0,1.5fr) 110px auto}
+.add-lines.tender-add{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,2fr) 100px auto}
+.add-lines.tender-add.goods{grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 110px auto}
 .tag-pick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 6px;min-height:38px;background:#fff}
 .tag-pick .tag{display:inline-flex;align-items:center;gap:4px;background:var(--acc2);color:var(--acc);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;font-weight:500}
 .tag-pick .tag button{border:0;background:none;color:inherit;cursor:pointer;padding:0 5px;font-size:12px;line-height:1}
 .tag-pick select{border:0;background:none;min-width:160px;flex:1;padding:4px}
 .tabs a[data-tab]{cursor:pointer}
 @media (max-width:760px){.add-lines.tender-add,.add-lines.tender-add.goods{grid-template-columns:1fr 1fr}}
+.add-lines.tender-add textarea{resize:vertical;min-height:38px}

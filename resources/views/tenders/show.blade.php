@@ -6,7 +6,7 @@
 @php
     $N = fn ($v) => number_format((float) $v, 0, '.', ' ');
     $rows = [...array_map(fn ($l) => ['p:'.$l['key'], $l, 'lines'], $pr->lines), ...array_map(fn ($g) => ['g:'.$g['key'], $g, 'goods'], $pr->goods),
-        ...array_map(fn ($s) => ['s:'.$s['key'], $s + ['name' => $s['model'].' · '.$s['label']], 'services'], $pr->services ?? [])];
+        ...array_map(fn ($s) => ['s:'.$s['key'], $s + ['title' => $s['model'].' · '.$s['label']], 'services'], $pr->services ?? [])];
     $picking = $pr->status === 'sent' && $offers->contains(fn ($o) => $o->isValid());
     // The lowest "all" price on each line, among valid offers.
     $best = [];
@@ -76,11 +76,9 @@
                             @continue($kind !== $kindName)
                             <tr>
                                 <td>
-                                    <span class="b">{{ $line['name'] }}</span> × {{ $kind === 'goods' ? rtrim(rtrim(number_format($line['quantity'], 3, '.', ''), '0'), '.') : $line['quantity'] }}
+                                    @include('tenders.line', ['line' => $line, 'kind' => $kind])
                                     @if ($kind === 'services')
                                         <div class="small muted">{{ __('devices; price per device, each time') }} · {{ $pr->service_from?->format('d.m.Y') }} – {{ $pr->service_to?->format('d.m.Y') }}</div>
-                                    @else
-                                        <div class="small muted">{{ $categories[$line[$kind === 'lines' ? 'category_id' : 'consumable_category_id']]?->label() ?? '' }}@if (! empty($line['brand_id'])) · {{ $brands[$line['brand_id']] ?? '' }}@endif</div>
                                     @endif
                                     @if ($picking)<label class="small muted"><input type="radio" name="pick[{{ $key }}]" value="" checked> {{ __('Don’t buy') }}</label>@endif
                                 </td>

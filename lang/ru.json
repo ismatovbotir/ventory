@@ -1476,8 +1476,6 @@
     "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.": "Каждый поставщик дал две цены с НДС: если вы берёте все предложенные им строки, и цену «за часть», если только некоторые. Ваш выбор считается по подходящей цене.",
     "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.": "Каждый поставщик предлагает свои модели и цены. Другая модель, чем запрошено, отмечается как замена.",
     "Enter the price with VAT.": "Введите цену с НДС.",
-    "For example: Dell OptiPlex 7010": "Например: Dell OptiPlex 7010",
-    "For example: Receipt paper 57 mm": "Например: чековая лента 57 мм",
     "Lowest price": "Самая низкая цена",
     "Make a sale": "Создать продажу",
     "Models": "Модели",
@@ -1509,7 +1507,6 @@
     "This request is closed.": "Этот запрос закрыт.",
     "This request was already sent.": "Этот запрос уже отправлен.",
     "Total if you take all its lines": "Итого, если взять все его строки",
-    "What you need": "Что нужно",
     "Your choice": "Ваш выбор",
     "Your offer": "Ваше предложение",
     "can’t supply": "не может поставить",
@@ -1561,12 +1558,13 @@
     "Your ratings": "Ваши оценки",
     "Structure": "Структура",
     "Add a supplier": "Добавить поставщика",
-    "Enter what you need and choose its category.": "Укажите, что нужно, и выберите категорию.",
-    "Enter what you need, its category and the quantity.": "Укажите, что нужно, категорию и количество.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Строк пока нет. Добавьте их выше или отметьте модели в каталоге моделей и нажмите «Создать тендер».",
     "No lines yet.": "Строк пока нет.",
     "QR codes of places": "QR-коды мест",
     "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Наклейте их на месте. При сканировании телефоном код открывает, что там есть и кто ответственный; в передаче он выбирает место.",
     "No devices here.": "Здесь нет устройств.",
-    "Spot": "Место"
+    "Spot": "Место",
+    "Choose the category and enter the quantity.": "Выберите категорию и укажите количество.",
+    "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модель, технические параметры, для чего: например Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Размер, материал, для чего: например термобумага 57 мм × 30 м"
 }

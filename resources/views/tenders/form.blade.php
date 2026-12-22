@@ -64,11 +64,6 @@
             <div data-pane="lines">
                 <div class="add-lines tender-add">
                     <div class="fld">
-                        <label for="add-model">{{ __('What you need') }}</label>
-                        <input id="add-model" list="tender-models" autocomplete="off" placeholder="{{ __('For example: Dell OptiPlex 7010') }}">
-                        <datalist id="tender-models">@foreach ($models as $m)<option value="{{ $m->name }}" data-cat="{{ $m->category_id }}" data-brand="{{ $m->brand_id }}"></option>@endforeach</datalist>
-                    </div>
-                    <div class="fld">
                         <label for="add-model-cat">{{ __('Category') }}</label>
                         <select id="add-model-cat">
                             <option value="">—</option>
@@ -79,12 +74,16 @@
                         <label for="add-model-brand">{{ __('Brand') }}</label>
                         <select id="add-model-brand"><option value="">{{ __('Any brand') }}</option>@foreach ($brands as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
                     </div>
+                    <div class="fld">
+                        <label for="add-model-text">{{ __('Description') }} <span class="muted">({{ __('optional') }})</span></label>
+                        <textarea id="add-model-text" rows="2" maxlength="2000" placeholder="{{ __('Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512') }}"></textarea>
+                    </div>
                     <div class="fld"><label for="add-model-qty">{{ __('Quantity') }}</label><input id="add-model-qty" type="number" value="1" min="1" max="1000" step="1"></div>
                     <button type="button" class="btn p" data-add="lines">＋ {{ __('Add line') }}</button>
                 </div>
-                <span class="err-text" data-add-error="lines" hidden>{{ __('Enter what you need and choose its category.') }}</span>
+                <span class="err-text" data-add-error="lines" hidden>{{ __('Choose the category and enter the quantity.') }}</span>
                 <div class="tbl"><table>
-                    <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th>{{ __('Brand') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
+                    <thead><tr><th>{{ __('Category') }}</th><th>{{ __('Brand') }}</th><th>{{ __('Description') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
                     <tbody data-rows="lines"></tbody>
                 </table></div>
                 <p class="empty small" data-empty="lines">{{ __('No lines yet. Add them above, or tick models in Model catalog and press Create tender.') }}</p>
@@ -93,11 +92,6 @@
             {{-- Consumables: the same, with consumable categories. --}}
             <div data-pane="goods" hidden>
                 <div class="add-lines tender-add goods">
-                    <div class="fld">
-                        <label for="add-item">{{ __('What you need') }}</label>
-                        <input id="add-item" list="tender-items" autocomplete="off" placeholder="{{ __('For example: Receipt paper 57 mm') }}">
-                        <datalist id="tender-items">@foreach ($items as $it)<option value="{{ $it->name }}" data-cat="{{ $it->consumable_category_id }}"></option>@endforeach</datalist>
-                    </div>
                     <div class="fld">
                         <label for="add-item-cat">{{ __('Category') }}</label>
                         <select id="add-item-cat">
@@ -108,12 +102,16 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="fld">
+                        <label for="add-item-text">{{ __('Description') }} <span class="muted">({{ __('optional') }})</span></label>
+                        <textarea id="add-item-text" rows="2" maxlength="2000" placeholder="{{ __('Size, material, what it is for: for example thermal paper 57 mm × 30 m') }}"></textarea>
+                    </div>
                     <div class="fld"><label for="add-item-qty">{{ __('Quantity') }}</label><input id="add-item-qty" type="number" min="0" step="any"></div>
                     <button type="button" class="btn p" data-add="goods">＋ {{ __('Add line') }}</button>
                 </div>
-                <span class="err-text" data-add-error="goods" hidden>{{ __('Enter what you need, its category and the quantity.') }}</span>
+                <span class="err-text" data-add-error="goods" hidden>{{ __('Choose the category and enter the quantity.') }}</span>
                 <div class="tbl"><table>
-                    <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
+                    <thead><tr><th>{{ __('Category') }}</th><th>{{ __('Description') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
                     <tbody data-rows="goods"></tbody>
                 </table></div>
                 <p class="empty small" data-empty="goods">{{ __('No lines yet.') }}</p>
@@ -156,15 +154,15 @@
 
     {{-- Row templates: a copy of the bar's selects, so a line can still be corrected. --}}
     <template id="row-lines"><tr>
-        <td><input data-n="name" maxlength="255" required style="width:100%" aria-label="{{ __('What you need') }}"></td>
         <td><select data-n="category_id" required aria-label="{{ __('Category') }}"></select></td>
         <td><select data-n="brand_id" aria-label="{{ __('Brand') }}"></select></td>
+        <td><textarea data-n="description" rows="2" maxlength="2000" style="width:100%" aria-label="{{ __('Description') }}"></textarea></td>
         <td><input type="number" data-n="quantity" min="1" max="1000" step="1" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
         <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
     </tr></template>
     <template id="row-goods"><tr>
-        <td><input data-n="name" maxlength="255" required style="width:100%" aria-label="{{ __('What you need') }}"></td>
         <td><select data-n="consumable_category_id" required aria-label="{{ __('Category') }}"></select></td>
+        <td><textarea data-n="description" rows="2" maxlength="2000" style="width:100%" aria-label="{{ __('Description') }}"></textarea></td>
         <td><input type="number" data-n="quantity" min="0.001" step="any" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
         <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
     </tr></template>
@@ -207,8 +205,8 @@
 
             // Lines, as on a receipt: the bar on top adds one, ✕ removes it.
             const bars = {
-                lines: { name: '#add-model', cat: '#add-model-cat', brand: '#add-model-brand', qty: '#add-model-qty', catField: 'category_id' },
-                goods: { name: '#add-item', cat: '#add-item-cat', qty: '#add-item-qty', catField: 'consumable_category_id' },
+                lines: { text: '#add-model-text', cat: '#add-model-cat', brand: '#add-model-brand', qty: '#add-model-qty', catField: 'category_id' },
+                goods: { text: '#add-item-text', cat: '#add-item-cat', qty: '#add-item-qty', catField: 'consumable_category_id' },
             };
             let next = 0;
             const count = () => {
@@ -228,29 +226,22 @@
                 form.querySelector(`[data-rows=${kind}]`).append(row);
                 count();
             };
-            // A name picked from your own models or consumables fills in its category (and brand).
             for (const [kind, bar] of Object.entries(bars)) {
-                const name = form.querySelector(bar.name);
-                name.addEventListener('change', () => {
-                    const opt = [...document.getElementById(name.getAttribute('list')).options].find(o => o.value === name.value);
-                    if (!opt) return;
-                    if (opt.dataset.cat) form.querySelector(bar.cat).value = opt.dataset.cat;
-                    if (bar.brand && opt.dataset.brand) form.querySelector(bar.brand).value = opt.dataset.brand;
-                });
+                const text = form.querySelector(bar.text), cat = form.querySelector(bar.cat);
                 const go = () => {
-                    const data = { name: name.value.trim(), [bar.catField]: form.querySelector(bar.cat).value, quantity: form.querySelector(bar.qty).value };
+                    const data = { description: text.value.trim(), [bar.catField]: cat.value, quantity: form.querySelector(bar.qty).value };
                     if (bar.brand) data.brand_id = form.querySelector(bar.brand).value;
-                    const bad = !data.name || !data[bar.catField] || !(parseFloat(data.quantity) > 0);
+                    const bad = !data[bar.catField] || !(parseFloat(data.quantity) > 0);
                     form.querySelector(`[data-add-error=${kind}]`).hidden = !bad;
                     if (bad) return;
                     add(kind, data);
-                    name.value = '';
+                    text.value = '';
                     if (kind === 'goods') form.querySelector(bar.qty).value = '';
-                    name.focus();
+                    cat.focus();
                 };
                 form.querySelector(`[data-add=${kind}]`).addEventListener('click', go);
-                // Enter in the bar adds the line instead of sending the form.
-                name.closest('.add-lines').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+                // Enter adds the line instead of sending the form; Shift+Enter is a new line in the description.
+                cat.closest('.add-lines').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); } });
             }
             form.addEventListener('click', e => { if (e.target.closest('[data-remove]')) { e.target.closest('tr').remove(); count(); } });
             form.addEventListener('change', e => { if (e.target.name === 'services[]') count(); });

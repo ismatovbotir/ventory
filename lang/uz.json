@@ -1476,8 +1476,6 @@
     "Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.": "Har bir taʼminotchi QQS bilan ikki narx berdi: u taklif qilgan barcha qatorlarni olsangiz — biri, faqat ayrimlarini olsangiz — “qism” narxi. Tanlovingiz mos narx bilan hisoblanadi.",
     "Each supplier offers its own models and prices. A different model than asked is marked as a substitute.": "Har bir taʼminotchi oʻz modellari va narxlarini taklif qiladi. Soʻralganidan boshqa model oʻrinbosar deb belgilanadi.",
     "Enter the price with VAT.": "QQS bilan narxni kiriting.",
-    "For example: Dell OptiPlex 7010": "Masalan: Dell OptiPlex 7010",
-    "For example: Receipt paper 57 mm": "Masalan: chek lentasi 57 mm",
     "Lowest price": "Eng past narx",
     "Make a sale": "Sotuv yaratish",
     "Models": "Modellar",
@@ -1509,7 +1507,6 @@
     "This request is closed.": "Bu soʻrov yopilgan.",
     "This request was already sent.": "Bu soʻrov allaqachon yuborilgan.",
     "Total if you take all its lines": "Barcha qatorlarini olsangiz jami",
-    "What you need": "Nima kerak",
     "Your choice": "Sizning tanlovingiz",
     "Your offer": "Sizning taklifingiz",
     "can’t supply": "yetkazib bera olmaydi",
@@ -1561,12 +1558,13 @@
     "Your ratings": "Sizning reytinglaringiz",
     "Structure": "Tuzilma",
     "Add a supplier": "Taʼminotchi qoʻshish",
-    "Enter what you need and choose its category.": "Nima kerakligini yozing va toifasini tanlang.",
-    "Enter what you need, its category and the quantity.": "Nima kerakligini, toifasini va miqdorini kiriting.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Hali qatorlar yoʻq. Ularni yuqorida qoʻshing yoki Modellar katalogida modellarni belgilab, Tender yaratishni bosing.",
     "No lines yet.": "Hali qatorlar yoʻq.",
     "QR codes of places": "Joylarning QR kodlari",
     "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Ularni joyga yopishtiring. Telefon bilan skanerlansa, kod u yerda nima borligini va kim masʼulligini ochadi; Topshirishda joyni tanlaydi.",
     "No devices here.": "Bu yerda qurilmalar yoʻq.",
-    "Spot": "Joy"
+    "Spot": "Joy",
+    "Choose the category and enter the quantity.": "Toifani tanlang va miqdorini kiriting.",
+    "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Model, texnik parametrlar, nima uchun: masalan Dell OptiPlex 7010, i5, 16 GB, SSD 512",
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Oʻlcham, material, nima uchun: masalan termoqogʻoz 57 mm × 30 m"
 }

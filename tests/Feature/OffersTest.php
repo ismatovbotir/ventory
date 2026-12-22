@@ -74,8 +74,8 @@ class OffersTest extends TestCase
     private function request(array $suppliers): TestResponse
     {
         return $this->actingAs($this->chain)->post('/tenders', ['save' => 'send', 'reply_by' => today()->addDays(3)->toDateString(), 'suppliers' => $suppliers,
-            'lines' => [['name' => 'Dell OptiPlex 7010', 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Dell')->value('id') ?? Brand::value('id'), 'quantity' => 2]],
-            'goods' => [['name' => 'Receipt paper 57', 'consumable_category_id' => $this->paper, 'quantity' => 100]]]);
+            'lines' => [['description' => "Dell OptiPlex 7010\ni5, 16 GB, SSD 512", 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Dell')->value('id') ?? Brand::value('id'), 'quantity' => 2]],
+            'goods' => [['description' => 'Receipt paper 57', 'consumable_category_id' => $this->paper, 'quantity' => 100]]]);
     }
 
     private function offerOf(User $supplier): Offer
@@ -156,7 +156,7 @@ class OffersTest extends TestCase
         $this->get('/tenders/create')->assertOk()->assertSee('ATOL 30F')->assertSee('Terms of the tender');
         // "Create tender" on the Model catalog: the ticked models are the first rows.
         $this->get('/catalog')->assertSee('Create tender');
-        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('"name":"ATOL 30F"', false);
+        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('"description":"ATOL 30F"', false);
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
             'services' => [$model->id.'|repair']])->assertSessionHasErrors('service_from');
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
@@ -183,7 +183,7 @@ class OffersTest extends TestCase
     public function test_drafts_closing_and_declining(): void
     {
         $this->actingAs($this->chain)->post('/tenders', ['save' => 'draft', 'suppliers' => [$this->hp->holding_id],
-            'lines' => [['name' => 'PC', 'category_id' => $this->computers, 'quantity' => 1]]])->assertSessionHasNoErrors();
+            'lines' => [['description' => 'PC', 'category_id' => $this->computers, 'quantity' => 1]]])->assertSessionHasNoErrors();
         $draft = Tender::sole();
         $this->assertSame(0, Tenant::asSystem(fn () => Offer::count()));
         $this->get("/tenders/{$draft->id}/edit")->assertOk()->assertSee('HP Store');
