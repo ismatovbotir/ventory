@@ -31,14 +31,15 @@
     </form>
     <div class="tbl">
         <table>
-            <thead><tr><th>{{ __('Company') }}</th><th>{{ __('Type') }}</th><th>{{ __('Region') }}</th><th>{{ __('Contacts') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Company') }}</th><th>{{ __('Type') }}</th><th>{{ __('Region') }}</th><th>{{ __('Rating') }}</th><th>{{ __('Contacts') }}</th><th></th></tr></thead>
             <tbody>
                 @forelse ($companies as $c)
                     @php($h = $of[$c->holding_id])
                     <tr>
-                        <td class="b">{{ $c->name }} @if (isset($links[$h->id]) && in_array($links[$h->id], ['active', 'pending'], true)) <span class="badge {{ $links[$h->id] === 'active' ? 'b-grn' : 'b-amb' }}">{{ __('link.'.$links[$h->id]) }}</span>@endif</td>
+                        <td class="b"><x-logo :path="$c->logo" size="28" /> {{ $c->name }} @if (isset($links[$h->id]) && in_array($links[$h->id], ['active', 'pending'], true)) <span class="badge {{ $links[$h->id] === 'active' ? 'b-grn' : 'b-amb' }}">{{ __('link.'.$links[$h->id]) }}</span>@endif</td>
                         <td>{{ $h->typeLabel() }}</td>
                         <td>{{ collect([$c->region?->label(), $c->city?->label()])->filter()->implode(', ') ?: '—' }}</td>
+                        <td style="white-space:nowrap">@if ($h->hasType('supplier'))<a href="{{ route('companies.reviews', $h->id) }}">@if (isset($ratings[$h->id]))<x-stars :value="$ratings[$h->id]['avg']" /> {{ $ratings[$h->id]['avg'] }} ({{ $ratings[$h->id]['count'] }})@else{{ __('No ratings yet.') }}@endif</a>@else — @endif</td>
                         <td style="white-space:nowrap">{{ $c->phone }}@if ($c->email)<div class="small muted">{{ $c->email }}</div>@endif</td>
                         <td style="text-align:right">
                             @if ($can && $h->hasType('supplier') && ! $h->hidden)
@@ -50,7 +51,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty">{{ __('No companies found.') }}</td></tr>
+                    <tr><td colspan="6" class="empty">{{ __('No companies found.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

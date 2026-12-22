@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Models\Sale;
 use App\Models\ServiceLink;
 use App\Models\StockReceipt;
+use App\Models\SupplierReview;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -258,6 +259,34 @@ class SalesTest extends TestCase
         $staff = User::factory()->staff()->create(['holding_id' => $this->client->holding_id]);
         $this->actingAs($staff)->post("/suppliers/{$center->holding_id}/connect")->assertForbidden();
         $this->actingAs($center)->post("/suppliers/{$rival->holding_id}/connect")->assertStatus(422);
+    }
+
+    public function test_a_client_rates_a_supplier_after_an_accepted_sale(): void
+    {
+        $page = "/companies/{$this->seller->holding_id}/reviews";
+        $this->actingAs($this->client)->get($page)->assertOk()->assertSee('You can rate a supplier after you accept a sale from it.');
+        $this->post($page, ['stars' => 5, 'comment' => 'Fast'])->assertSessionHasErrors('stars');
+
+        $sale = $this->sent();
+        $this->accept($sale)->assertSessionHasNoErrors();
+        $this->actingAs($this->client)->post($page, ['stars' => 4, 'comment' => 'Fast delivery'])->assertSessionHasNoErrors();
+        $this->post($page, ['stars' => 5, 'comment' => 'Fast delivery, good price'])->assertSessionHasNoErrors();
+        $review = SupplierReview::sole();
+        $this->assertSame([5, $this->client->holding_id], [$review->stars, $review->holding_id]);
+        $this->get('/companies')->assertSee('5 (1)');
+
+        // The supplier replies; only to its own ratings.
+        $this->actingAs($this->seller)->get($page)->assertOk()->assertSee('Fast delivery, good price')->assertSee('SavdoMart');
+        $this->post("/reviews/{$review->id}/reply", ['reply' => 'Thank you!'])->assertSessionHasNoErrors();
+        $this->assertSame('Thank you!', $review->fresh()->reply);
+        $rival = $this->company(['supplier'], '300000009', 'Rival');
+        $this->actingAs($rival)->post("/reviews/{$review->id}/reply", ['reply' => 'Bad'])->assertNotFound();
+        $this->actingAs($rival)->post($page, ['stars' => 1])->assertSessionHasErrors('stars');
+
+        // A chain never rates other chains.
+        $this->actingAs($this->client)->get("/companies/{$rival->holding_id}/reviews")->assertOk();
+        $other = $this->company(['retail'], '300000008', 'Other chain');
+        $this->actingAs($this->client)->get("/companies/{$other->holding_id}/reviews")->assertNotFound();
     }
 
     public function test_a_line_is_matched_only_to_an_item_of_the_same_category(): void

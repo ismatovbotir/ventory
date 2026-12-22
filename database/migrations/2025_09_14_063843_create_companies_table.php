@@ -27,6 +27,7 @@ return new class extends Migration
             $table->string('map_url', 500)->nullable(); // Yandex Maps link (App\Support\MapLink)
 
             $table->string('brand')->nullable();
+            $table->string('logo')->nullable(); // small PNG on the public disk (App\Support\Logo), shown on documents and offers
             $table->foreignUlid('user_id')->constrained();
 
             $table->timestamps();

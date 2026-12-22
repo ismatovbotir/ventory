@@ -11,7 +11,7 @@
             <div>
                 <div class="small muted">{{ $label }}</div>
                 @if ($party[$side] ?? null)
-                    <div class="b">{{ $party[$side]['name'] ?? '—' }}</div>
+                    <div class="b"><x-logo :path="$party[$side]['logo'] ?? null" size="40" /> {{ $party[$side]['name'] ?? '—' }}</div>
                     <div class="small">{{ __('INN (STIR)') }}: <span class="mono">{{ $party[$side]['tax_id'] ?? '—' }}</span></div>
                     <div class="small">{{ $party[$side]['address'] ?? '' }}</div>
                     <div class="small">{{ $party[$side]['phone'] ?? '' }}</div>

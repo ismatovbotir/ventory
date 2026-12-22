@@ -224,13 +224,13 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - The client and the seller are told in Telegram (`CompanyAlerts`: `sale`, `sale_answer`).
 - Receipts made this way keep `sale_id` (another company's record, so no foreign key) and can't go back to draft.
 
-## Price requests and offers
-- A retail chain asks its connected suppliers for prices: **price request** (`price_requests`, `PR-000001` per chain; `/price-requests`, `purchasing.manage`), draft → sent → closed. Lines: models (free name, equipment category, optional brand, quantity) and consumables (name, consumable category, quantity), filled from the chain's own items when the name matches.
-- Sending creates one **offer** per supplier (`offers`, `OF-000001` per supplier; `/offers`, `offers.manage`) with a copy of the request (`offers.request`): the supplier reads only that. Like sales, the model's own scope shows an offer to the supplier and the chain only.
-- The supplier picks its own product (same category or a subcategory) for each line it can supply, with **two prices per unit, with VAT**: `price_all` if the chain takes every line it offered, `price_part` if only some (empty = the same). Another model than asked is a **substitute** (ticked, or set by itself when the requested brand differs). It may change and send again until the chain picks (`version`), or decline.
-- The chain compares the offers side by side (`/price-requests/{id}`: one column per supplier, ★ lowest price, technical parameters) and picks **one supplier per line**. `accept()` accepts each picked offer with the price that applies (`offers.chosen`), marks the others not chosen and closes the request.
-- The supplier presses **Make a sale** on an accepted offer: a draft sale with one device line per unit and the agreed prices (`offers.sale_id`); serials are entered there.
-- All rules are in `App\Services\OfferService`. Not built yet: offers without a request, Telegram messages, the API.
+## Tenders and offers
+- A retail chain runs a **tender** (`tenders`, `TN-000001` per chain; `/tenders`, menu Documents → Tenders, `purchasing.manage`), draft → sent → closed, with three tables: models (free name, equipment category, optional brand, quantity), consumables (name, consumable category, quantity) and **services** (maintenance types and repair per installed model, from `ServiceAgreements::options()`, with a period `service_from`/`service_to`). **Terms of the tender** are the free-text `comment`. **Create tender** on Model catalog / Consumables opens one with the ticked items.
+- Sending creates one **offer** per supplier (`offers`, `OF-000001` per supplier; supplier menu Sales → Tenders = `/offers`, `offers.manage`) with a copy of the tender (`offers.request`): the supplier reads only that. The model's own scope shows an offer to the supplier and the chain only. Suppliers answer tenders only; they never start an offer.
+- For each line the supplier can supply (its own product of the same category or a subcategory; services just a price per device, each time) it gives **two prices per unit, with VAT**: `price_all` if the chain takes every line it offered, `price_part` if only some (empty = the same). Another model than asked is a **substitute** (ticked, or set by itself when the requested brand differs). It may change and send again until the chain picks (`version`), or decline.
+- The chain compares the offers side by side (`/tenders/{id}`: one column per supplier, ★ lowest price, technical parameters) and picks **one supplier per line**. `accept()` accepts each picked offer with the price that applies (`offers.chosen`, keys `p:`/`g:`/`s:`), marks the others not chosen and closes the tender. Chosen services become a **service agreement** in force at once (`ServiceAgreements::fromTender()`, all branches, the tender's period, the offer's number; `offers.service_agreement_id`).
+- For goods the supplier presses **Make a sale**: a draft sale with one device line per unit and the agreed prices (`offers.sale_id`); serials are entered there.
+- All rules are in `App\Services\OfferService`. Not built yet: Telegram messages, the API.
 
 ## Telegram bot
 - `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.
@@ -264,6 +264,8 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - A request to a center that isn't connected also asks for the connection; the center's offer accepts it. For a center outside Ventory the chain enters the offer, accepted at once.
 
 ## Companies
+- **Logo** (`companies.logo`, Company profile, owner): PNG/JPG/WebP redrawn by `App\Support\Logo` as a PNG of at most 256 px on the public disk (`logos/`), SVG refused. Shown with `<x-logo :path size>` on the profile, the Companies list, sale documents (in the snapshot), tenders and offers (in their copies).
+- **Supplier ratings** (`supplier_reviews`, `/companies/{id}/reviews`, `App\Services\ReviewService`): a retail chain may rate a supplier only after it **accepted a sale** from it; one rating per chain (1–5 stars, comment), updated later; shown with the chain's name to every company that sees the supplier (Companies list column, tender comparison). The supplier may reply (`offers.manage`). `<x-stars :value>`.
 - `/companies`: approved companies see each other (name, types, region, contacts), never devices or stock. **Retail chains never see each other**: use `Holding::seenBy($viewer)` (visible, not itself, and for a chain only suppliers). `holdings.hidden` (Company profile, off by default) takes a company out of this list and of Find a service center (`Holding::visible()`); existing partners still work with it. Use `visible()` in every list of other companies.
 - **Connect** on a supplier sends a connection request (`ServiceRequestService::requestLink()`); once the supplier accepts, it can take repairs and send sales.
 

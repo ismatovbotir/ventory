@@ -11,7 +11,7 @@ class Company extends Model
 {
     use BelongsToTenant, HasUlids;
 
-    protected $fillable = ['holding_id', 'user_id', 'name', 'tax_id', 'phone', 'email', 'region_id', 'city_id', 'district', 'address', 'map_url', 'location', 'brand'];
+    protected $fillable = ['holding_id', 'user_id', 'name', 'tax_id', 'phone', 'email', 'region_id', 'city_id', 'district', 'address', 'map_url', 'location', 'brand', 'logo'];
 
     protected function casts(): array
     {

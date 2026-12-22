@@ -295,7 +295,7 @@ class SaleService
 
     private function party(?Company $company): array
     {
-        return $company ? $company->only(['name', 'tax_id', 'phone', 'address']) : [];
+        return $company ? $company->only(['name', 'tax_id', 'phone', 'address', 'logo']) : [];
     }
 
     private function price(array $row): ?float

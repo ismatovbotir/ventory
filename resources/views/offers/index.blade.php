@@ -6,8 +6,9 @@
     <div class="ph">
         <div>
             <h1>{{ __('Offers') }}</h1>
-            <div class="sub">{{ __('Price requests from your clients. Offer your products with two prices; the client picks a supplier for each line.') }}</div>
+            <div class="sub">{{ __('Tenders from your clients. Offer your products and services with two prices; the client picks a supplier for each line.') }}</div>
         </div>
+        <div class="acts"><a class="btn" href="{{ route('companies.reviews', auth()->user()->holding_id) }}">★ {{ __('Your ratings') }}</a></div>
     </div>
 
     <form method="GET" class="filters">
@@ -19,7 +20,7 @@
 
     <div class="tbl">
         <table>
-            <thead><tr><th>№</th><th>{{ __('Status') }}</th><th>{{ __('Client') }}</th><th>{{ __('Request') }}</th><th>{{ __('Reply by') }}</th><th>{{ __('Lines') }}</th><th>{{ __('Amount') }}</th></tr></thead>
+            <thead><tr><th>№</th><th>{{ __('Status') }}</th><th>{{ __('Client') }}</th><th>{{ __('Tender') }}</th><th>{{ __('Reply by') }}</th><th>{{ __('Lines') }}</th><th>{{ __('Amount') }}</th></tr></thead>
             <tbody>
                 @forelse ($offers as $o)
                     <tr>
@@ -28,11 +29,11 @@
                         <td>{{ $o->buyerName() }}</td>
                         <td class="mono">{{ $o->request['code'] }}</td>
                         <td>{{ filled($o->request['reply_by']) ? \Illuminate\Support\Carbon::parse($o->request['reply_by'])->format('d.m.Y') : '—' }}</td>
-                        <td>{{ count($o->offeredKeys()) }} / {{ count($o->request['lines']) + count($o->request['goods']) }}</td>
+                        <td>{{ count($o->offeredKeys()) }} / {{ count($o->request['lines']) + count($o->request['goods']) + count($o->request['services'] ?? []) }}</td>
                         <td>{{ $o->status === 'accepted' ? number_format($o->chosenTotal(), 0, '.', ' ') : '—' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="empty">{{ __('No price requests yet. Your connected clients can ask you for prices.') }}</td></tr>
+                    <tr><td colspan="7" class="empty">{{ __('No tenders yet. Your connected clients can invite you to their tenders.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

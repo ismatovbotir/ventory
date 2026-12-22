@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\City;
+use App\Models\Company;
 use App\Models\Holding;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OnboardingTest extends TestCase
@@ -96,6 +99,26 @@ class OnboardingTest extends TestCase
 
         // Still waiting: no panel yet.
         $this->get('/home')->assertRedirect('/company');
+    }
+
+    public function test_logo_is_made_small_and_can_be_removed(): void
+    {
+        Storage::fake('public');
+        $owner = User::factory()->withCompanyStatus(Holding::DRAFT)->create();
+        $big = UploadedFile::fake()->image('logo.jpg', 1200, 600);
+        $this->actingAs($owner)->put('/company', ['logo' => $big] + $this->profile)->assertSessionHasNoErrors();
+        $path = Company::withoutGlobalScopes()->where('holding_id', $owner->holding_id)->value('logo');
+        Storage::disk('public')->assertExists($path);
+        $this->assertStringEndsWith('.png', $path);
+        $this->assertSame([256, 128], array_slice(getimagesizefromstring(Storage::disk('public')->get($path)), 0, 2));
+        $this->actingAs($owner->fresh())->get('/company')->assertSee($path);
+
+        $svg = UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+        $this->put('/company', ['logo' => $svg] + $this->profile)->assertSessionHasErrors('logo');
+
+        $this->put('/company', ['remove_logo' => 1] + $this->profile)->assertSessionHasNoErrors();
+        $this->assertNull(Company::withoutGlobalScopes()->where('holding_id', $owner->holding_id)->value('logo'));
+        Storage::disk('public')->assertMissing($path);
     }
 
     public function test_profile_validates_inn(): void

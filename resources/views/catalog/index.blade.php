@@ -19,6 +19,7 @@
             @if ($canManage)<button type="button" class="btn" data-open-modal="model-modal">＋ {{ __('Add model') }}</button>@endif
             @if ($devices)
             @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}">▦ {{ __('Print labels') }}</button>@endcan
+            @can('purchasing.manage')<button type="submit" form="catalog-pick" formaction="{{ route('tenders.create') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}">⚖ {{ __('Create tender') }}</button>@endcan
             @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('stock.create') }}" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one model') }}">＋ {{ __('Receive devices') }} <span data-picked></span></button>@endcan
             @endif
         </div>

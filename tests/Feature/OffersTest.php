@@ -2,25 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Models\Asset;
+use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Consumable;
 use App\Models\Holding;
 use App\Models\Offer;
-use App\Models\PriceRequest;
 use App\Models\Product;
+use App\Models\Region;
 use App\Models\Sale;
+use App\Models\ServiceAgreement;
 use App\Models\ServiceLink;
+use App\Models\Tender;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\StockService;
 use App\Support\Tenant;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-/** Price requests to several suppliers, their offers with two prices, and picking one supplier per line. */
+/** Tenders to several suppliers, their offers with two prices, and picking one supplier per line. */
 class OffersTest extends TestCase
 {
     use RefreshDatabase;
@@ -67,7 +73,7 @@ class OffersTest extends TestCase
 
     private function request(array $suppliers): TestResponse
     {
-        return $this->actingAs($this->chain)->post('/price-requests', ['save' => 'send', 'reply_by' => today()->addDays(3)->toDateString(), 'suppliers' => $suppliers,
+        return $this->actingAs($this->chain)->post('/tenders', ['save' => 'send', 'reply_by' => today()->addDays(3)->toDateString(), 'suppliers' => $suppliers,
             'lines' => [['name' => 'Dell OptiPlex 7010', 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Dell')->value('id') ?? Brand::value('id'), 'quantity' => 2]],
             'goods' => [['name' => 'Receipt paper 57', 'consumable_category_id' => $this->paper, 'quantity' => 100]]]);
     }
@@ -81,8 +87,8 @@ class OffersTest extends TestCase
     {
         $this->request([$this->hp->holding_id, $this->company(['supplier'], 'Stranger')->holding_id])->assertSessionHasErrors('suppliers');
         $this->request([$this->hp->holding_id, $this->dell->holding_id])->assertSessionHasNoErrors();
-        $pr = PriceRequest::sole();
-        $this->assertSame(['PR-000001', 'sent', 2], [$pr->code(), $pr->status, $pr->offers()->count()]);
+        $pr = Tender::sole();
+        $this->assertSame(['TN-000001', 'sent', 2], [$pr->code(), $pr->status, $pr->offers()->count()]);
         [$l, $g] = [$pr->lines[0]['key'], $pr->goods[0]['key']];
 
         // HP offers another brand (a substitute) and paper; its products must be in the requested category.
@@ -109,15 +115,15 @@ class OffersTest extends TestCase
         $this->put("/offers/{$dellOffer->id}", ['lines' => [$l => ['product_id' => $dellPc->id, 'price_all' => 90, 'price_part' => 95]]])->assertSessionHasNoErrors();
 
         // The chain sees both columns; another chain sees nothing.
-        $this->actingAs($this->company(['retail'], 'Rival'))->get("/price-requests/{$pr->id}")->assertNotFound();
-        $this->actingAs($this->chain)->get("/price-requests/{$pr->id}")->assertOk()
+        $this->actingAs($this->company(['retail'], 'Rival'))->get("/tenders/{$pr->id}")->assertNotFound();
+        $this->actingAs($this->chain)->get("/tenders/{$pr->id}")->assertOk()
             ->assertSee('HP Store')->assertSee('Dell Store')->assertSee('HP ProDesk 400')->assertSee('i5, 16 GB')->assertSee('★');
         $this->assertSame(1, Offer::where('status', 'offered')->where('holding_id', $this->dell->holding_id)->count());
 
         // A changed offer must be seen again before accepting.
         $versions = [$offer->id => 0, $dellOffer->id => 1];
-        $this->post("/price-requests/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => $versions])->assertSessionHasErrors('pick');
-        $this->post("/price-requests/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => [$offer->id => 1, $dellOffer->id => 1]])
+        $this->post("/tenders/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => $versions])->assertSessionHasErrors('pick');
+        $this->post("/tenders/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => [$offer->id => 1, $dellOffer->id => 1]])
             ->assertSessionHasNoErrors();
 
         // Dell took all its lines: the "all" price. HP only some: the "part" price.
@@ -136,25 +142,63 @@ class OffersTest extends TestCase
         $this->put("/offers/{$offer->id}", ['save' => 'send', 'lines' => []])->assertSessionHasErrors('offer');
     }
 
+    public function test_services_in_a_tender_become_a_service_agreement(): void
+    {
+        // The chain has an installed device: it may ask for its repair.
+        $this->actingAs($this->chain);
+        $region = Region::value('id');
+        $warehouse = Warehouse::create(['name' => 'Central', 'region_id' => $region, 'is_central' => true]);
+        $branch = Branch::create(['name' => 'Chilonzor', 'region_id' => $region, 'warehouse_id' => $warehouse->id]);
+        $model = Product::create(['name' => 'ATOL 30F', 'category_id' => $this->computers]);
+        app(StockService::class)->receive($warehouse, $model, [['serial' => 'A1']], [], $this->chain);
+        app(StockService::class)->move(Asset::all(), 'issue', ['branch_id' => $branch->id], $this->chain);
+
+        $this->get('/tenders/create')->assertOk()->assertSee('ATOL 30F')->assertSee('Terms of the tender');
+        // "Create tender" on the Model catalog: the ticked models are the first rows.
+        $this->get('/catalog')->assertSee('Create tender');
+        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('value="ATOL 30F"', false);
+        $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
+            'services' => [$model->id.'|repair']])->assertSessionHasErrors('service_from');
+        $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
+            'services' => [$model->id.'|repair'], 'service_from' => today()->toDateString(), 'service_to' => today()->addYear()->toDateString()])->assertSessionHasNoErrors();
+        $tender = Tender::sole();
+        $s = $tender->services[0]['key'];
+        $this->assertSame(['TN-000001', 'repair', 1], [$tender->code(), $tender->services[0]['service'], $tender->services[0]['quantity']]);
+
+        $offer = $this->offerOf($this->hp);
+        $this->actingAs($this->hp)->get("/offers/{$offer->id}")->assertOk()->assertSee('Payment in 10 days')->assertSee('ATOL 30F');
+        $this->put("/offers/{$offer->id}", ['services' => [$s => ['price_all' => 50000]]])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->chain)->post("/tenders/{$tender->id}/accept", ['pick' => ["s:$s" => $offer->id], 'versions' => [$offer->id => 1]])->assertSessionHasNoErrors();
+        $agreement = ServiceAgreement::sole();
+        $this->assertSame(['accepted', $this->hp->holding_id, $offer->fresh()->code()], [$agreement->state, $agreement->center_holding_id, $agreement->number]);
+        $this->assertEquals([50000.0, 'repair', true], [(float) $agreement->lines[0]->price, $agreement->lines[0]->service, $agreement->lines[0]->offered]);
+        $this->assertSame($agreement->id, $offer->fresh()->service_agreement_id);
+
+        // Only services were chosen: there is nothing to sell.
+        $this->actingAs($this->hp)->get("/offers/{$offer->id}")->assertOk()->assertDontSee('Make a sale');
+        $this->post("/offers/{$offer->id}/sale")->assertSessionHasErrors('offer');
+    }
+
     public function test_drafts_closing_and_declining(): void
     {
-        $this->actingAs($this->chain)->post('/price-requests', ['save' => 'draft', 'suppliers' => [$this->hp->holding_id],
+        $this->actingAs($this->chain)->post('/tenders', ['save' => 'draft', 'suppliers' => [$this->hp->holding_id],
             'lines' => [['name' => 'PC', 'category_id' => $this->computers, 'quantity' => 1]]])->assertSessionHasNoErrors();
-        $draft = PriceRequest::sole();
+        $draft = Tender::sole();
         $this->assertSame(0, Tenant::asSystem(fn () => Offer::count()));
-        $this->get("/price-requests/{$draft->id}/edit")->assertOk()->assertSee('HP Store');
-        $this->delete("/price-requests/{$draft->id}")->assertRedirect();
-        $this->assertSame(0, PriceRequest::count());
+        $this->get("/tenders/{$draft->id}/edit")->assertOk()->assertSee('HP Store');
+        $this->delete("/tenders/{$draft->id}")->assertRedirect();
+        $this->assertSame(0, Tender::count());
 
         $this->request([$this->hp->holding_id, $this->dell->holding_id])->assertSessionHasNoErrors();
-        $pr = PriceRequest::sole();
+        $pr = Tender::sole();
         $this->actingAs($this->dell)->post('/offers/'.$this->offerOf($this->dell)->id.'/decline')->assertSessionHasNoErrors();
-        $this->actingAs($this->chain)->post("/price-requests/{$pr->id}/close")->assertSessionHasNoErrors();
+        $this->actingAs($this->chain)->post("/tenders/{$pr->id}/close")->assertSessionHasNoErrors();
         $this->assertSame(['declined', 'not_chosen'], [$this->offerOf($this->dell)->status, $this->offerOf($this->hp)->status]);
         $this->actingAs($this->hp)->put('/offers/'.$this->offerOf($this->hp)->id, ['save' => 'send'])->assertSessionHasErrors('offer');
 
         // Suppliers don't make requests; chains don't answer them.
-        $this->actingAs($this->hp)->get('/price-requests')->assertForbidden();
+        $this->actingAs($this->hp)->get('/tenders')->assertForbidden();
         $this->actingAs($this->chain)->get('/offers')->assertForbidden();
     }
 }

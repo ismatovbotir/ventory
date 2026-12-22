@@ -23,12 +23,22 @@
         <div class="flash err">{{ __('Your company was not approved. Please check the details and send them again.') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('company.update') }}" class="card">
+    <form method="POST" action="{{ route('company.update') }}" class="card" enctype="multipart/form-data">
         @csrf
         @method('PUT')
 
         <fieldset class="fields" @disabled(! $canEdit)>
             @include('partials.field', ['name' => 'name', 'label' => __('Company name'), 'value' => old('name', $company->name)])
+            <div class="fld">
+                <label for="logo">{{ __('Logo') }} <span class="muted">({{ __('optional') }})</span></label>
+                <div style="display:flex;gap:12px;align-items:center">
+                    <x-logo :path="$company->logo" size="64" />
+                    <input id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+                    @if ($company->logo)<label class="chk"><input type="checkbox" name="remove_logo" value="1"> {{ __('Remove') }}</label>@endif
+                </div>
+                <span class="hint">{{ __('PNG or JPG. It is made small and shown on your sale documents, offers and in the companies list.') }}</span>
+                @error('logo')<span class="err-text">{{ $message }}</span>@enderror
+            </div>
             <div class="row2">
                 @include('partials.field', ['name' => 'tax_id', 'label' => __('INN (STIR)'), 'value' => old('tax_id', $company->tax_id), 'hint' => __('9 digits, or a 14-digit PINFL')])
                 @include('partials.field', ['name' => 'brand', 'label' => __('Brand'), 'value' => old('brand', $company->brand), 'optional' => true])

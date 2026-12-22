@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
 
 /**
- * A supplier's answer to a price request (OF-000001 per supplier). The supplier (holding_id) and the
+ * A supplier's answer to a tender (OF-000001 per supplier). The supplier (holding_id) and the
  * chain that asked (buyer_holding_id) see it; nobody else. Changes go through App\Services\OfferService.
  */
 class Offer extends Model
@@ -36,7 +36,7 @@ class Offer extends Model
 
     public const BADGES = [self::REQUESTED => 'b-amb', self::OFFERED => 'b-blue', self::DECLINED => 'b-gry', self::ACCEPTED => 'b-grn', self::NOT_CHOSEN => 'b-gry'];
 
-    protected $fillable = ['holding_id', 'number', 'price_request_id', 'buyer_holding_id', 'status', 'version', 'request', 'lines', 'goods', 'snapshot',
+    protected $fillable = ['holding_id', 'number', 'tender_id', 'buyer_holding_id', 'status', 'version', 'request', 'lines', 'goods', 'services', 'service_agreement_id', 'snapshot',
         'delivery_days', 'valid_until', 'comment', 'chosen', 'user_id', 'sent_at', 'decided_by', 'decided_at', 'sale_id'];
 
     protected $attributes = ['status' => self::REQUESTED, 'version' => 0];
@@ -44,7 +44,7 @@ class Offer extends Model
     protected function casts(): array
     {
         return ['valid_until' => 'date', 'sent_at' => 'datetime', 'decided_at' => 'datetime', 'version' => 'integer', 'delivery_days' => 'integer',
-            'request' => 'array', 'lines' => 'array', 'goods' => 'array', 'snapshot' => 'array', 'chosen' => 'array'];
+            'request' => 'array', 'lines' => 'array', 'goods' => 'array', 'services' => 'array', 'snapshot' => 'array', 'chosen' => 'array'];
     }
 
     protected static function booted(): void
@@ -94,17 +94,25 @@ class Offer extends Model
         return $this->status === self::OFFERED && (! $this->valid_until || $this->valid_until->gte(today()));
     }
 
-    /** "p:key" / "g:key" of every line it has a price for. */
+    /** Line kinds: p = models, g = consumables, s = services (the field name in the request and in the offer). */
+    public const KINDS = ['p' => 'lines', 'g' => 'goods', 's' => 'services'];
+
+    /** "p:key" / "g:key" / "s:key" of every line it has a price for. */
     public function offeredKeys(): array
     {
-        return [...array_map(fn ($k) => 'p:'.$k, array_keys($this->lines ?? [])), ...array_map(fn ($k) => 'g:'.$k, array_keys($this->goods ?? []))];
+        return collect(self::KINDS)->flatMap(fn ($field, $kind) => array_map(fn ($k) => $kind.':'.$k, array_keys($this->{$field} ?? [])))->all();
+    }
+
+    public function serviceAgreement(): BelongsTo
+    {
+        return $this->belongsTo(ServiceAgreement::class);
     }
 
     /** Price per unit of one line: the "all" price if every offered line is taken, else the "part" price. */
     public function priceFor(string $key, bool $all): ?float
     {
         [$kind, $k] = explode(':', $key, 2);
-        $row = ($kind === 'p' ? $this->lines : $this->goods)[$k] ?? null;
+        $row = ($this->{self::KINDS[$kind]} ?? [])[$k] ?? null;
 
         return $row ? (float) ($all ? $row['price_all'] : ($row['price_part'] ?? $row['price_all'])) : null;
     }
@@ -124,7 +132,7 @@ class Offer extends Model
     {
         return (float) collect($this->chosen ?? [])->sum(function ($price, $key) {
             [$kind, $k] = explode(':', $key, 2);
-            $q = collect($this->request[$kind === 'p' ? 'lines' : 'goods'] ?? [])->firstWhere('key', $k)['quantity'] ?? 0;
+            $q = collect($this->request[self::KINDS[$kind]] ?? [])->firstWhere('key', $k)['quantity'] ?? 0;
 
             return (float) $price * (float) $q;
         });

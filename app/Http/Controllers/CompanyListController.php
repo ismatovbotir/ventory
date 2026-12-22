@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Holding;
 use App\Models\Region;
 use App\Models\ServiceLink;
+use App\Models\SupplierReview;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -41,6 +42,7 @@ class CompanyListController extends Controller
                 ->orderBy('companies.name')->paginate(50)->withQueryString(),
             'holdings' => fn (array $ids) => Holding::whereKey($ids)->get()->keyBy('id'),
             'links' => $links,
+            'ratings' => SupplierReview::summary(Holding::where(fn ($q) => $q->seenBy($holding))->orWhereIn('id', $partners)->pluck('id')),
             'types' => array_values(array_diff(array_keys(config('ventory.company_types')), $holding->hasType('retail') ? ['retail'] : [])),
             'regions' => Region::orderBy('ru')->get(),
         ]);

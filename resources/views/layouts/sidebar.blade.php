@@ -51,7 +51,7 @@
                 ['consumables.index', 'Consumables', '◫'],
                 ['stock.erp', 'ERP numbers', '#'],
                 ['sec', 'Documents'],
-                ['price-requests.index', 'Price requests', '⇵', 'purchasing.manage', [], $user ? \App\Models\Offer::where('buyer_holding_id', $holding->id)->where('status', \App\Models\Offer::OFFERED)->count() : 0],
+                ['tenders.index', 'Tenders', 'tag', 'purchasing.manage', [], $user ? \App\Models\Offer::where('buyer_holding_id', $holding->id)->where('status', \App\Models\Offer::OFFERED)->count() : 0],
                 $purchases,
                 ['group', 'Receipts', '⇣', [
                     ['receipts.index', 'Devices', '▤'],
@@ -83,9 +83,8 @@
                 ['maintenance.index', 'Maintenance', 'maintenance'],
                 $agreements,
                 ['sec', 'Sales'],
-                ['offers.index', 'Offers', '✎', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
+                ['offers.index', 'Tenders', 'tag', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
                 ['sales.index', 'Sales documents', '⇧', 'sales.manage', [], \App\Models\Sale::soldBy($user)->where('status', \App\Models\Sale::REJECTED)->count()],
-                ['tenders.index', 'Tenders', 'tag'],
                 // What it sells: a chain's Model catalog page, shown as a product list (class and package codes).
                 ['catalog.index', $holding->hasType('retail') ? 'Model catalog' : 'Products', 'box'],
                 ['consumables.index', 'Consumables', '◫'],

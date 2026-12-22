@@ -23,6 +23,7 @@
         </div>
         <div class="acts">
             @if ($canEdit)<button type="button" class="btn" data-open-modal="item-modal">＋ {{ __('Add item') }}</button>@endif
+            @if ($stock && auth()->user()->can('purchasing.manage'))<a class="btn" id="tender-btn" href="{{ route('tenders.create') }}">⚖ {{ __('Create tender') }}</a>@endif
             @if ($canMove)<a class="btn p" id="receive-btn" href="{{ route('consumable-receipts.create') }}">⇣ {{ __('Receive consumables') }} <span data-picked-any></span></a>@endif
             @if ($canMove && $counted->isNotEmpty() && $warehouses->isNotEmpty())
                 <button type="button" class="btn" id="move-btn" data-needs-pick disabled title="{{ __('Tick one item') }}">⇄ {{ __('Move or issue') }} <span data-picked></span></button>
@@ -300,7 +301,10 @@
                 // "Receive consumables" opens a receipt with one line per ticked item.
                 const receive = document.getElementById('receive-btn');
                 if (receive) { const url = new URL(receive.href); url.search = ''; picked().forEach(b => url.searchParams.append('items[]', b.value));
-                    receive.href = url; receive.querySelector('[data-picked-any]').textContent = n ? `(${n})` : ''; } };
+                    receive.href = url; receive.querySelector('[data-picked-any]').textContent = n ? `(${n})` : ''; }
+                // "Create tender" asks suppliers for prices of the ticked items.
+                const tender = document.getElementById('tender-btn');
+                if (tender) { const url = new URL(tender.href); url.search = ''; picked().forEach(b => url.searchParams.append('consumables[]', b.value)); tender.href = url; } };
             document.querySelector('[data-pick-all]')?.addEventListener('change', e => { boxes().forEach(b => b.checked = e.target.checked); show(); });
             boxes().forEach(b => b.addEventListener('change', show));
             show();

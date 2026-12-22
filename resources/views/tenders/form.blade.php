@@ -1,11 +1,12 @@
 @extends('layouts.app')
 
-@section('title', __('Price request'))
+@section('title', __('Tender'))
 
 @php
     $in = fn ($key, $default = '') => old($key, $pr?->{$key} instanceof \Carbon\CarbonInterface ? $pr->{$key}->toDateString() : ($pr?->{$key} ?? $default));
-    $lines = array_values(old('lines', $pr?->lines ?? []));
-    $goodsRows = array_values(old('goods', $pr?->goods ?? []));
+    $lines = array_values(old('lines', $pr?->lines ?? $picked['lines'] ?? []));
+    $goodsRows = array_values(old('goods', $pr?->goods ?? $picked['goods'] ?? []));
+    $asked = old('services', collect($pr?->services ?? [])->map(fn ($s) => $s['product_id'].'|'.($s['service'] === 'repair' ? 'repair' : $s['maintenance_template_id']))->all());
     $lines = array_pad($lines, max(3, count($lines) + 1), []);
     $goodsRows = array_pad($goodsRows, max(2, count($goodsRows) + 1), []);
     $picked = old('suppliers', $pr?->suppliers ?? []);
@@ -14,23 +15,23 @@
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ $pr ? __('Price request').' '.$pr->code() : __('New price request') }}</h1>
+            <h1>{{ $pr ? __('Tender').' '.$pr->code() : __('New tender') }}</h1>
             <div class="sub">{{ __('Each supplier offers its own models and prices. A different model than asked is marked as a substitute.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('price-requests.index') }}">← {{ __('Price requests') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('tenders.index') }}">← {{ __('Tenders') }}</a></div>
     </div>
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
 
-    <form method="POST" action="{{ $pr ? route('price-requests.update', $pr) : route('price-requests.store') }}">
+    <form method="POST" action="{{ $pr ? route('tenders.update', $pr) : route('tenders.store') }}">
         @csrf
         @if ($pr) @method('PUT') @endif
         <div class="card mb16">
             <h3>{{ __('Document') }}</h3>
             <div class="grid g3">
                 <div class="fld"><label for="reply_by">{{ __('Reply by') }}</label><input id="reply_by" type="date" name="reply_by" value="{{ $in('reply_by') }}" min="{{ today()->toDateString() }}"></div>
-                <div class="fld" style="grid-column:span 2"><label for="comment">{{ __('Comment') }}</label><input id="comment" name="comment" value="{{ $in('comment') }}" maxlength="1000"></div>
             </div>
+            <div class="fld"><label for="comment">{{ __('Terms of the tender') }}</label><textarea id="comment" name="comment" rows="4" maxlength="5000" placeholder="{{ __('For example: payment terms, delivery address and dates, warranty, documents you need') }}">{{ $in('comment') }}</textarea></div>
             <div class="fld">
                 <label>{{ __('Suppliers') }}</label>
                 @forelse ($suppliers as $id => $name)
@@ -88,6 +89,34 @@
             </table></div>
             <datalist id="pr-items">@foreach ($items as $it)<option value="{{ $it->name }}" data-cat="{{ $it->consumable_category_id }}"></option>@endforeach</datalist>
             <button type="button" class="btn sm" data-add-row="pr-goods">＋ {{ __('Add row') }}</button>
+        </div>
+
+        <div class="card mb16">
+            <h3>{{ __('Services') }}</h3>
+            @if ($options->isEmpty())
+                <p class="small muted">{{ __('No installed devices yet: services are asked for the models installed at your branches.') }}</p>
+            @else
+                <p class="small muted">{{ __('Maintenance and repair of your installed devices. The services you choose become a service agreement with that supplier.') }}</p>
+                <div class="grid g3">
+                    <div class="fld"><label for="service_from">{{ __('From') }}</label><input id="service_from" type="date" name="service_from" value="{{ $in('service_from') }}"></div>
+                    <div class="fld"><label for="service_to">{{ __('To') }}</label><input id="service_to" type="date" name="service_to" value="{{ $in('service_to') }}"></div>
+                </div>
+                <div class="tbl"><table>
+                    <thead><tr><th>{{ __('Model') }}</th><th>{{ __('Installed') }}</th><th>{{ __('Services') }}</th></tr></thead>
+                    <tbody>
+                        @foreach ($options as $productId => $o)
+                            <tr>
+                                <td>{{ $o['product']->name }}</td>
+                                <td>{{ $o['quantity'] }}</td>
+                                <td>
+                                    @foreach ($o['templates'] as $t)<label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|{{ $t->id }}" @checked(in_array($productId.'|'.$t->id, $asked, true))> {{ $t->label() }}</label>@endforeach
+                                    <label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|repair" @checked(in_array($productId.'|repair', $asked, true))> {{ __('Repair') }}</label>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table></div>
+            @endif
         </div>
 
         <div class="acts">

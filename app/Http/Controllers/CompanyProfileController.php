@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Holding;
 use App\Models\Region;
 use App\Support\Address;
+use App\Support\Logo;
 use App\Support\MapLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,6 +55,8 @@ class CompanyProfileController extends Controller
             'map_url' => MapLink::rules(),
             'handover_badge' => ['sometimes', 'boolean'], // shown to approved retail chains
             'hidden' => ['sometimes', 'boolean'],
+            'logo' => Logo::rules(),
+            'remove_logo' => ['sometimes', 'boolean'],
         ], [
             'tax_id.regex' => __('INN must be 9 digits (or a 14-digit PINFL).'),
             'city_id.exists' => __('Choose a city in the selected region.'),
@@ -73,7 +76,14 @@ class CompanyProfileController extends Controller
             'address' => Address::compose($data['region_id'], $data['city_id'] ?? null, $data['district'] ?? null),
             'brand' => $data['brand'] ?? null,
             ...MapLink::fields($data['map_url'] ?? null),
-        ])->save();
+        ]);
+        if ($request->hasFile('logo')) {
+            $company->logo = Logo::store($request->file('logo'), $holding->id, $company->logo);
+        } elseif ($request->boolean('remove_logo')) {
+            Logo::delete($company->logo);
+            $company->logo = null;
+        }
+        $company->save();
 
         $holding->name = $data['name'];
         $holding->hidden = $data['hidden'] ?? $holding->hidden;

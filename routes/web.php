@@ -27,7 +27,6 @@ use App\Http\Controllers\MaintenanceTemplateController;
 use App\Http\Controllers\MovementController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PartController;
-use App\Http\Controllers\PriceRequestController;
 use App\Http\Controllers\PublicDeviceController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReceiptController;
@@ -40,9 +39,11 @@ use App\Http\Controllers\ServiceRequestController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockImportController;
 use App\Http\Controllers\StocktakeController;
+use App\Http\Controllers\SupplierReviewController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\TelegramController;
+use App\Http\Controllers\TenderController;
 use App\Http\Controllers\TicketController;
 use App\Http\Middleware\SetLocale;
 use App\Models\Role;
@@ -169,18 +170,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock/{asset}', [StockController::class, 'show'])->name('stock.show');
 
         // Sales between two companies: the seller's documents, and the client's side of them.
-        // Price requests (chain) and offers (supplier), decided 2026-12-22.
+        // Tenders (chain) and offers (supplier), decided 2026-12-22.
         Route::middleware('can:purchasing.manage')->group(function () {
-            Route::get('/price-requests', [PriceRequestController::class, 'index'])->name('price-requests.index');
-            Route::get('/price-requests/create', [PriceRequestController::class, 'create'])->name('price-requests.create');
-            Route::post('/price-requests', [PriceRequestController::class, 'store'])->name('price-requests.store');
-            Route::get('/price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
-            Route::get('/price-requests/{priceRequest}/edit', [PriceRequestController::class, 'edit'])->name('price-requests.edit');
-            Route::put('/price-requests/{priceRequest}', [PriceRequestController::class, 'update'])->name('price-requests.update');
-            Route::post('/price-requests/{priceRequest}/send', [PriceRequestController::class, 'send'])->name('price-requests.send');
-            Route::post('/price-requests/{priceRequest}/accept', [PriceRequestController::class, 'accept'])->name('price-requests.accept');
-            Route::post('/price-requests/{priceRequest}/close', [PriceRequestController::class, 'close'])->name('price-requests.close');
-            Route::delete('/price-requests/{priceRequest}', [PriceRequestController::class, 'destroy'])->name('price-requests.destroy');
+            Route::get('/tenders', [TenderController::class, 'index'])->name('tenders.index');
+            Route::get('/tenders/create', [TenderController::class, 'create'])->name('tenders.create');
+            Route::post('/tenders', [TenderController::class, 'store'])->name('tenders.store');
+            Route::get('/tenders/{tender}', [TenderController::class, 'show'])->name('tenders.show');
+            Route::get('/tenders/{tender}/edit', [TenderController::class, 'edit'])->name('tenders.edit');
+            Route::put('/tenders/{tender}', [TenderController::class, 'update'])->name('tenders.update');
+            Route::post('/tenders/{tender}/send', [TenderController::class, 'send'])->name('tenders.send');
+            Route::post('/tenders/{tender}/accept', [TenderController::class, 'accept'])->name('tenders.accept');
+            Route::post('/tenders/{tender}/close', [TenderController::class, 'close'])->name('tenders.close');
+            Route::delete('/tenders/{tender}', [TenderController::class, 'destroy'])->name('tenders.destroy');
         });
         Route::middleware('can:offers.manage')->group(function () {
             Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
@@ -265,6 +266,10 @@ Route::middleware('auth')->group(function () {
 
         // Companies on Ventory, and the sellers a client chose.
         Route::get('/companies', [CompanyListController::class, 'index'])->name('companies.index');
+        // Supplier ratings by chains that bought from it (decided 2026-12-22).
+        Route::get('/companies/{supplier}/reviews', [SupplierReviewController::class, 'show'])->name('companies.reviews');
+        Route::post('/companies/{supplier}/reviews', [SupplierReviewController::class, 'store'])->name('companies.reviews.store');
+        Route::post('/reviews/{review}/reply', [SupplierReviewController::class, 'reply'])->name('reviews.reply');
 
         // Service centers and repair requests (module 05).
         Route::middleware('can:service.partners')->group(function () {

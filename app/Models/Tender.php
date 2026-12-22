@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A chain's price request (PR-000001) to several connected suppliers. Only the chain sees it;
+ * A chain's tender (TN-000001) to several connected suppliers. Only the chain sees it;
  * each supplier reads its own offer's copy. Changes go through App\Services\OfferService.
  */
-class PriceRequest extends Model
+class Tender extends Model
 {
     use BelongsToTenant, HasUlids;
 
@@ -27,13 +27,13 @@ class PriceRequest extends Model
 
     public const BADGES = [self::DRAFT => 'b-gry', self::SENT => 'b-amb', self::CLOSED => 'b-grn'];
 
-    protected $fillable = ['holding_id', 'number', 'status', 'reply_by', 'comment', 'lines', 'goods', 'suppliers', 'user_id', 'sent_at', 'closed_at'];
+    protected $fillable = ['holding_id', 'number', 'status', 'reply_by', 'comment', 'lines', 'goods', 'services', 'service_from', 'service_to', 'suppliers', 'user_id', 'sent_at', 'closed_at'];
 
     protected $attributes = ['status' => self::DRAFT];
 
     protected function casts(): array
     {
-        return ['reply_by' => 'date', 'sent_at' => 'datetime', 'closed_at' => 'datetime', 'lines' => 'array', 'goods' => 'array', 'suppliers' => 'array'];
+        return ['reply_by' => 'date', 'service_from' => 'date', 'service_to' => 'date', 'services' => 'array', 'sent_at' => 'datetime', 'closed_at' => 'datetime', 'lines' => 'array', 'goods' => 'array', 'suppliers' => 'array'];
     }
 
     public function offers(): HasMany
@@ -43,6 +43,6 @@ class PriceRequest extends Model
 
     public function code(): string
     {
-        return sprintf('PR-%06d', $this->number);
+        return sprintf('TN-%06d', $this->number);
     }
 }

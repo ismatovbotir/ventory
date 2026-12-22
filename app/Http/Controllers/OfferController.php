@@ -60,6 +60,9 @@ class OfferController extends Controller
             'goods.*.consumable_id' => ['nullable', 'string', 'max:26'],
             'goods.*.price_all' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'goods.*.price_part' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'services' => ['nullable', 'array'],
+            'services.*.price_all' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
+            'services.*.price_part' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'save' => ['nullable', 'in:draft,send'],
         ]);
         $send = ($data['save'] ?? 'send') === 'send';

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\MaintenancePerformer;
+use App\Models\Offer;
 use App\Models\Product;
 use App\Models\ServiceAgreement;
 use App\Models\ServiceAgreementLine;
@@ -173,6 +174,28 @@ class ServiceAgreements
             $agreement->update(['state' => ServiceAgreement::REJECTED, 'version' => $agreement->version + 1, 'reason' => $reason]);
             $this->tell($agreement, $agreement->center_holding_id, 'rejected', $by);
         });
+    }
+
+    /**
+     * An agreement from a tender: the chain chose this supplier's services in its offer. The tender was the request and the
+     * offer the terms, so it is in force at once (all branches, the tender's period, the offer's number and prices).
+     *
+     * @param  array  $lines  [product_id, model, quantity, service, maintenance_template_id, offered, price]
+     */
+    public function fromTender(Offer $offer, array $lines, CarbonInterface $from, CarbonInterface $to, User $by): ServiceAgreement
+    {
+        $link = ServiceLink::where('holding_id', $by->holding_id)->where('center_holding_id', $offer->holding_id)->where('status', ServiceLink::ACTIVE)->first()
+            ?? $this->fail(__('This company is not connected to you.'), 'pick');
+        $agreement = ServiceAgreement::create([
+            'holding_id' => $by->holding_id, 'service_link_id' => $link->id, 'center_holding_id' => $offer->holding_id, 'user_id' => $by->id, 'version' => 1,
+            'state' => ServiceAgreement::OFFERED, 'number' => $offer->code(), 'starts_on' => $from, 'ends_on' => $to, 'all_branches' => true,
+            'comment' => $offer->request['code'] ?? null,
+        ]);
+        $agreement->lines()->createMany($lines);
+        $this->inForce($agreement->load('lines'), $by);
+        $this->tell($agreement, $agreement->center_holding_id, 'accepted', $by);
+
+        return $agreement;
     }
 
     /** The client ends it early: $on is the last day. */

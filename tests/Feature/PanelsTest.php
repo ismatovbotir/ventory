@@ -23,7 +23,7 @@ class PanelsTest extends TestCase
     {
         $this->actingAs($this->ownerOf('retail'))->withSession(['locale' => 'en'])->get('/home')->assertOk()
             ->assertSee('Devices')->assertSee('Suppliers')->assertSee('Users and roles')
-            ->assertDontSee('Repair requests')->assertDontSee('Tenders');
+            ->assertSee('Tenders')->assertDontSee('Repair requests')->assertDontSee('Sales documents');
     }
 
     public function test_supplier_panel(): void

@@ -1,11 +1,12 @@
-{{-- The chain's price request; once sent, the comparison: one column per supplier, one supplier picked per line. --}}
+{{-- The chain's tender; once sent, the comparison: one column per supplier, one supplier picked per line. --}}
 @extends('layouts.app')
 
 @section('title', $pr->code())
 
 @php
     $N = fn ($v) => number_format((float) $v, 0, '.', ' ');
-    $rows = [...array_map(fn ($l) => ['p:'.$l['key'], $l, 'lines'], $pr->lines), ...array_map(fn ($g) => ['g:'.$g['key'], $g, 'goods'], $pr->goods)];
+    $rows = [...array_map(fn ($l) => ['p:'.$l['key'], $l, 'lines'], $pr->lines), ...array_map(fn ($g) => ['g:'.$g['key'], $g, 'goods'], $pr->goods),
+        ...array_map(fn ($s) => ['s:'.$s['key'], $s + ['name' => $s['model'].' · '.$s['label']], 'services'], $pr->services ?? [])];
     $picking = $pr->status === 'sent' && $offers->contains(fn ($o) => $o->isValid());
     // The lowest "all" price on each line, among valid offers.
     $best = [];
@@ -15,9 +16,9 @@
     }
     $item = function ($offer, $key) {
         [$kind, $k] = explode(':', $key, 2);
-        $row = ($kind === 'p' ? $offer->lines : $offer->goods)[$k] ?? null;
+        $row = ($offer->{\App\Models\Offer::KINDS[$kind]} ?? [])[$k] ?? null;
         if (! $row) return null;
-        $snap = $kind === 'p' ? ($offer->snapshot['products'][$row['product_id']] ?? []) : ($offer->snapshot['consumables'][$row['consumable_id']] ?? []);
+        $snap = match ($kind) { 'p' => $offer->snapshot['products'][$row['product_id']] ?? [], 'g' => $offer->snapshot['consumables'][$row['consumable_id']] ?? [], default => ['name' => __('Can do')] };
 
         return $row + ['name' => $snap['name'] ?? '—', 'brand' => $snap['brand'] ?? null, 'description' => $snap['description'] ?? null];
     };
@@ -26,22 +27,23 @@
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ __('Price request') }} <span class="mono">{{ $pr->code() }}</span> <span class="badge {{ \App\Models\PriceRequest::BADGES[$pr->status] }}">{{ __('pr.'.$pr->status) }}</span></h1>
-            <div class="sub">@if ($pr->reply_by){{ __('Reply by') }} {{ $pr->reply_by->format('d.m.Y') }} · @endif{{ __('Sent to :count suppliers', ['count' => count($pr->suppliers)]) }}@if ($pr->comment) · {{ $pr->comment }}@endif</div>
+            <h1>{{ __('Tender') }} <span class="mono">{{ $pr->code() }}</span> <span class="badge {{ \App\Models\Tender::BADGES[$pr->status] }}">{{ __('tender.'.$pr->status) }}</span></h1>
+            <div class="sub">@if ($pr->reply_by){{ __('Reply by') }} {{ $pr->reply_by->format('d.m.Y') }} · @endif{{ __('Sent to :count suppliers', ['count' => count($pr->suppliers)]) }}</div>
         </div>
         <div class="acts">
             @if ($pr->status === 'draft')
-                <form method="POST" action="{{ route('price-requests.destroy', $pr) }}">@csrf @method('DELETE')<button type="submit" class="btn">{{ __('Delete draft') }}</button></form>
-                <a class="btn" href="{{ route('price-requests.edit', $pr) }}">{{ __('Edit') }}</a>
-                <form method="POST" action="{{ route('price-requests.send', $pr) }}">@csrf<button type="submit" class="btn p">{{ __('Send to the suppliers') }}</button></form>
+                <form method="POST" action="{{ route('tenders.destroy', $pr) }}">@csrf @method('DELETE')<button type="submit" class="btn">{{ __('Delete draft') }}</button></form>
+                <a class="btn" href="{{ route('tenders.edit', $pr) }}">{{ __('Edit') }}</a>
+                <form method="POST" action="{{ route('tenders.send', $pr) }}">@csrf<button type="submit" class="btn p">{{ __('Send to the suppliers') }}</button></form>
             @elseif ($pr->status === 'sent')
-                <form method="POST" action="{{ route('price-requests.close', $pr) }}">@csrf<button type="submit" class="btn">{{ __('Close without buying') }}</button></form>
+                <form method="POST" action="{{ route('tenders.close', $pr) }}">@csrf<button type="submit" class="btn">{{ __('Close without buying') }}</button></form>
             @endif
-            <a class="btn" href="{{ route('price-requests.index') }}">← {{ __('Price requests') }}</a>
+            <a class="btn" href="{{ route('tenders.index') }}">← {{ __('Tenders') }}</a>
         </div>
     </div>
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
+    @if ($pr->comment)<div class="card mb16"><h3>{{ __('Terms of the tender') }}</h3><div style="white-space:pre-line">{{ $pr->comment }}</div></div>@endif
 
     @if ($pr->status === 'draft')
         <div class="card mb16">
@@ -49,7 +51,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('price-requests.accept', $pr) }}" id="compare">
+    <form method="POST" action="{{ route('tenders.accept', $pr) }}" id="compare">
         @csrf
         @foreach ($offers as $o)<input type="hidden" name="versions[{{ $o->id }}]" value="{{ $o->version }}">@endforeach
         <div class="tbl mb16">
@@ -59,22 +61,27 @@
                         <th>{{ __('Requested') }}</th>
                         @foreach ($offers as $o)
                             <th>
-                                {{ $o->supplierName() }}
+                                <x-logo :path="$o->snapshot['supplier']['logo'] ?? null" size="28" /> {{ $o->supplierName() }}
+                                @if (isset($ratings[$o->holding_id]))<div class="small"><a href="{{ route('companies.reviews', $o->holding_id) }}"><x-stars :value="$ratings[$o->holding_id]['avg']" /> {{ $ratings[$o->holding_id]['avg'] }} ({{ $ratings[$o->holding_id]['count'] }})</a></div>@endif
                                 <div class="small muted">@if ($o->status === 'requested'){{ __('No answer yet') }}@else<span class="mono">{{ $o->code() }}</span> <span class="badge {{ \App\Models\Offer::BADGES[$o->status] }}">{{ __('offer.'.$o->status) }}</span>@endif</div>
                             </th>
                         @endforeach
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (['lines' => __('Models'), 'goods' => __('Consumables')] as $kindName => $heading)
+                    @foreach (['lines' => __('Models'), 'goods' => __('Consumables'), 'services' => __('Services')] as $kindName => $heading)
                         @continue(empty($pr->{$kindName}))
                         <tr><td colspan="{{ 1 + $offers->count() }}" class="small b muted">{{ $heading }}</td></tr>
                         @foreach ($rows as [$key, $line, $kind])
                             @continue($kind !== $kindName)
                             <tr>
                                 <td>
-                                    <span class="b">{{ $line['name'] }}</span> × {{ $kind === 'lines' ? $line['quantity'] : rtrim(rtrim(number_format($line['quantity'], 3, '.', ''), '0'), '.') }}
-                                    <div class="small muted">{{ $categories[$line[$kind === 'lines' ? 'category_id' : 'consumable_category_id']]?->label() ?? '' }}@if (! empty($line['brand_id'])) · {{ $brands[$line['brand_id']] ?? '' }}@endif</div>
+                                    <span class="b">{{ $line['name'] }}</span> × {{ $kind === 'goods' ? rtrim(rtrim(number_format($line['quantity'], 3, '.', ''), '0'), '.') : $line['quantity'] }}
+                                    @if ($kind === 'services')
+                                        <div class="small muted">{{ __('devices; price per device, each time') }} · {{ $pr->service_from?->format('d.m.Y') }} – {{ $pr->service_to?->format('d.m.Y') }}</div>
+                                    @else
+                                        <div class="small muted">{{ $categories[$line[$kind === 'lines' ? 'category_id' : 'consumable_category_id']]?->label() ?? '' }}@if (! empty($line['brand_id'])) · {{ $brands[$line['brand_id']] ?? '' }}@endif</div>
+                                    @endif
                                     @if ($picking)<label class="small muted"><input type="radio" name="pick[{{ $key }}]" value="" checked> {{ __('Don’t buy') }}</label>@endif
                                 </td>
                                 @foreach ($offers as $o)
@@ -125,7 +132,7 @@
                         @if ($pr->status === 'closed')
                             <tr>
                                 <td class="b">{{ __('Accepted') }}</td>
-                                @foreach ($offers as $o)<td class="b">{{ $o->status === 'accepted' ? $N($o->chosenTotal()) : '—' }}</td>@endforeach
+                                @foreach ($offers as $o)<td class="b">{{ $o->status === 'accepted' ? $N($o->chosenTotal()) : '—' }}@if ($o->service_agreement_id)<div class="small"><a href="{{ route('agreements.show', $o->service_agreement_id) }}">{{ __('Service agreement') }}</a></div>@endif</td>@endforeach
                             </tr>
                         @endif
                     @endif
