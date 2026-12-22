@@ -27,6 +27,7 @@ use App\Http\Controllers\MaintenanceTemplateController;
 use App\Http\Controllers\MovementController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\PublicDeviceController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReceiptController;
@@ -339,6 +340,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/locations', [LocationController::class, 'store'])->name('locations.store');
         Route::get('/locations/{location}', [LocationController::class, 'show'])->name('locations.show');
         Route::get('/locations/{location}/codes', [AreaController::class, 'codes'])->name('locations.codes');
+        // What a place's QR code opens: the place, its responsible person and its devices.
+        Route::get('/p/{code}', [PlaceController::class, 'show'])->name('places.show');
         Route::put('/locations/{location}', [LocationController::class, 'update'])->name('locations.update');
         Route::delete('/locations/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
         // Areas and spots inside a branch (on the location's page).

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', __('QR codes of areas and spots'))
+@section('title', __('QR codes of places'))
 
 @section('content')
     <div class="ph no-print">
         <div>
-            <h1>{{ __('QR codes of areas and spots') }}</h1>
-            <div class="sub">{{ $branch->name }} · {{ __('Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.') }}</div>
+            <h1>{{ __('QR codes of places') }}</h1>
+            <div class="sub">{{ $branch->name }} · {{ __('Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.') }}</div>
         </div>
         <div class="acts">
             <button type="button" class="btn p" onclick="window.print()">⎙ {{ __('Print') }}</button>
@@ -21,10 +21,10 @@
                 <div class="plc-qr">{!! \App\Support\Qr::svg(\App\Support\PlaceCode::of($place), 200) !!}</div>
                 <div class="plc-text">
                     <div class="plc-co">{{ $company?->brand ?: $company?->name }}</div>
-                    <div>{{ $branch->name }}</div>
-                    @if ($place->id !== $area->id)<div>{{ $area->name }}</div>@endif
+                    @if ($area)<div>{{ $branch->name }}</div>@endif
+                    @if ($area && $place->id !== $area->id)<div>{{ $area->name }}</div>@endif
                     <div class="plc-name">{{ $place->name }}</div>
-                    <div class="plc-id">{{ \App\Support\PlaceCode::of($place) }}</div>
+                    <div class="plc-id">{{ strtoupper($place->id) }}</div>
                 </div>
             </div>
         @endforeach

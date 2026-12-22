@@ -172,7 +172,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - All rules are in `App\Services\HandoverService`. With the badge on: `create()` → `waiting`, `confirm()` with the badge (receiver; for `return` the person giving back) → `confirmed`, or `cancel()` → `cancelled`. Devices move only through `StockService::handOver()` (movements `issue`, `assign`, `return` with the document code).
 - Devices of a waiting document are **reserved**: `StockService::assertFree()` refuses every other move. Call it in any new code that moves devices.
 - `assign` without a place keeps area and spot. In tests, use the `HandsOver` trait (`handTo()`) to make a person responsible.
-- **QR codes of areas and spots** (`/locations/{id}/codes`, `App\Support\PlaceCode`) hold their ULID: scanned on a handover they choose the place, in the Devices search they show what is there. Not secret, never a confirmation.
+- **QR codes of places** (`/locations/{id}/codes`, `App\Support\PlaceCode`): every warehouse, branch, area and spot. A code is the link `/p/{ULID}` (`PlaceController`): the place, its responsible person (warehouse: its user; branch: its main area's person; area: its person; spot: its area's) and the devices there with each one's responsible person, for signed-in users who may see the place (others 404, guests sign in first). Scanners (handover, inventory count, Devices search) take the link or a bare ULID (`PlaceCode::id()`), so older labels still work. Not secret, never a confirmation.
 - Permissions: `handovers.manage` (make, cancel), `handovers.confirm` (also branch staff). Confirming is throttled.
 
 ## Labels

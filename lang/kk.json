@@ -1190,8 +1190,6 @@
     "Model, part number or code": "Модель, бөлшек нөмірі не код",
     "A person receives devices only with a handover.": "Адам құрылғыларды тек тапсыру арқылы алады.",
     "Before the repair": "Жөндеуге дейін",
-    "QR codes of areas and spots": "Аймақтар мен орындардың QR-кодтары",
-    "Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.": "Оларды орнына жапсырыңыз. Орынды таңдау үшін Тапсыру бетінде, онда не бар екенін көру үшін Құрылғылар іздеуінде сканерлеңіз.",
     "Print QR codes": "QR-кодтарды басып шығару",
     "QR code": "QR-код",
     "Empty: the devices stay where they are.": "Бос болса: құрылғылар орнында қалады.",
@@ -1566,5 +1564,9 @@
     "Enter what you need and choose its category.": "Не керек екенін жазып, санатын таңдаңыз.",
     "Enter what you need, its category and the quantity.": "Не керек екенін, санатын және санын енгізіңіз.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Әзірге жолдар жоқ. Оларды жоғарыда қосыңыз немесе Модельдер каталогында модельдерді белгілеп, «Тендер жасау» батырмасын басыңыз.",
-    "No lines yet.": "Әзірге жолдар жоқ."
+    "No lines yet.": "Әзірге жолдар жоқ.",
+    "QR codes of places": "Орындардың QR кодтары",
+    "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Оларды орнына жапсырыңыз. Телефонмен сканерлегенде код онда не барын және кім жауапты екенін ашады; Тапсыруда орынды таңдайды.",
+    "No devices here.": "Мұнда құрылғылар жоқ.",
+    "Spot": "Орын"
 }

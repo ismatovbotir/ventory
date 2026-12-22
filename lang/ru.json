@@ -1190,8 +1190,6 @@
     "Model, part number or code": "Модель, номер детали или код",
     "A person receives devices only with a handover.": "Человек получает устройства только через передачу.",
     "Before the repair": "До ремонта",
-    "QR codes of areas and spots": "QR-коды зон и мест",
-    "Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.": "Наклейте их на месте. Отсканируйте код в «Передаче», чтобы выбрать место, или в поиске на странице «Устройства», чтобы увидеть, что там находится.",
     "Print QR codes": "Печать QR-кодов",
     "QR code": "QR-код",
     "Empty: the devices stay where they are.": "Пусто: устройства остаются на своих местах.",
@@ -1566,5 +1564,9 @@
     "Enter what you need and choose its category.": "Укажите, что нужно, и выберите категорию.",
     "Enter what you need, its category and the quantity.": "Укажите, что нужно, категорию и количество.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Строк пока нет. Добавьте их выше или отметьте модели в каталоге моделей и нажмите «Создать тендер».",
-    "No lines yet.": "Строк пока нет."
+    "No lines yet.": "Строк пока нет.",
+    "QR codes of places": "QR-коды мест",
+    "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Наклейте их на месте. При сканировании телефоном код открывает, что там есть и кто ответственный; в передаче он выбирает место.",
+    "No devices here.": "Здесь нет устройств.",
+    "Spot": "Место"
 }

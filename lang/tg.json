@@ -1190,8 +1190,6 @@
     "Model, part number or code": "Модел, рақами қисм ё рамз",
     "A person receives devices only with a handover.": "Шахс дастгоҳҳоро танҳо бо супоридан мегирад.",
     "Before the repair": "Пеш аз таъмир",
-    "QR codes of areas and spots": "Рамзҳои QR-и бахшҳо ва ҷойҳо",
-    "Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.": "Онҳоро дар ҷояш часпонед. Барои интихоби ҷой дар «Супоридан» ва барои дидани он чи дар он ҷост, дар ҷустуҷӯи «Дастгоҳҳо» скан кунед.",
     "Print QR codes": "Чопи рамзҳои QR",
     "QR code": "Рамзи QR",
     "Empty: the devices stay where they are.": "Холӣ: дастгоҳҳо дар ҷояшон мемонанд.",
@@ -1566,5 +1564,9 @@
     "Enter what you need and choose its category.": "Чӣ лозим аст нависед ва категорияашро интихоб кунед.",
     "Enter what you need, its category and the quantity.": "Чӣ лозим, категория ва миқдорро ворид кунед.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "Ҳоло сатрҳо нест. Онҳоро дар боло илова кунед ё дар Феҳристи моделҳо моделҳоро қайд карда, «Сохтани тендер»-ро пахш кунед.",
-    "No lines yet.": "Ҳоло сатрҳо нест."
+    "No lines yet.": "Ҳоло сатрҳо нест.",
+    "QR codes of places": "Рамзҳои QR-и ҷойҳо",
+    "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Онҳоро дар ҷояш часпонед. Ҳангоми скан бо телефон рамз нишон медиҳад, ки дар он ҷо чӣ ҳаст ва кӣ масъул аст; дар Супоридан ҷойро интихоб мекунад.",
+    "No devices here.": "Дар ин ҷо дастгоҳ нест.",
+    "Spot": "Ҷой"
 }

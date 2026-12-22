@@ -1190,8 +1190,6 @@
     "Model, part number or code": "Model, part number or code",
     "A person receives devices only with a handover.": "A person receives devices only with a handover.",
     "Before the repair": "Before the repair",
-    "QR codes of areas and spots": "QR codes of areas and spots",
-    "Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.": "Stick them at the place. Scan one on Handover to choose the place, or in the search on Devices to see what is there.",
     "Print QR codes": "Print QR codes",
     "QR code": "QR code",
     "Empty: the devices stay where they are.": "Empty: the devices stay where they are.",
@@ -1566,5 +1564,9 @@
     "Enter what you need and choose its category.": "Enter what you need and choose its category.",
     "Enter what you need, its category and the quantity.": "Enter what you need, its category and the quantity.",
     "No lines yet. Add them above, or tick models in Model catalog and press Create tender.": "No lines yet. Add them above, or tick models in Model catalog and press Create tender.",
-    "No lines yet.": "No lines yet."
+    "No lines yet.": "No lines yet.",
+    "QR codes of places": "QR codes of places",
+    "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.": "Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.",
+    "No devices here.": "No devices here.",
+    "Spot": "Spot"
 }

@@ -8,6 +8,7 @@ use App\Models\AssetMovement;
 use App\Models\Branch;
 use App\Models\Handover;
 use App\Models\Spot;
+use App\Models\Warehouse;
 use App\Support\PlaceCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,10 +84,11 @@ class AreaController extends Controller
     /** QR codes to print: every area and spot of the branch, or one (?place=a:<id> | s:<id>). */
     public function codes(Request $request, string $location): View
     {
-        $branch = Branch::visibleTo($request->user())->with('areas.spots')->findOrFail($location);
+        // A warehouse has only its own code; a branch its own, then its areas and spots.
+        $branch = Branch::visibleTo($request->user())->with('areas.spots')->find($location) ?? Warehouse::visibleTo($request->user())->findOrFail($location);
         $only = $request->validate(['place' => ['nullable', 'string', 'max:30']])['place'] ?? null;
-        $places = $branch->areas->flatMap(fn ($area) => [[$area, $area], ...$area->spots->map(fn ($spot) => [$spot, $area])])
-            ->when($only, fn ($all) => $all->filter(fn ($p) => PlaceCode::value($p[0]) === $only));
+        $places = collect([[$branch, null]])->concat($branch->isWarehouse() ? [] : $branch->areas->flatMap(fn ($area) => [[$area, $area], ...$area->spots->map(fn ($spot) => [$spot, $area])]))
+            ->when($only, fn ($all) => $all->filter(fn ($p) => $p[1] && PlaceCode::value($p[0]) === $only));
         abort_if($places->isEmpty(), 404);
 
         return view('locations.codes', ['branch' => $branch, 'places' => $places, 'single' => $only !== null, 'company' => $request->user()->holding->company]);

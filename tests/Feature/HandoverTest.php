@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\LabelService;
 use App\Services\StockService;
+use App\Support\PlaceCode;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -291,9 +292,25 @@ class HandoverTest extends TestCase
         $this->give(['A1'], $this->cashier);
         $this->followingRedirects()->get('/stock?q='.$code)->assertOk()->assertSee('A1')->assertSee('Main area · Kassa 3')->assertDontSee(route('stock.show', $this->unit('A2')), false);
 
+        // The QR holds the link to the place's page; scanners take the link too.
+        $link = PlaceCode::of($this->kassa);
+        $this->assertSame(route('places.show', $code), $link);
+        $this->getJson('/handovers/lookup?type=give&code='.urlencode($link))->assertJsonPath('place.value', 's:'.$this->kassa->id);
+        $this->get("/locations/{$this->branch->id}/codes")->assertSee(strtoupper($this->branch->id));
+
+        // The page: the place, its responsible person, the devices there and who answers for each.
+        $area->update(['employee_id' => $this->guard->id]);
+        $this->get($link)->assertOk()->assertSee('Kassa 3')->assertSee($this->guard->name)->assertSee('A1')->assertSee($this->cashier->name)->assertDontSee('>A2<', false);
+        $this->get(route('places.show', strtoupper($area->id)))->assertOk()->assertSee('A1');
+        $this->get(route('places.show', strtoupper($this->branch->id)))->assertOk()->assertSee('A1')->assertSee($this->guard->name);
+        $this->get('/p/NOTACODE')->assertNotFound();
+
         // Another company finds nothing.
         $this->actingAs(User::factory()->create());
         $this->getJson('/handovers/lookup?type=give&code='.$code)->assertExactJson(['place' => null, 'devices' => []]);
         $this->get("/locations/{$this->branch->id}/codes")->assertNotFound();
+        $this->get($link)->assertNotFound();
+        auth()->logout();
+        $this->get($link)->assertRedirect('/login');
     }
 }

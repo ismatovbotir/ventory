@@ -21,6 +21,7 @@
                     @foreach ($others as $o)<option value="{{ route('locations.show', $o->id) }}" @selected($o->id === $location->id)>{{ $o->name }}</option>@endforeach
                 </select>
             @endif
+            <a class="btn" href="{{ route('locations.codes', $location->id) }}" title="{{ __('QR code') }}">▦ {{ __('QR code') }}</a>
             @if ($wh)
                 @can('stock.manage')<a class="btn" href="{{ route('stock.create', ['warehouse_id' => $location->id]) }}">＋ {{ __('Receive devices') }}</a>@endcan
             @else
