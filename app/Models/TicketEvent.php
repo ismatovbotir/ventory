@@ -50,7 +50,7 @@ class TicketEvent extends Model
             'status' => __(':from → :to', ['from' => __('ticket.'.$this->from), 'to' => __('ticket.'.$this->to)]),
             'comment' => __('Comment'),
             'issued' => __('Issued to the branch: :what', ['what' => $d['what'] ?? '']),
-            'service' => __('Sent to a service center: :code', ['code' => $d['code'] ?? '']),
+            'service' => __('Sent to a supplier: :code', ['code' => $d['code'] ?? '']),
             default => $this->type,
         };
     }

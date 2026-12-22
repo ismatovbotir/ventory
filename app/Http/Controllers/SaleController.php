@@ -133,6 +133,6 @@ class SaleController extends Controller
 
     private function seller(Request $request): void
     {
-        abort_unless((bool) $request->user()->holding?->hasType('seller'), 403);
+        abort_unless((bool) $request->user()->holding?->hasType('supplier'), 403);
     }
 }

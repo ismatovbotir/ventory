@@ -7,7 +7,7 @@ use App\Models\Consumable;
 use App\Models\Holding;
 use App\Models\Product;
 use App\Models\Sale;
-use App\Models\SellerLink;
+use App\Models\ServiceLink;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Support\Collection;
@@ -26,14 +26,14 @@ class SaleService
     public function __construct(private StockService $stock, private ConsumableService $consumables) {}
 
     /**
-     * Clients of this seller: approved companies that chose it (SellerLink), by name. Sales go only to them.
+     * Clients of this supplier: approved companies connected to it (an active ServiceLink: one connection for service and sales), by name. Sales go only to them.
      *
      * @return Collection<string, array{id: string, name: string, inn: string}> by id
      */
     public function clients(User $by): Collection
     {
-        $ids = Holding::whereKey(SellerLink::withoutGlobalScope('tenant')->where('seller_holding_id', $by->holding_id)->pluck('holding_id'))
-            ->where('status', Holding::ACTIVE)->pluck('id');
+        $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('center_holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->pluck('holding_id'))
+            ->where('status', Holding::ACTIVE)->whereJsonContains('types', 'retail')->pluck('id');
 
         return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name', 'tax_id'])->unique('holding_id')->sortBy('name')
             ->mapWithKeys(fn (Company $c) => [$c->holding_id => ['id' => $c->holding_id, 'name' => $c->name, 'inn' => $c->tax_id]]);
@@ -62,7 +62,7 @@ class SaleService
         }
         $this->assertItems($lines, $goods);
 
-        $buyer = filled($data['buyer_id'] ?? null) ? $this->clients($by)[$data['buyer_id']] ?? $this->fail('buyer_id', __('This company has not chosen you as a seller.')) : null;
+        $buyer = filled($data['buyer_id'] ?? null) ? $this->clients($by)[$data['buyer_id']] ?? $this->fail('buyer_id', __('This company is not connected to you.')) : null;
         $fields = [
             'status' => Sale::DRAFT, 'buyer_holding_id' => $buyer['id'] ?? null, 'buyer_inn' => $buyer['inn'] ?? null, 'date' => $data['date'] ?? today(),
             'invoice_number' => $data['invoice_number'] ?? null, 'warranty_until' => $data['warranty_until'] ?? null, 'comment' => $data['comment'] ?? null,
@@ -100,7 +100,7 @@ class SaleService
             // Looked up again: the client may have removed this seller since the draft was saved.
             $client = $this->clients($by)[$sale->buyer_holding_id ?? ''] ?? null;
             if (! $client) {
-                $this->fail('buyer_id', $sale->buyer_holding_id ? __('This company has not chosen you as a seller.') : __('Choose the client.'));
+                $this->fail('buyer_id', $sale->buyer_holding_id ? __('This company is not connected to you.') : __('Choose the client.'));
             }
             $sale->buyer_inn = $client['inn'];
             $seller = Company::where('holding_id', $by->holding_id)->oldest()->first();
@@ -167,6 +167,8 @@ class SaleService
      */
     public function accept(Sale $sale, int $version, Warehouse $warehouse, array $products, array $goods, User $by): Sale
     {
+        abort_unless((bool) $by->holding?->keepsStock(), 403); // only chains receive devices
+
         return DB::transaction(function () use ($sale, $version, $warehouse, $products, $goods, $by) {
             $sale = $this->waiting($sale, $version, $by);
             $map = [
@@ -223,7 +225,7 @@ class SaleService
         $new = $by->can('catalog.manage') ? 'new' : null;
         $pick = function (string $kind, Collection $own) use ($sale, $earlier, $new) {
             return collect($sale->snapshot[$kind])->map(function ($item, $id) use ($kind, $own, $earlier, $new) {
-                $options = $own->filter(fn ($o) => $kind === 'products' ? $o->type === $item['type'] : $o->unit_id === $item['unit_id'])->values();
+                $options = $own->filter(fn ($o) => $this->fits($kind === 'products' ? Product::class : Consumable::class, $o, $item))->values();
                 $known = $options->firstWhere('id', $earlier[$kind][$id] ?? null)
                     ?? $options->first(fn ($o) => mb_strtolower($o->name) === mb_strtolower($item['name']));
 
@@ -231,7 +233,8 @@ class SaleService
             })->all();
         };
 
-        return ['products' => $pick('products', Product::orderBy('name')->get(['id', 'name', 'type'])), 'consumables' => $pick('consumables', Consumable::orderBy('name')->get(['id', 'name', 'unit_id']))];
+        return ['products' => $pick('products', Product::with('brand')->orderBy('name')->get(['id', 'name', 'type', 'category_id', 'brand_id'])),
+            'consumables' => $pick('consumables', Consumable::orderBy('name')->get(['id', 'name', 'unit_id', 'consumable_category_id']))];
     }
 
     /** The items of a sale by id: the snapshot of a sent one, the live catalog for a draft. */
@@ -244,9 +247,9 @@ class SaleService
         $goods = Consumable::with('unit')->whereKey(collect($sale->goods)->pluck('consumable_id')->unique()->all())->get();
 
         return [
-            'products' => $products->mapWithKeys(fn (Product $p) => [$p->id => $p->only(['name', 'official_name', 'type', 'category_id', 'brand_id', 'part_number', 'gtin',
+            'products' => $products->mapWithKeys(fn (Product $p) => [$p->id => $p->only(['name', 'official_name', 'description', 'type', 'category_id', 'brand_id', 'part_number', 'gtin',
                 'warranty_months', 'resets_counter', 'class_code', 'package_code']) + ['brand' => $p->brand?->name]])->all(),
-            'consumables' => $goods->mapWithKeys(fn (Consumable $c) => [$c->id => $c->only(['name', 'official_name', 'type', 'category_id', 'width_mm', 'height_mm', 'columns', 'mark', 'mark_mm',
+            'consumables' => $goods->mapWithKeys(fn (Consumable $c) => [$c->id => $c->only(['name', 'official_name', 'type', 'consumable_category_id', 'category_id', 'width_mm', 'height_mm', 'columns', 'mark', 'mark_mm',
                 'per_roll', 'length_m', 'unit_id', 'sku', 'class_code', 'package_code']) + ['unit' => $c->unit?->only(['uz', 'ru', 'en'])]])->all(),
         ];
     }
@@ -270,13 +273,24 @@ class SaleService
                 continue;
             }
             $own = is_string($choice) ? $model::find($choice) : null;
-            if (! $own || ($model === Product::class ? $own->type !== $item['type'] : $own->unit_id !== $item['unit_id'])) {
+            if (! $own || ! $this->fits($model, $own, $item)) {
                 $this->fail('match', __('Choose your item for “:name”.', ['name' => $item['name']]));
             }
             $map[$id] = $own->id;
         }
 
         return $map;
+    }
+
+    /**
+     * The client's own item may stand for the seller's line only when it is the same kind of thing: a model of the same
+     * type and master category (an HP computer is never stored as a scanner), a consumable with the same unit and category.
+     */
+    private function fits(string $model, Product|Consumable $own, array $item): bool
+    {
+        return $model === Product::class
+            ? $own->type === $item['type'] && (int) $own->category_id === (int) $item['category_id']
+            : $own->unit_id === $item['unit_id'] && (! isset($item['consumable_category_id']) || (int) $own->consumable_category_id === (int) $item['consumable_category_id']);
     }
 
     private function party(?Company $company): array
@@ -302,7 +316,7 @@ class SaleService
 
     private function assertSeller(User $by): void
     {
-        abort_unless((bool) $by->holding?->hasType('seller'), 403);
+        abort_unless((bool) $by->holding?->hasType('supplier'), 403);
     }
 
     private function own(Sale $sale, User $by): Sale

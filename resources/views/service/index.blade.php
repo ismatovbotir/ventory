@@ -6,10 +6,10 @@
     <div class="ph">
         <div>
             <h1>{{ __('Service requests') }}</h1>
-            <div class="sub">{{ __('Devices sent to service centers for repair') }}</div>
+            <div class="sub">{{ __('Devices sent to suppliers for repair') }}</div>
         </div>
         <div class="acts">
-            <a class="btn" href="{{ route('centers.index') }}">{{ __('Service centers') }}</a>
+            <a class="btn" href="{{ route('centers.index') }}">{{ __('Suppliers') }}</a>
             @can('service.request')<a class="btn p" href="{{ route('service.create') }}">＋ {{ __('New request') }}</a>@endcan
         </div>
     </div>

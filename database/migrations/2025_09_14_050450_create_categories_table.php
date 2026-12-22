@@ -23,6 +23,9 @@ return new class extends Migration
             // Equipment of this category uses consumables (receipt paper, labels, ribbons);
             // only these are offered in the consumable form. DirectorySeeder ticks printing devices.
             $table->boolean('uses_consumables')->default(false);
+            // A consumable category (Labels, Receipt paper…): its items are this type (Consumable::TYPES), which decides
+            // their size fields; a subcategory takes its parent's. Null = an equipment category.
+            $table->string('consumable_type', 12)->nullable();
             $table->timestamps();
         });
     }

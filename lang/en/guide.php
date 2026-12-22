@@ -13,7 +13,7 @@ return [
             'title' => '1. Getting started',
             'steps' => [
                 'Open the Ventory site and press <b>Register</b>.',
-                'Choose the <b>Company type</b>: <b>Retail chain</b> (shops that use equipment), <b>Service center</b> (repairs and maintains equipment) or <b>Equipment seller</b> (sells equipment and supplies).',
+                'Choose the <b>Company type</b>: <b>Retail chain</b> (shops that use equipment) or <b>Supplier</b> (repairs, maintains and sells equipment and supplies).',
                 'Enter your name, email and a password of at least 8 characters. You become the <b>owner</b> of the company account.',
                 'After signing up you land on the <b>Company profile</b> page.',
             ],
@@ -23,7 +23,7 @@ return [
             'title' => '2. Fill in the company profile',
             'steps' => [
                 '<b>Company name</b>: the official name, for example “SavdoMart MChJ”.',
-                '<b>INN (STIR)</b>: 9 digits. A sole trader can enter a 14-digit PINFL. <b>Hide my company from other companies</b>: tick it if other companies should not find you on <b>Companies</b>. Nobody sees your devices either way.',
+                '<b>INN (STIR)</b>: 9 digits. A sole trader can enter a 14-digit PINFL. <b>Hide my company from other companies</b>: tick it if other companies should not find you on <b>Companies</b>. Nobody sees your devices either way. Retail chains never see each other there.',
                 '<b>Contact phone</b> is required. Brand and contact email are optional. Choose the <b>Country</b>, the <b>Region</b> and then the <b>City</b>: your central warehouse is created there after approval. In <b>District</b> you can also write the street and building; the <b>Address</b> fills itself in.',
                 '<b>Latitude</b> and <b>Longitude</b> are optional: they put your office on the map.',
                 'Press <b>Send for review</b>.',
@@ -89,7 +89,7 @@ return [
         'consumables' => [
             'title' => '8. Consumables',
             'steps' => [
-                'Open <b>Consumables</b> and press <b>Add item</b>: <b>Type</b> (label, price tag, receipt paper, ribbon) and its size, unit (roll, pack…), <b>Minimum</b> stock, and <b>Fits category</b>: the equipment it is for. For labels, price tags and receipt paper, pick the <b>Size</b> from the pictures or type another one. Add your own <b>ERP code</b> and <b>Accounting code</b> if you have them. Suppliers also see <b>Class code (MXIK)</b> and <b>Package code</b>. Models in <b>Model catalog</b> have the same codes. <b>Official name</b> is the name your accountant uses in documents.',
+                'Open <b>Consumables</b> and press <b>Add item</b>: <b>Category</b> (labels, price tags, receipt paper, ribbons) and its size, unit (roll, pack…), <b>Minimum</b> stock, and <b>Fits category</b>: the equipment it is for. Pick the <b>Size</b> from the pictures; for a size or type that isn’t there, use <b>Write to Ventory</b>. Add your own <b>ERP code</b> and <b>Accounting code</b> if you have them. Suppliers also see <b>Class code (MXIK)</b> and <b>Package code</b>. Models in <b>Model catalog</b> have the same codes. <b>Official name</b> is the name your accountant uses in documents.',
                 'Deliveries come in with <b>Receive consumables</b> (menu <b>Receipts</b> → <b>Consumables</b>): one document with warehouse, supplier INN, invoice and a line per item (quantity, price). <b>Save draft</b> or <b>Post</b>. To move stock, tick an item and use <b>Move or issue</b>: transfer between warehouses, issue to a branch, or write off (with a reason).',
                 'When issuing you can type <b>For device (serial number)</b>: the item must fit that device\'s model and the device must be installed at the branch.',
                 'What is issued to a branch counts as used. Ventory shows the use per month and warns when the total stock falls below the minimum.',
@@ -101,18 +101,18 @@ return [
             'steps' => [
                 'Ventory prepares maintenance templates: what is tested on each kind of equipment and how often, e.g. scales every week (thermal head, buttons, zero, reference weights). See them on <b>Maintenance templates</b>.',
                 'Switch off a template you don\'t need, or press <b>Copy and change</b> to set your own steps and limits. You can also add a <b>New template</b> for a category or for specific models.',
-                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits. In the <b>Performed by</b> column on <b>Maintenance templates</b> press <b>Change</b> and choose <b>In-house</b> or <b>Outsourced</b>. Outsourcing needs an agreement: the service center and the end date come from it, and after that date the tests are in-house again. <b>Monthly summary</b> on <b>Scheduled maintenance</b> shows planned and done tests per branch.',
+                '<b>Maintenance</b> shows <b>Overdue</b>, <b>Due within 14 days</b> and <b>All planned</b>. Press <b>Run test</b>, answer every step and press <b>Save report</b>. Measurements pass automatically when they are within the limits. In the <b>Performed by</b> column on <b>Maintenance templates</b> press <b>Change</b> and choose <b>In-house</b> or <b>Outsourced</b>. Outsourcing needs an agreement: the supplier and the end date come from it, and after that date the tests are in-house again. <b>Monthly summary</b> on <b>Scheduled maintenance</b> shows planned and done tests per branch.',
                 'For thermal printers enter the print head km on the device page with <b>Enter reading</b>. Ventory predicts the next test and warns when the head is near the end of its life. Tick <b>Part replaced</b> when the head is replaced.',
             ],
             'tip' => 'Each step shows an instruction (ⓘ), e.g. how to print the test page. Photos of test prints are kept in the Telegram storage group. Reports cannot be changed; press Print to print and sign one.',
         ],
         'service' => [
-            'title' => '10. Service centers',
+            'title' => '10. Suppliers',
             'steps' => [
-                'Open <b>Service centers</b>: search by region and model. Ventory checks what each center repairs and marks it <b>Authorized</b>, <b>Certified</b> or <b>Basic</b>; the best match is first.',
-                'To outsource services, press <b>Request service</b> next to a center, tick the services each of your models needs (maintenance types, repair) and press <b>Send request</b>. The center ticks what it can do, sets a price for each and sends you its agreement; press <b>Accept</b> on <b>Service agreements</b>. The center sees model names and quantities, not your devices. <b>Connect</b> is only for sending repairs. The reports stay yours.',
-                'A repair shop that is not on Ventory: add it under <b>Center outside Ventory</b> and mark the repair steps yourself.',
-                'On <b>Service requests</b> press <b>New request</b>: serial number, center and fault. If the center sends a price, approve it under <b>Waiting for you</b>. When the device is back, choose where it goes under <b>Device is back</b>: the same branch and spot, a warehouse, or write-off.',
+                'Open <b>Suppliers</b>: search by region and model. Ventory checks what each supplier repairs and marks it <b>Authorized</b>, <b>Certified</b> or <b>Basic</b>; the best match is first.',
+                'To outsource services, press <b>Request service</b> next to a supplier, tick the services each of your models needs (maintenance types, repair) and press <b>Send request</b>. The supplier ticks what it can do, sets a price for each and sends you its agreement; press <b>Accept</b> on <b>Service agreements</b>. The supplier sees model names and quantities, not your devices. After <b>Connect</b> the supplier takes your repairs and can send you sale documents. The reports stay yours.',
+                'A repair shop that is not on Ventory: add it under <b>Supplier outside Ventory</b> and mark the repair steps yourself.',
+                'On <b>Service requests</b> press <b>New request</b>: serial number, supplier and fault. If the supplier sends a price, approve it under <b>Waiting for you</b>. When the device is back, choose where it goes under <b>Device is back</b>: the same branch and spot, a warehouse, or write-off.',
             ],
             'tip' => 'A device sent for repair shows as “at service” in stock until it is back; the request history shows who did each step and when.',
         ],
@@ -124,14 +124,14 @@ return [
                 'On a device page press <b>Replace part</b>: pick the unit <b>From stock</b> and choose <b>What happens to it</b> with the removed part (to a warehouse as faulty, or written off).',
                 '<b>Spare part replacements</b> lists every replacement with its cost. Tick <b>Warranty ends within 30 days</b> to see parts whose warranty is ending.',
             ],
-            'tip' => 'On <b>Service centers</b>, tick <b>May use our spare parts</b> to let a connected center take parts from your stock when it repairs your devices.',
+            'tip' => 'On <b>Suppliers</b>, tick <b>May use our spare parts</b> to let a connected supplier take parts from your stock when it repairs your devices.',
         ],
         'tickets' => [
             'title' => '12. Tickets',
             'steps' => [
                 'Branches ask for help with <b>Tickets</b>: press <b>New ticket</b> and choose the <b>Type</b>: a device problem (serial or inventory number), consumables or new equipment, with the quantity. On a device page, <b>Report a problem</b> opens the same form.',
                 'Warehouse staff, technicians and administrators handle tickets. Press <b>Take responsibility</b> to become the responsible person, or choose someone and press <b>Assign</b>. The tabs <b>Mine</b> and <b>Nobody responsible</b> show what needs attention. A new ticket goes to the responsible person of the warehouse that serves the branch (<b>Served by warehouse</b> on the branch).',
-                'Finish a ticket from its page: <b>Issue and close</b> gives consumables or devices to the branch from a warehouse; for a broken device use <b>Replace a spare part</b> or <b>Send to a service center</b> (the ticket waits for the repair).',
+                'Finish a ticket from its page: <b>Issue and close</b> gives consumables or devices to the branch from a warehouse; for a broken device use <b>Replace a spare part</b> or <b>Send to a supplier</b> (the ticket waits for the repair).',
                 'Statuses go New → In progress → Waiting → Done, or Rejected with a reason; a closed ticket can be reopened. The <b>History</b> keeps who opened, took, assigned, commented and changed the ticket, and when.',
             ],
             'tip' => 'Branch staff see only their branches\' tickets. Print QR labels with <b>Print labels</b> (on Devices, Model catalog and Receipts): scanning one opens a page where anyone at the branch can send a request without signing in.',
@@ -184,9 +184,10 @@ return [
         'sales' => [
             'title' => '18. Sales and purchases',
             'steps' => [
-                'A supplier and its client can do a sale inside Ventory; both must be approved companies. Selling needs the company type “Equipment seller”; chains and service centers can buy.',
-                'Selling: add what you sell to <b>Model catalog</b> and <b>Consumables</b>. Open <b>Sales documents</b>, press <b>New sale</b> and choose the <b>Client</b>: only companies that chose you on <b>Companies</b> with <b>Choose as seller</b> are listed.',
+                'A supplier and its client can do a sale inside Ventory; both must be approved companies. Selling needs the company type “Supplier”.',
+                'Selling: add what you sell to <b>Model catalog</b> and <b>Consumables</b>; describe each model in <b>Technical parameters</b>, and your clients see it in the sale. You don’t receive devices: enter the serial numbers in the sale itself. Open <b>Sales documents</b>, press <b>New sale</b> and choose the <b>Client</b>: only companies connected to you are listed (<b>Connect</b> on <b>Companies</b>, then you accept).',
                 'Add models and quantities, press <b>Serial numbers</b> on each line and scan them. Add consumables by quantity. Press <b>Send to the client</b>; until the client answers, <b>Take back the sale</b> makes it a draft again.',
+                'Prices first: on <b>Price requests</b> press <b>New price request</b>, list the models and consumables you need, tick the suppliers and press <b>Send to the suppliers</b>. Each supplier answers on <b>Offers</b> with its own products and two prices with VAT: one if you take all the lines it offered, one if you take only some; another model than asked is marked <b>substitute</b>. Open the request to compare the offers side by side, press <b>Choose</b> under one supplier on each line and <b>Accept the chosen lines</b>. Each chosen supplier presses <b>Make a sale</b>, enters the serial numbers and sends it to you.',
                 'Buying: open <b>Incoming sales</b>; a number in the menu means a sale waits for you. Check the serial numbers, choose the warehouse and which of your items each line is, then press <b>Accept</b>. The receipts are made and posted for you. To get a Telegram message about each new sale, press <b>Connect Telegram</b> there.',
                 'Something is wrong? Enter the reason and press <b>Reject</b>. The seller corrects the document and sends it again.',
             ],

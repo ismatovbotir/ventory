@@ -25,7 +25,9 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MaintenanceTemplateController;
 use App\Http\Controllers\MovementController;
+use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PartController;
+use App\Http\Controllers\PriceRequestController;
 use App\Http\Controllers\PublicDeviceController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReceiptController;
@@ -167,6 +169,26 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock/{asset}', [StockController::class, 'show'])->name('stock.show');
 
         // Sales between two companies: the seller's documents, and the client's side of them.
+        // Price requests (chain) and offers (supplier), decided 2026-12-22.
+        Route::middleware('can:purchasing.manage')->group(function () {
+            Route::get('/price-requests', [PriceRequestController::class, 'index'])->name('price-requests.index');
+            Route::get('/price-requests/create', [PriceRequestController::class, 'create'])->name('price-requests.create');
+            Route::post('/price-requests', [PriceRequestController::class, 'store'])->name('price-requests.store');
+            Route::get('/price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
+            Route::get('/price-requests/{priceRequest}/edit', [PriceRequestController::class, 'edit'])->name('price-requests.edit');
+            Route::put('/price-requests/{priceRequest}', [PriceRequestController::class, 'update'])->name('price-requests.update');
+            Route::post('/price-requests/{priceRequest}/send', [PriceRequestController::class, 'send'])->name('price-requests.send');
+            Route::post('/price-requests/{priceRequest}/accept', [PriceRequestController::class, 'accept'])->name('price-requests.accept');
+            Route::post('/price-requests/{priceRequest}/close', [PriceRequestController::class, 'close'])->name('price-requests.close');
+            Route::delete('/price-requests/{priceRequest}', [PriceRequestController::class, 'destroy'])->name('price-requests.destroy');
+        });
+        Route::middleware('can:offers.manage')->group(function () {
+            Route::get('/offers', [OfferController::class, 'index'])->name('offers.index');
+            Route::get('/offers/{offer}', [OfferController::class, 'show'])->name('offers.show');
+            Route::put('/offers/{offer}', [OfferController::class, 'update'])->name('offers.update');
+            Route::post('/offers/{offer}/decline', [OfferController::class, 'decline'])->name('offers.decline');
+            Route::post('/offers/{offer}/sale', [OfferController::class, 'sale'])->name('offers.sale');
+        });
         Route::middleware('can:sales.manage')->group(function () {
             Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
             Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
@@ -243,8 +265,6 @@ Route::middleware('auth')->group(function () {
 
         // Companies on Ventory, and the sellers a client chose.
         Route::get('/companies', [CompanyListController::class, 'index'])->name('companies.index');
-        Route::post('/companies/{seller}/seller', [CompanyListController::class, 'addSeller'])->name('companies.seller');
-        Route::delete('/companies/{seller}/seller', [CompanyListController::class, 'removeSeller'])->name('companies.seller.remove');
 
         // Service centers and repair requests (module 05).
         Route::middleware('can:service.partners')->group(function () {
@@ -259,9 +279,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/agreements/{agreement}/end', [ServiceAgreementController::class, 'end'])->name('agreements.end');
             Route::delete('/agreements/{agreement}', [ServiceAgreementController::class, 'destroy'])->name('agreements.destroy');
         });
-        Route::get('/service-centers', [ServiceCenterController::class, 'index'])->name('centers.index');
-        Route::post('/service-centers/outside', [ServiceCenterController::class, 'outside'])->name('centers.outside');
-        Route::post('/service-centers/{center}/connect', [ServiceCenterController::class, 'connect'])->name('centers.connect');
+        Route::get('/suppliers', [ServiceCenterController::class, 'index'])->name('centers.index');
+        Route::post('/suppliers/outside', [ServiceCenterController::class, 'outside'])->name('centers.outside');
+        Route::post('/suppliers/{center}/connect', [ServiceCenterController::class, 'connect'])->name('centers.connect');
         Route::put('/service-links/{link}/parts', [ServiceCenterController::class, 'parts'])->name('centers.parts');
         Route::post('/service-links/{link}/end', [ServiceCenterController::class, 'end'])->name('centers.end');
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');

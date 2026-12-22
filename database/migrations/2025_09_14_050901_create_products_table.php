@@ -22,6 +22,7 @@ return new class extends Migration
             $table->string('part_number')->nullable(); // manufacturer's article / SKU
             $table->string('gtin')->nullable();        // barcode of the model
             $table->string('official_name')->nullable(); // the name in accounting documents and invoices
+            $table->text('description')->nullable(); // technical parameters, entered by suppliers and shown to their clients
             // The company's own codes for this item, and the codes only a supplier (company type "seller") enters.
             $table->string('erp_code', 100)->nullable();
             $table->string('accounting_code', 100)->nullable();

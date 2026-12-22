@@ -74,7 +74,7 @@ class MaintenanceTemplateController extends Controller
             'global' => true,
             'action' => $template->exists ? route('admin.maintenance.update', $template) : route('admin.maintenance.store'),
             'back' => route('admin.maintenance.index'),
-            'categories' => Category::whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('ru')])->orderBy('ru')->get(),
+            'categories' => Category::equipment()->whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('ru')])->orderBy('ru')->get(),
             'products' => collect(),
             'tools' => TestTool::orderBy('ru')->get(),
         ]);

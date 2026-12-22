@@ -195,7 +195,7 @@ class SparePartsTest extends TestCase
     {
         $this->heads('C-1');
         $center = User::factory()->create();
-        Holding::whereKey($center->holding_id)->update(['types' => ['service']]);
+        Holding::whereKey($center->holding_id)->update(['types' => ['supplier']]);
         $link = Tenant::asSystem(fn () => ServiceLink::create([
             'holding_id' => $this->owner->holding_id, 'center_holding_id' => $center->holding_id, 'status' => 'active', 'user_id' => $this->owner->id,
         ]));

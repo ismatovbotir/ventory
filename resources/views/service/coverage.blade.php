@@ -76,7 +76,7 @@
             @method('PUT')
         @include('partials.field', ['name' => 'hours', 'label' => __('Working hours'), 'value' => old('hours', $profile->hours), 'optional' => true, 'hint' => __('e.g. Mon–Sat 9:00–18:00')])
         <div class="fld">
-            <label for="description">{{ __('About the service center') }}</label>
+            <label for="description">{{ __('About the supplier') }}</label>
             <textarea id="description" name="description" rows="3" maxlength="2000">{{ old('description', $profile->description) }}</textarea>
         </div>
         <div class="fld">

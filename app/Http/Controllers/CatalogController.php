@@ -24,7 +24,8 @@ class CatalogController extends Controller
             'type' => ['nullable', Rule::in([Product::EQUIPMENT, Product::PART])],
         ]);
 
-        $counts = Asset::visibleTo($request->user())
+        // A supplier's models are products it sells: no devices to count.
+        $counts = ! $request->user()->holding->keepsStock() ? collect() : Asset::visibleTo($request->user())
             ->selectRaw('product_id, status, count(*) as total')
             ->groupBy('product_id', 'status')
             ->get()
@@ -47,7 +48,7 @@ class CatalogController extends Controller
             'filters' => $filters,
             'counts' => $counts,
             'editing' => $request->query('edit') ? Product::findOrFail($request->query('edit')) : null,
-            'categories' => Category::whereNull('parent_id')->with('children')->orderBy('ru')->get(),
+            'categories' => Category::equipment()->whereNull('parent_id')->with('children')->orderBy('ru')->get(),
             'brands' => Brand::orderBy('name')->get(),
         ]);
     }
@@ -109,10 +110,12 @@ class CatalogController extends Controller
             'min_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'resets_counter' => ['nullable', 'boolean'],
             'name' => ['required', 'string', 'max:255', Rule::unique('products')->where('holding_id', $request->user()->holding_id)->ignore($product?->id)],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
             'part_number' => ['nullable', 'string', 'max:100'],
             'gtin' => ['nullable', 'regex:/^\d{8,14}$/'],
+            // Technical parameters: only suppliers describe what they sell.
+            'description' => Product::mayClassify($request->user()) ? ['nullable', 'string', 'max:5000'] : ['exclude'],
         ] + Product::codeRules($request->user(), $product));
         $data += ['type' => $product?->type ?? Product::EQUIPMENT, 'resets_counter' => false];
 

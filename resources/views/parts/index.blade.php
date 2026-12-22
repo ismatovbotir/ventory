@@ -6,7 +6,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Spare part replacements') }}</h1>
-            <div class="sub">{{ __('Every part replaced in a device, by your staff or a service center') }}</div>
+            <div class="sub">{{ __('Every part replaced in a device, by your staff or a supplier') }}</div>
         </div>
     </div>
 

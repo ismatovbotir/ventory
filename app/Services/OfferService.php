@@ -1,0 +1,346 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Consumable;
+use App\Models\Holding;
+use App\Models\Offer;
+use App\Models\PriceRequest;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\ServiceLink;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Price requests and offers (decided 2026-12-22). A chain asks connected suppliers for prices;
+ * each supplier offers its own products and consumables for the lines it can supply, with two
+ * prices per unit (with VAT): "all" if the chain takes every line it offered, "part" otherwise.
+ * The chain picks one supplier per line; each chosen offer is accepted with its prices and the
+ * supplier turns it into a sale (serials are entered there). Web and API controllers call this.
+ */
+class OfferService
+{
+    /** Suppliers on Ventory with an active connection to the chain: the ones it may ask. */
+    public function suppliers(User $by): Collection
+    {
+        $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->whereNotNull('center_holding_id')->pluck('center_holding_id'))
+            ->where('status', Holding::ACTIVE)->whereJsonContains('types', 'supplier')->pluck('id');
+
+        return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name'])->unique('holding_id')->sortBy('name')
+            ->mapWithKeys(fn (Company $c) => [$c->holding_id => $c->name]);
+    }
+
+    /**
+     * Save a draft request.
+     *
+     * @param  array  $data  reply_by, comment, suppliers: [holding id], lines: [[name, category_id, brand_id, quantity]],
+     *                       goods: [[name, consumable_category_id, quantity]]
+     */
+    public function saveRequest(?PriceRequest $request, array $data, User $by): PriceRequest
+    {
+        $this->assertBuyer($by);
+        $n = 0;
+        $lines = collect($data['lines'] ?? [])->filter(fn ($l) => filled($l['name'] ?? null))->map(fn ($l) => [
+            'key' => 'l'.(++$n), 'name' => trim($l['name']), 'category_id' => (int) $l['category_id'], 'brand_id' => filled($l['brand_id'] ?? null) ? (int) $l['brand_id'] : null,
+            'quantity' => max(1, (int) ($l['quantity'] ?? 1)),
+        ])->values();
+        $goods = collect($data['goods'] ?? [])->filter(fn ($g) => filled($g['name'] ?? null))->map(fn ($g) => [
+            'key' => 'g'.(++$n), 'name' => trim($g['name']), 'consumable_category_id' => (int) $g['consumable_category_id'], 'quantity' => round(max(0, (float) ($g['quantity'] ?? 0)), 3),
+        ])->values();
+        if ($lines->isEmpty() && $goods->isEmpty()) {
+            $this->fail('lines', __('Add at least one model or consumable.'));
+        }
+        if ($goods->contains(fn ($g) => $g['quantity'] <= 0)) {
+            $this->fail('goods', __('Enter a quantity above zero.'));
+        }
+        $known = $this->suppliers($by);
+        $suppliers = collect($data['suppliers'] ?? [])->unique()->values();
+        if ($suppliers->diff($known->keys())->isNotEmpty()) {
+            $this->fail('suppliers', __('This company is not connected to you.'));
+        }
+        $fields = ['reply_by' => $data['reply_by'] ?? null, 'comment' => $data['comment'] ?? null, 'lines' => $lines->all(), 'goods' => $goods->all(), 'suppliers' => $suppliers->all()];
+
+        return DB::transaction(function () use ($request, $fields, $by) {
+            if ($request) {
+                $request = PriceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+                if ($request->status !== PriceRequest::DRAFT) {
+                    $this->fail('request', __('This request was already sent.'));
+                }
+                $request->update($fields);
+
+                return $request;
+            }
+
+            return PriceRequest::create($fields + [
+                'holding_id' => $by->holding_id, 'user_id' => $by->id,
+                'number' => (int) PriceRequest::withoutGlobalScope('tenant')->where('holding_id', $by->holding_id)->lockForUpdate()->max('number') + 1,
+            ]);
+        });
+    }
+
+    /** Send a draft: every chosen supplier gets an offer to fill in, with a copy of the request. */
+    public function sendRequest(PriceRequest $request, User $by): PriceRequest
+    {
+        $this->assertBuyer($by);
+
+        return DB::transaction(function () use ($request, $by) {
+            $request = PriceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if ($request->status !== PriceRequest::DRAFT) {
+                $this->fail('request', __('This request was already sent.'));
+            }
+            $known = $this->suppliers($by);
+            $suppliers = collect($request->suppliers)->filter(fn ($id) => $known->has($id));
+            if ($suppliers->isEmpty()) {
+                $this->fail('suppliers', __('Choose at least one supplier.'));
+            }
+            $buyer = Company::where('holding_id', $by->holding_id)->oldest()->first();
+            $copy = ['code' => $request->code(), 'buyer' => ['name' => $buyer?->name ?? $by->holding->name], 'reply_by' => $request->reply_by?->toDateString(),
+                'comment' => $request->comment, 'lines' => $request->lines, 'goods' => $request->goods];
+            foreach ($suppliers as $supplier) {
+                Offer::create([
+                    'holding_id' => $supplier, 'price_request_id' => $request->id, 'buyer_holding_id' => $by->holding_id, 'request' => $copy,
+                    'number' => (int) Offer::withoutGlobalScope('tenant')->where('holding_id', $supplier)->lockForUpdate()->max('number') + 1,
+                ]);
+            }
+            $request->update(['status' => PriceRequest::SENT, 'sent_at' => now(), 'suppliers' => $suppliers->values()->all()]);
+
+            return $request;
+        });
+    }
+
+    public function deleteRequest(PriceRequest $request, User $by): void
+    {
+        $this->assertBuyer($by);
+        DB::transaction(function () use ($request) {
+            $request = PriceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if ($request->status !== PriceRequest::DRAFT) {
+                $this->fail('request', __('Only a draft can be deleted.'));
+            }
+            $request->delete();
+        });
+    }
+
+    /**
+     * The supplier's prices. Lines without a product (or consumable) aren't offered.
+     *
+     * @param  array  $data  delivery_days, valid_until, comment, lines: key => [product_id, price_all, price_part, substitute],
+     *                       goods: key => [consumable_id, price_all, price_part]
+     */
+    public function saveOffer(Offer $offer, array $data, bool $send, User $by): Offer
+    {
+        $this->assertSupplier($by);
+
+        return DB::transaction(function () use ($offer, $data, $send, $by) {
+            $offer = $this->own($offer, $by);
+            if (! $offer->isOpen()) {
+                $this->fail('offer', __('The client has already answered this offer.'));
+            }
+            if (! $send && $offer->status === Offer::OFFERED) {
+                $this->fail('offer', __('This offer was sent. Send it again to change it.'));
+            }
+            $request = $offer->request;
+            $lines = [];
+            foreach ($request['lines'] as $line) {
+                $row = $data['lines'][$line['key']] ?? [];
+                if (blank($row['product_id'] ?? null)) {
+                    continue;
+                }
+                $product = Product::with('category')->find($row['product_id']) ?? $this->fail("lines.{$line['key']}", __('Choose one of your products.'));
+                if (! $this->fitsCategory($product->category, $line['category_id'])) {
+                    $this->fail("lines.{$line['key']}", __(':name is not in the requested category.', ['name' => $product->name]));
+                }
+                $lines[$line['key']] = ['product_id' => $product->id] + $this->prices($row, "lines.{$line['key']}") + [
+                    // A substitute is another model than the one asked for: ticked, or another brand than the requested one.
+                    'substitute' => ! empty($row['substitute']) || ($line['brand_id'] && $line['brand_id'] !== $product->brand_id),
+                ];
+            }
+            $goods = [];
+            foreach ($request['goods'] as $line) {
+                $row = $data['goods'][$line['key']] ?? [];
+                if (blank($row['consumable_id'] ?? null)) {
+                    continue;
+                }
+                $item = Consumable::with('consumableCategory')->find($row['consumable_id']) ?? $this->fail("goods.{$line['key']}", __('Choose one of your consumables.'));
+                if (! $this->fitsCategory($item->consumableCategory, $line['consumable_category_id'])) {
+                    $this->fail("goods.{$line['key']}", __(':name is not in the requested category.', ['name' => $item->name]));
+                }
+                $goods[$line['key']] = ['consumable_id' => $item->id] + $this->prices($row, "goods.{$line['key']}");
+            }
+            if ($send && ! $lines && ! $goods) {
+                $this->fail('lines', __('Offer at least one line, or decline the request.'));
+            }
+            $fields = ['lines' => $lines, 'goods' => $goods, 'delivery_days' => $data['delivery_days'] ?? null, 'valid_until' => $data['valid_until'] ?? null,
+                'comment' => $data['comment'] ?? null, 'user_id' => $by->id];
+            if ($send) {
+                $supplier = Company::where('holding_id', $by->holding_id)->oldest()->first();
+                $fields += ['status' => Offer::OFFERED, 'version' => $offer->version + 1, 'sent_at' => now(), 'snapshot' => [
+                    'supplier' => ['name' => $supplier?->name ?? $by->holding->name],
+                    'products' => Product::with('brand')->whereKey(array_column($lines, 'product_id'))->get()
+                        ->mapWithKeys(fn (Product $p) => [$p->id => ['name' => $p->name, 'brand' => $p->brand?->name, 'description' => $p->description]])->all(),
+                    'consumables' => Consumable::with('unit')->whereKey(array_column($goods, 'consumable_id'))->get()
+                        ->mapWithKeys(fn (Consumable $c) => [$c->id => ['name' => $c->name, 'unit' => $c->unit?->label()]])->all(),
+                ]];
+            }
+            $offer->update($fields);
+
+            return $offer;
+        });
+    }
+
+    public function decline(Offer $offer, User $by): Offer
+    {
+        $this->assertSupplier($by);
+
+        return DB::transaction(function () use ($offer, $by) {
+            $offer = $this->own($offer, $by);
+            if (! $offer->isOpen()) {
+                $this->fail('offer', __('The client has already answered this offer.'));
+            }
+            $offer->update(['status' => Offer::DECLINED, 'user_id' => $by->id, 'version' => $offer->version + 1]);
+
+            return $offer;
+        });
+    }
+
+    /**
+     * The chain picks one supplier per line ("p:key"/"g:key" => offer id; lines left out aren't bought).
+     * Each picked offer is accepted with the price that applies; the others are not chosen; the request closes.
+     *
+     * @param  array  $versions  offer id => the version the chain saw
+     */
+    public function accept(PriceRequest $request, array $picks, array $versions, User $by): PriceRequest
+    {
+        $this->assertBuyer($by);
+
+        return DB::transaction(function () use ($request, $picks, $versions, $by) {
+            $request = PriceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if ($request->status !== PriceRequest::SENT) {
+                $this->fail('request', __('This request is closed.'));
+            }
+            $picks = collect($picks)->filter();
+            if ($picks->isEmpty()) {
+                $this->fail('pick', __('Choose a supplier for at least one line.'));
+            }
+            $offers = $request->offers()->lockForUpdate()->get()->keyBy('id');
+            foreach ($picks->groupBy(fn ($id) => $id, true) as $id => $keys) {
+                $offer = $offers[$id] ?? $this->fail('pick', __('Choose one of the offers.'));
+                if (! $offer->isValid()) {
+                    $this->fail('pick', __('The offer of :name can’t be accepted any more.', ['name' => $offer->supplierName()]));
+                }
+                if ((int) ($versions[$id] ?? 0) !== $offer->version) {
+                    $this->fail('pick', __(':name changed its offer. Check the prices again.', ['name' => $offer->supplierName()]));
+                }
+                $keys = $keys->keys()->all();
+                if (array_diff($keys, $offer->offeredKeys())) {
+                    $this->fail('pick', __('Choose one of the offers.'));
+                }
+                $all = ! array_diff($offer->offeredKeys(), $keys);
+                $offer->update(['status' => Offer::ACCEPTED, 'decided_by' => $by->id, 'decided_at' => now(),
+                    'chosen' => collect($keys)->mapWithKeys(fn ($k) => [$k => $offer->priceFor($k, $all)])->all()]);
+            }
+            $this->closeOthers($offers->except($picks->unique()->all()), $by);
+            $request->update(['status' => PriceRequest::CLOSED, 'closed_at' => now()]);
+
+            return $request;
+        });
+    }
+
+    /** Close a sent request without buying anything. */
+    public function close(PriceRequest $request, User $by): PriceRequest
+    {
+        $this->assertBuyer($by);
+
+        return DB::transaction(function () use ($request, $by) {
+            $request = PriceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
+            if ($request->status !== PriceRequest::SENT) {
+                $this->fail('request', __('This request is closed.'));
+            }
+            $this->closeOthers($request->offers()->lockForUpdate()->get(), $by);
+            $request->update(['status' => PriceRequest::CLOSED, 'closed_at' => now()]);
+
+            return $request;
+        });
+    }
+
+    /** The supplier turns an accepted offer into a draft sale: one device line per unit, serials still to enter. */
+    public function makeSale(Offer $offer, User $by): Sale
+    {
+        $this->assertSupplier($by);
+
+        return DB::transaction(function () use ($offer, $by) {
+            $offer = $this->own($offer, $by);
+            if ($offer->status !== Offer::ACCEPTED) {
+                $this->fail('offer', __('Only an accepted offer becomes a sale.'));
+            }
+            if ($offer->sale_id && Sale::whereKey($offer->sale_id)->exists()) {
+                return Sale::findOrFail($offer->sale_id);
+            }
+            $lines = [];
+            $goods = [];
+            foreach ($offer->chosen as $key => $price) {
+                [$kind, $k] = explode(':', $key, 2);
+                if ($kind === 'p') {
+                    $qty = (int) collect($offer->request['lines'])->firstWhere('key', $k)['quantity'];
+                    array_push($lines, ...array_fill(0, $qty, ['product_id' => $offer->lines[$k]['product_id'], 'serial' => null, 'price' => $price]));
+                } else {
+                    $goods[] = ['consumable_id' => $offer->goods[$k]['consumable_id'], 'quantity' => collect($offer->request['goods'])->firstWhere('key', $k)['quantity'], 'price' => $price];
+                }
+            }
+            $sale = app(SaleService::class)->save(null, ['buyer_id' => $offer->buyer_holding_id, 'date' => today()->toDateString(),
+                'comment' => $offer->request['code'].' · '.$offer->code(), 'lines' => $lines, 'goods' => $goods], $by);
+            $offer->update(['sale_id' => $sale->id]);
+
+            return $sale;
+        });
+    }
+
+    /** A product (consumable) of the requested category or one of its subcategories. */
+    private function fitsCategory(?Category $category, ?int $requested): bool
+    {
+        return $category && ($category->id === $requested || $category->parent_id === $requested);
+    }
+
+    private function prices(array $row, string $field): array
+    {
+        if (! is_numeric($row['price_all'] ?? null) || (float) $row['price_all'] < 0) {
+            $this->fail($field, __('Enter the price with VAT.'));
+        }
+        $part = is_numeric($row['price_part'] ?? null) ? round((float) $row['price_part'], 2) : null;
+
+        return ['price_all' => round((float) $row['price_all'], 2), 'price_part' => $part];
+    }
+
+    private function closeOthers(Collection $offers, User $by): void
+    {
+        foreach ($offers as $offer) {
+            if ($offer->isOpen()) {
+                $offer->update(['status' => Offer::NOT_CHOSEN, 'decided_by' => $by->id, 'decided_at' => now()]);
+            }
+        }
+    }
+
+    private function own(Offer $offer, User $by): Offer
+    {
+        return Offer::where('holding_id', $by->holding_id)->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+    }
+
+    private function assertBuyer(User $by): void
+    {
+        abort_unless((bool) $by->holding?->keepsStock(), 403);
+    }
+
+    private function assertSupplier(User $by): void
+    {
+        abort_unless((bool) $by->holding?->hasType('supplier'), 403);
+    }
+
+    private function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+}

@@ -62,6 +62,16 @@ class Holding extends Model
         $query->where('status', self::ACTIVE)->where('hidden', false);
     }
 
+    /**
+     * Other companies this one may find: visible ones, and never a retail chain for a retail chain
+     * (chains are competitors). A chain that is also a supplier is still found as a supplier.
+     */
+    public function scopeSeenBy(Builder $query, Holding $viewer): void
+    {
+        $query->visible()->whereKeyNot($viewer->id)
+            ->when($viewer->hasType('retail'), fn ($q) => $q->whereJsonContains('types', 'supplier'));
+    }
+
     public function scopeOfType(Builder $query, string $type): void
     {
         $query->whereJsonContains('types', $type);
@@ -105,6 +115,15 @@ class Holding extends Model
     public function hasType(string $type): bool
     {
         return in_array($type, $this->types ?? [], true);
+    }
+
+    /**
+     * Only retail chains keep stock: devices (units with inventory numbers) and consumables by warehouse. For a supplier
+     * models and consumables are products it sells: no stock, receipts or labels; serials are entered only in its sales.
+     */
+    public function keepsStock(): bool
+    {
+        return $this->hasType('retail');
     }
 
     /** Company types in the current language, e.g. "Equipment seller, Service center". */

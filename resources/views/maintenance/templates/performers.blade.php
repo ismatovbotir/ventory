@@ -16,7 +16,7 @@
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('mtemplates.index') }}">← {{ __('Maintenance templates') }}</a>
-            @can('service.partners')<a class="btn" href="{{ route('agreements.create') }}">＋ {{ __('Request to a service center') }}</a>@endcan
+            @can('service.partners')<a class="btn" href="{{ route('agreements.create') }}">＋ {{ __('Request to a supplier') }}</a>@endcan
         </div>
     </div>
     @error('agreement')<div class="flash err" role="alert">{{ $message }}</div>@enderror
@@ -27,7 +27,7 @@
             <label class="chk"><input type="radio" name="performer" value="in" @checked(! $out)> <b>{{ __('In-house') }}</b></label>
             <div class="small muted" style="margin:0 0 10px 24px">{{ __('Our staff run the test.') }}</div>
             <label class="chk"><input type="radio" name="performer" value="out" @checked($out) @disabled($agreements->isEmpty())> <b>{{ __('Outsourced') }}</b></label>
-            <div class="small muted" style="margin-left:24px">{{ __('A service center runs it under an agreement. The center and the end date come from the agreement.') }}</div>
+            <div class="small muted" style="margin-left:24px">{{ __('A supplier runs it under an agreement. The supplier and the end date come from the agreement.') }}</div>
             <div id="outsource" style="margin:10px 0 0 24px" @unless ($out) hidden @endunless>
                 <div class="fld">
                     <label for="agreement">{{ __('Service agreement') }}</label>
@@ -36,7 +36,7 @@
                     </select>
                 </div>
             </div>
-            @if ($agreements->isEmpty())<p class="small" style="margin:10px 0 0 24px">{{ __('No accepted agreement includes this maintenance type yet: send a request to a service center first.') }}</p>@endif
+            @if ($agreements->isEmpty())<p class="small" style="margin:10px 0 0 24px">{{ __('No accepted agreement includes this maintenance type yet: send a request to a supplier first.') }}</p>@endif
         </div>
 
         @if ($agreements->isNotEmpty())

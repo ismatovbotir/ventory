@@ -481,7 +481,7 @@ class StockService
     public function fromService(Asset $asset, array $target, User $by, ?string $comment = null): void
     {
         if ($asset->status !== Asset::IN_SERVICE) {
-            throw ValidationException::withMessages(['asset' => __('This device is not at a service center.')]);
+            throw ValidationException::withMessages(['asset' => __('This device is not at a supplier.')]);
         }
 
         $branch = isset($target['branch']) ? Branch::findOrFail($target['branch']) : null;

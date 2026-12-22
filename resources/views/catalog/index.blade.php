@@ -1,22 +1,26 @@
 @extends('layouts.app')
 
-@section('title', __('Model catalog'))
+@section('title', auth()->user()->holding->keepsStock() ? __('Model catalog') : __('Products'))
 
 @php
     $canManage = auth()->user()->can('catalog.manage');
+    // A supplier's models are products it sells: no device counts, receiving or labels (serials go in its sales).
+    $devices = auth()->user()->holding->keepsStock();
     $form = $editing;
 @endphp
 
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ __('Model catalog') }}</h1>
-            <div class="sub">{{ __('Equipment models your company uses, and how many units of each') }}</div>
+            <h1>{{ $devices ? __('Model catalog') : __('Products') }}</h1>
+            <div class="sub">{{ $devices ? __('Equipment models your company uses, and how many units of each') : __('Products you sell. Serial numbers are entered in the sale document.') }}</div>
         </div>
         <div class="acts">
             @if ($canManage)<button type="button" class="btn" data-open-modal="model-modal">＋ {{ __('Add model') }}</button>@endif
+            @if ($devices)
             @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}">▦ {{ __('Print labels') }}</button>@endcan
             @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('stock.create') }}" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one model') }}">＋ {{ __('Receive devices') }} <span data-picked></span></button>@endcan
+            @endif
         </div>
     </div>
 
@@ -52,23 +56,26 @@
                 <table>
                     <thead>
                         <tr>
-                            <th style="width:28px"><input type="checkbox" data-pick-all aria-label="{{ __('Select all') }}"></th>
+                            @if ($devices)<th style="width:28px"><input type="checkbox" data-pick-all aria-label="{{ __('Select all') }}"></th>@endif
                             <th>{{ __('Model') }}</th><th>{{ __('Brand') }}</th><th>{{ __('Category') }}</th>
-                            <th>{{ __('status.in_wh') }}</th><th>{{ __('status.installed') }}</th><th>{{ __('status.faulty') }}</th><th>{{ __('Total') }}</th><th></th>
+                            @if ($devices)<th>{{ __('status.in_wh') }}</th><th>{{ __('status.installed') }}</th><th>{{ __('status.faulty') }}</th><th>{{ __('Total') }}</th>@endif<th></th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($products as $product)
                             @php($c = $counts[$product->id] ?? collect())
                             <tr>
-                                <td><input type="checkbox" name="products[]" value="{{ $product->id }}" form="catalog-pick" aria-label="{{ $product->name }}"></td>
+                                @if ($devices)<td><input type="checkbox" name="products[]" value="{{ $product->id }}" form="catalog-pick" aria-label="{{ $product->name }}"></td>@endif
                                 <td><span class="b">{{ $product->name }}</span>@if ($product->isPart()) <span class="badge b-acc">{{ __('Spare part') }}</span>@endif
                                     @if ($product->official_name)<div class="small muted">{{ __('Official name') }}: {{ $product->official_name }}</div>@endif
+                                    @if ($product->description)<details class="small muted"><summary>{{ __('Technical parameters') }}</summary><div style="white-space:pre-line">{{ $product->description }}</div></details>@endif
                                     @if ($product->part_number)<div class="small muted mono">{{ $product->part_number }}</div>@endif
                                     @foreach ($product->codes() as $label => $code)<div class="small muted">{{ $label }}: <span class="mono">{{ $code }}</span></div>@endforeach
 </td>
                                 <td>{{ $product->brand?->name ?? '—' }}</td>
                                 <td class="muted">{{ $product->category->parent ? $product->category->parent->label().' › ' : '' }}{{ $product->category->label() }}</td>
+                                @php($total = 0)
+                                @if ($devices)
                                 @foreach (['in_wh', 'installed', 'faulty'] as $st)
                                     {{-- For a spare part, "installed" means fitted in devices. --}}
                                     @php($key = $st === 'installed' && $product->isPart() ? 'fitted' : $st)
@@ -77,13 +84,14 @@
                                 @endforeach
                                 @php($total = $c->except(['written_off', 'returned'])->sum())
                                 <td class="b">@if ($total)<a href="{{ route('stock.index', ['product' => $product->id]) }}">{{ $total }}</a>@else 0 @endif</td>
+                                @endif
                                 <td style="text-align:right;white-space:nowrap">
                                     @if ($total)<a class="btn sm" href="{{ route('stock.index', ['product' => $product->id]) }}" data-devices="{{ route('catalog.devices', $product) }}" data-name="{{ $product->name }}">{{ __('Devices') }}</a>@endif
                                     @if ($canManage)<a class="btn sm" href="{{ route('catalog.index', ['edit' => $product->id]) }}">{{ __('Edit') }}</a>@endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="empty">{{ __('No models yet. Press Add model to add the first one.') }}</td></tr>
+                            <tr><td colspan="{{ $devices ? 9 : 4 }}" class="empty">{{ __('No models yet. Press Add model to add the first one.') }}</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -92,6 +100,7 @@
 
     </div>
     {{-- Devices of one model: "Devices" on its line loads them (catalog/devices.blade.php). --}}
+    @if ($devices)
     <div class="ov" id="devices-modal" hidden data-modal>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="devices-title" style="width:900px">
             <div class="mh"><h3 id="devices-title"></h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
@@ -106,6 +115,7 @@
             </div>
         </div>
     </div>
+    @endif
     @if ($canManage)
         {{-- Add / edit a model. Opens from "Add model" or "Edit"; open by itself while editing or after a validation error. --}}
         <div class="ov" id="model-modal" @unless ($form || $errors->any()) hidden @endunless data-modal @if ($form) data-close-href="{{ route('catalog.index') }}" @endif>
@@ -162,6 +172,12 @@
                         @include('partials.field', ['name' => 'part_number', 'label' => __('Part number'), 'value' => old('part_number', $form?->part_number), 'optional' => true])
                         @include('partials.field', ['name' => 'gtin', 'label' => __('Barcode (GTIN)'), 'value' => old('gtin', $form?->gtin), 'optional' => true])
                     </div>
+                    @if (\App\Models\Product::mayClassify(auth()->user()))
+                        <div class="fld"><label for="description">{{ __('Technical parameters') }}</label>
+                            <textarea id="description" name="description" rows="5" maxlength="5000" placeholder="{{ __('For example: print width 80 mm, speed 250 mm/s, USB and Ethernet') }}">{{ old('description', $form?->description) }}</textarea>
+                            <span class="hint">{{ __('Your clients see it in sale documents.') }}</span>
+                        </div>
+                    @endif
                     @include('partials.item-codes')
                     <div class="part-fields" @if ($type !== 'part') hidden @endif>
                         <div class="grid g3">

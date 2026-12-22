@@ -44,7 +44,7 @@ class MaintenanceController extends Controller
 
         $month = $this->month($request);
         // A service center also runs the tests its clients outsourced to it.
-        if ($user->holding?->hasType('service')) {
+        if ($user->holding?->hasType('supplier')) {
             $assets = $assets->concat($this->performers->clientDevices($user->holding_id, $tab === 'summary' ? $month : null)
                 ->when($q, fn ($c) => $c->filter(fn ($a) => str_contains($a->serial, StockService::normalize($q)))));
         }
@@ -189,7 +189,7 @@ class MaintenanceController extends Controller
             return [$asset->load(['product.category', 'branch', 'spot']), false];
         }
 
-        $foreign = $user->holding?->hasType('service') ? Tenant::asSystem(fn () => Asset::with(['product.category', 'branch', 'spot', 'holding'])->find($id)) : null;
+        $foreign = $user->holding?->hasType('supplier') ? Tenant::asSystem(fn () => Asset::with(['product.category', 'branch', 'spot', 'holding'])->find($id)) : null;
         abort_unless($foreign && $this->performers->mayMaintain($user->holding_id, $foreign), 404);
 
         return [$foreign, true];

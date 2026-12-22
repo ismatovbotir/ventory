@@ -158,7 +158,7 @@ class MaintenanceTemplateController extends Controller
             'global' => false,
             'action' => $template->exists ? route('mtemplates.update', $template) : route('mtemplates.store'),
             'back' => route('mtemplates.index'),
-            'categories' => Category::whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('ru')])->orderBy('ru')->get(),
+            'categories' => Category::equipment()->whereNull('parent_id')->with(['children' => fn ($q) => $q->orderBy('ru')])->orderBy('ru')->get(),
             'products' => Product::orderBy('name')->get(['id', 'name']),
             'tools' => TestTool::orderBy('ru')->get(),
         ]);

@@ -55,7 +55,7 @@ class ServiceAgreementController extends Controller
         $this->client($request);
         $data = $this->validated($request);
         $old = $request->filled('replaces') ? $this->replaceable($request, (string) $request->input('replaces')) : null;
-        $to = $old ? null : (string) $request->validate(['to' => ['required', 'string', 'max:40']], ['to.required' => __('Choose a service center.')])['to'];
+        $to = $old ? null : (string) $request->validate(['to' => ['required', 'string', 'max:40']], ['to.required' => __('Choose a supplier.')])['to'];
 
         $agreement = DB::transaction(function () use ($request, $centers, $data, $old, $to) {
             $user = $request->user();
@@ -139,7 +139,7 @@ class ServiceAgreementController extends Controller
         $me = $request->user()->holding_id;
         $from = ($agreement ?? $replaces)?->load(['branches', 'lines', 'link.center']);
         $links = ServiceLink::where('holding_id', $me)->whereIn('status', [ServiceLink::ACTIVE, ServiceLink::PENDING])->with('center')->get();
-        $center = $request->query('center') ? Holding::visible()->ofType('service')->whereKeyNot($me)->find($request->query('center')) : null;
+        $center = $request->query('center') ? Holding::visible()->ofType('supplier')->whereKeyNot($me)->find($request->query('center')) : null;
         $chosen = $links->firstWhere('center_holding_id', $center?->id ?? '-') ?? $links->firstWhere('id', $request->query('link'));
 
         return view('service.agreement-form', [
@@ -155,8 +155,8 @@ class ServiceAgreementController extends Controller
     private function sent(ServiceAgreement $agreement): RedirectResponse
     {
         return $this->done($agreement, $agreement->center_holding_id
-            ? __('Sent to :name. The center answers with an agreement and prices.', ['name' => $agreement->centerName()])
-            : __('Saved. Now enter the agreement and prices this center gave you.'));
+            ? __('Sent to :name. The supplier answers with an agreement and prices.', ['name' => $agreement->centerName()])
+            : __('Saved. Now enter the agreement and prices this supplier gave you.'));
     }
 
     private function accepted(Collection $kept): string

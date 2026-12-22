@@ -39,7 +39,7 @@
                             <option value="">—</option>
                             @foreach ($clients as $c)<option value="{{ $c['id'] }}" @selected($in('buyer_id') === $c['id'])>{{ $c['name'] }} · {{ $c['inn'] }}</option>@endforeach
                         </select>
-                        <span class="hint">{{ $clients->isEmpty() ? __('No clients yet. A company becomes your client when it chooses you as a seller in Companies.') : __('Companies that chose you as a seller.') }}</span>
+                        <span class="hint">{{ $clients->isEmpty() ? __('No clients yet. A company becomes your client when it connects to you on Companies and you accept.') : __('Companies connected to you.') }}</span>
                     </div>
                     <div class="fld"><label for="date">{{ __('Date') }}</label><input id="date" type="date" name="date" value="{{ $in('date', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></div>
                     <div class="fld"><label for="invoice_number">{{ __('Invoice number') }}</label><input id="invoice_number" name="invoice_number" value="{{ $in('invoice_number') }}" maxlength="255"><span class="hint">{{ __('Empty: the number of this document.') }}</span></div>

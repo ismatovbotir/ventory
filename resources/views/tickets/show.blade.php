@@ -150,11 +150,11 @@
                         @if ($links->isNotEmpty())
                             <form method="POST" action="{{ route('tickets.service', $ticket) }}">
                                 @csrf
-                                <select name="service_link_id" aria-label="{{ __('Service center') }}" style="width:100%;margin-bottom:8px">
+                                <select name="service_link_id" aria-label="{{ __('Supplier') }}" style="width:100%;margin-bottom:8px">
                                     @foreach ($links as $l)<option value="{{ $l->id }}">{{ $l->centerName() }}</option>@endforeach
                                 </select>
                                 <label class="small" style="display:block;margin-bottom:8px"><input type="checkbox" name="is_warranty" value="1"> {{ __('Warranty repair') }}</label>
-                                <button type="submit" class="btn" style="width:100%">⚒ {{ __('Send to a service center') }}</button>
+                                <button type="submit" class="btn" style="width:100%">⚒ {{ __('Send to a supplier') }}</button>
                             </form>
                         @endif
                     </div>

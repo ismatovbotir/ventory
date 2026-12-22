@@ -87,7 +87,7 @@
                     <input type="hidden" name="action" value="{{ $action }}">
                     @switch($action)
                         @case('send')
-                            <h3>{{ __('Send to the service center') }}</h3>
+                            <h3>{{ __('Send to the supplier') }}</h3>
                             <p class="small muted">{{ __('The device leaves its place and shows as "at service".') }}</p>
                             <input name="comment" placeholder="{{ __('Comment') }}" maxlength="2000">
                             <button type="submit" class="btn p">{{ __('Mark as sent') }}</button>

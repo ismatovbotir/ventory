@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Development-only sign-in. The role switcher in the top bar picks a
  * "persona": the super admin, or the owner or staff of a test company
- * (retail chain, service center, equipment seller that also repairs).
+ * (a retail chain and two suppliers). The switcher shows one entry per player.
  * Never active outside APP_ENV=local (see config/ventory.php).
  */
 class DevLogin
@@ -22,27 +22,23 @@ class DevLogin
         return app()->isLocal() && config('ventory.dev_login');
     }
 
+    /** The switcher: one entry per player, signed in as that company's owner. */
+    public const PLAYERS = ['super_admin' => 'Super admin', 'retail.owner' => 'retail', 'seller.owner' => 'supplier'];
+
+    /** Switcher entries: persona => label ("Retail chain · SavdoMart"). */
+    public static function players(): array
+    {
+        return collect(self::PLAYERS)->mapWithKeys(fn ($type, $persona) => [$persona => $persona === 'super_admin' ? __('Super admin')
+            : __(config('ventory.company_types.'.$type)).' · '.DevCompanies::COMPANIES[explode('.', $persona)[0]]['holding']])->all();
+    }
+
     /**
-     * Personas for the switcher, grouped: group label => [persona => label].
-     * Group labels are the company and its types (translated here).
+     * Every persona that can be signed in (tests and links use the others: TexServis, the staff of each company):
+     * super_admin, then <company>.owner and <company>.staff.
      */
     public static function personas(): array
     {
-        $groups = [__('Platform') => ['super_admin' => 'Super admin']];
-
-        foreach (DevCompanies::COMPANIES as $key => $data) {
-            $types = collect($data['types'])->map(fn ($type) => __(config('ventory.company_types.'.$type)))->implode(' + ');
-
-            $staffRole = config('ventory.roles');
-            $staffRole = collect($staffRole)->firstWhere('key', $data['staff']['role'])['en'] ?? 'Staff';
-
-            $groups["{$data['holding']} · {$types}"] = [
-                "{$key}.owner" => 'Owner',
-                "{$key}.staff" => $staffRole,
-            ];
-        }
-
-        return $groups;
+        return collect(DevCompanies::COMPANIES)->keys()->flatMap(fn ($key) => ["{$key}.owner", "{$key}.staff"])->prepend('super_admin')->all();
     }
 
     /** The persona of a signed-in user, to mark it in the switcher. */
@@ -68,8 +64,7 @@ class DevLogin
             Role::ensureDefaults();
         }
 
-        $known = collect(self::personas())->flatMap(fn ($items) => array_keys($items))->all();
-        $persona = in_array($persona, $known, true) ? $persona : self::DEFAULT;
+        $persona = in_array($persona, self::personas(), true) ? $persona : self::DEFAULT;
 
         if ($persona === 'super_admin') {
             return self::superAdmin();

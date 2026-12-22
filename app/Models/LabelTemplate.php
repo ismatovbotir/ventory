@@ -5,7 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A consumable size (super admin directory "Consumable sizes"): label, price tag or receipt paper, e.g. 58 × 40 mm. The width is the whole
+ * A consumable size (super admin directory "Consumable sizes"): label, price tag, receipt paper or ribbon, e.g. 58 × 40 mm.
+ * Companies choose only these sizes; a new one is asked for with Write to Ventory. The width is the whole
  * row: 80 × 40 with 4 columns is four 20 × 40 labels side by side without a gap. Price tags
  * (type price_tag) have a mark between them that the printer's sensor finds.
  */
@@ -26,7 +27,7 @@ class LabelTemplate extends Model
     /** "58 × 40", or "57 mm × 30 m" for receipt paper. */
     public function sizeText(): string
     {
-        return $this->type === 'receipt' ? "{$this->width_mm} ".__('mm')." × {$this->length_m} ".__('m') : "{$this->width_mm} × {$this->height_mm}";
+        return in_array($this->type, ['receipt', 'ribbon'], true) ? "{$this->width_mm} ".__('mm')." × {$this->length_m} ".__('m') : "{$this->width_mm} × {$this->height_mm}";
     }
 
     /** "4 columns of 20 × 40", "Notch in the center, 10 mm"; empty for a plain label. */

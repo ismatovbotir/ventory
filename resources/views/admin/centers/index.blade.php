@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', __('Service centers'))
+@section('title', __('Suppliers'))
 
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ __('Service centers') }}</h1>
-            <div class="sub">{{ __('Check what each center repairs and set its support level. Chains see only checked items, best first.') }}</div>
+            <h1>{{ __('Suppliers') }}</h1>
+            <div class="sub">{{ __('Check what each supplier repairs and set its support level. Chains see only checked items, best first.') }}</div>
         </div>
         <div class="acts">
             <a class="btn {{ $onlyWaiting ? '' : 'p' }}" href="{{ route('admin.centers.index') }}">{{ __('All') }}</a>
@@ -57,6 +57,6 @@
             </div>
         </div>
     @empty
-        <div class="card empty">{{ __('No service centers yet.') }}</div>
+        <div class="card empty">{{ __('No suppliers yet.') }}</div>
     @endforelse
 @endsection

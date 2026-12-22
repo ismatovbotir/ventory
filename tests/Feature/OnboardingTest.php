@@ -38,7 +38,7 @@ class OnboardingTest extends TestCase
     public function test_signup_creates_draft_company_and_owner(): void
     {
         $this->post('/register', [
-            'types' => ['seller', 'service'],
+            'types' => ['supplier'],
             'name' => 'Aziz Karimov',
             'email' => 'aziz@example.com',
             'password' => 'secret123',
@@ -48,7 +48,7 @@ class OnboardingTest extends TestCase
         $user = User::where('email', 'aziz@example.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->isOwner());
-        $this->assertSame(['seller', 'service'], $user->holding->types);
+        $this->assertSame(['supplier'], $user->holding->types);
         $this->assertSame(Holding::DRAFT, $user->holding->status);
     }
 

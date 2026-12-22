@@ -1,7 +1,7 @@
 {{-- The client's request: center, dates, branches, and the services for its models. Params: $agreement, $replaces, $from, $options, $branches, $centers, $to. --}}
 @extends('layouts.app')
 
-@section('title', __('Request to a service center'))
+@section('title', __('Request to a supplier'))
 
 @php
     $covered = old('branches', $from?->branches->pluck('id')->all() ?? []);
@@ -14,8 +14,8 @@
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ $replaces ? __('New terms for agreement № :number', ['number' => $replaces->number]) : __('Request to a service center') }}</h1>
-            <div class="sub">{{ __('Tick the services you need. The center sees the model names and quantities, not your devices, and sets a price for each service.') }}</div>
+            <h1>{{ $replaces ? __('New terms for agreement № :number', ['number' => $replaces->number]) : __('Request to a supplier') }}</h1>
+            <div class="sub">{{ __('Tick the services you need. The supplier sees the model names and quantities, not your devices, and sets a price for each service.') }}</div>
         </div>
         <div class="acts"><a class="btn" href="{{ route('agreements.index') }}">← {{ __('Service agreements') }}</a></div>
     </div>
@@ -24,7 +24,7 @@
     @if ($options->isEmpty())
         <div class="card">{{ __('No devices are installed at your branches yet.') }} <a href="{{ route('stock.index') }}">{{ __('Devices') }} →</a></div>
     @elseif (! $from && $centers->isEmpty())
-        <div class="card">{{ __('Choose a service center first, or add one outside Ventory.') }} <a href="{{ route('centers.index') }}">{{ __('Service centers') }} →</a></div>
+        <div class="card">{{ __('Choose a supplier first, or add one outside Ventory.') }} <a href="{{ route('centers.index') }}">{{ __('Suppliers') }} →</a></div>
     @else
         <form method="POST" action="{{ $agreement ? route('agreements.update', $agreement) : route('agreements.store') }}">
             @csrf
@@ -33,15 +33,15 @@
             <div class="card mb16">
                 <div class="fields">
                     @if ($from)
-                        <div class="fld"><label>{{ __('Service center') }}</label><div class="b">{{ $from->centerName() }}</div></div>
+                        <div class="fld"><label>{{ __('Supplier') }}</label><div class="b">{{ $from->centerName() }}</div></div>
                     @else
                         <div class="fld">
-                            <label for="to">{{ __('Service center') }}</label>
+                            <label for="to">{{ __('Supplier') }}</label>
                             <select id="to" name="to" required>
                                 <option value="">—</option>
                                 @foreach ($centers as $id => $name)<option value="{{ $id }}" @selected(old('to', $to) === (string) $id)>{{ $name }}</option>@endforeach
                             </select>
-                            <span class="hint"><a href="{{ route('centers.index') }}">{{ __('Find a service center') }}</a></span>
+                            <span class="hint"><a href="{{ route('centers.index') }}">{{ __('Find a supplier') }}</a></span>
                             @error('to')<span class="err">{{ $message }}</span>@enderror
                         </div>
                     @endif

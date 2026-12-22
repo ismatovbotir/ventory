@@ -1,4 +1,4 @@
-{{-- Form field in the Ventory style. Params: name, label, type, value, autocomplete, autofocus, hint, optional, step --}}
+{{-- Form field in the Ventory style. Params: name, label, type, value, autocomplete, autofocus, hint, optional, step, readonly --}}
 <div class="fld">
     <label for="{{ $name }}">{{ $label }}</label>
     <input id="{{ $name }}" name="{{ $name }}" type="{{ $type ?? 'text' }}"
@@ -7,6 +7,7 @@
            @if (!empty($autocomplete)) autocomplete="{{ $autocomplete }}" @endif
            @if (!empty($autofocus)) autofocus @endif
            @if (!empty($step)) step="{{ $step }}" @endif
+           @if (!empty($readonly)) readonly @endif
            @if (empty($optional)) required @endif>
     @error($name)
         <span class="err-text">{{ $message }}</span>

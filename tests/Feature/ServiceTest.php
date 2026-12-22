@@ -65,7 +65,7 @@ class ServiceTest extends TestCase
         Storage::fake('public');
         $this->seed([DirectorySeeder::class, MaintenanceSeeder::class]);
 
-        $this->centerHolding = Holding::create(['name' => 'TexServis', 'types' => ['service'], 'status' => Holding::ACTIVE, 'approved_at' => now()]);
+        $this->centerHolding = Holding::create(['name' => 'TexServis', 'types' => ['supplier'], 'status' => Holding::ACTIVE, 'approved_at' => now()]);
         $this->center = User::factory()->create(['holding_id' => $this->centerHolding->id]);
         DB::table('service_regions')->insert(['holding_id' => $this->centerHolding->id, 'region_id' => Region::value('id')]);
 
@@ -99,7 +99,7 @@ class ServiceTest extends TestCase
 
     private function connect(): ServiceLink
     {
-        $this->actingAs($this->chain)->post("/service-centers/{$this->centerHolding->id}/connect")->assertSessionHasNoErrors();
+        $this->actingAs($this->chain)->post("/suppliers/{$this->centerHolding->id}/connect")->assertSessionHasNoErrors();
         $link = ServiceLink::where('center_holding_id', $this->centerHolding->id)->sole();
         $this->actingAs($this->center)->post("/repairs/links/{$link->id}", ['answer' => 'accept'])->assertRedirect();
         $this->actingAs($this->chain);
@@ -163,7 +163,7 @@ class ServiceTest extends TestCase
         $item = $this->declare($this->center, 'Cash register', 'Atol');
 
         // Another center, checked as basic for all cash registers.
-        $other = User::factory()->create(['holding_id' => Holding::create(['name' => 'KassaFix', 'types' => ['service'], 'status' => Holding::ACTIVE])->id]);
+        $other = User::factory()->create(['holding_id' => Holding::create(['name' => 'KassaFix', 'types' => ['supplier'], 'status' => Holding::ACTIVE])->id]);
         $basic = $this->declare($other, 'Cash register');
 
         $admin = User::factory()->superAdmin()->create();
@@ -171,27 +171,27 @@ class ServiceTest extends TestCase
         $this->put("/admin/centers/coverage/{$basic->id}", ['level' => 'basic'])->assertRedirect();
 
         // Not checked yet: the chain sees only KassaFix.
-        $this->actingAs($this->chain)->get('/service-centers?product='.$this->printer->product_id)->assertOk()->assertSee('KassaFix')->assertDontSee('TexServis');
+        $this->actingAs($this->chain)->get('/suppliers?product='.$this->printer->product_id)->assertOk()->assertSee('KassaFix')->assertDontSee('TexServis');
 
         $this->actingAs($admin)->put("/admin/centers/coverage/{$item->id}", ['level' => 'authorized', 'note' => 'Atol partner #12'])->assertRedirect();
         $this->assertSame($admin->id, $item->fresh()->checked_by);
 
         // Authorized ranks above basic.
-        $this->actingAs($this->chain)->get('/service-centers?product='.$this->printer->product_id)
+        $this->actingAs($this->chain)->get('/suppliers?product='.$this->printer->product_id)
             ->assertSeeInOrder(['TexServis', 'Authorized', 'KassaFix', 'Basic']);
 
         // Scales: nobody covers them.
-        $this->get('/service-centers?product='.$this->scale->product_id)->assertDontSee('TexServis')->assertDontSee('KassaFix');
+        $this->get('/suppliers?product='.$this->scale->product_id)->assertDontSee('TexServis')->assertDontSee('KassaFix');
 
         // Rejected is hidden again; the center can't rank its own items.
         $this->actingAs($admin)->put("/admin/centers/coverage/{$item->id}", ['level' => 'rejected']);
-        $this->actingAs($this->chain)->get('/service-centers')->assertDontSee('TexServis');
+        $this->actingAs($this->chain)->get('/suppliers')->assertDontSee('TexServis');
         $this->actingAs($this->center)->put("/admin/centers/coverage/{$item->id}", ['level' => 'authorized'])->assertForbidden();
     }
 
     public function test_connection_needs_the_center_to_accept(): void
     {
-        $this->post("/service-centers/{$this->centerHolding->id}/connect")->assertRedirect();
+        $this->post("/suppliers/{$this->centerHolding->id}/connect")->assertRedirect();
         $link = ServiceLink::sole();
         $this->assertSame('pending', $link->status);
 
@@ -279,7 +279,7 @@ class ServiceTest extends TestCase
 
     public function test_outside_center_is_tracked_by_the_chain_itself(): void
     {
-        $this->post('/service-centers/outside', ['name' => 'Usta Karim', 'phone' => '+998 90 111 22 33'])->assertRedirect();
+        $this->post('/suppliers/outside', ['name' => 'Usta Karim', 'phone' => '+998 90 111 22 33'])->assertRedirect();
         $link = ServiceLink::where('name', 'Usta Karim')->sole();
         $this->assertSame('active', $link->status);
 
@@ -304,7 +304,7 @@ class ServiceTest extends TestCase
 
         $sr = $this->newRequest($link, $this->printer);
         // Can't disconnect while a device is at the center.
-        $this->actingAs($this->chain)->from('/service-centers')->post("/service-links/{$link->id}/end")->assertSessionHasErrors('link');
+        $this->actingAs($this->chain)->from('/suppliers')->post("/service-links/{$link->id}/end")->assertSessionHasErrors('link');
 
         // A third company sees nothing.
         $stranger = User::factory()->create();
@@ -329,7 +329,7 @@ class ServiceTest extends TestCase
         $a = $this->request($this->centerHolding->id, ['comment' => 'Mornings only']); // asks for the connection too
         $this->assertSame(['requested', 'pending', 2], [$a->state, $a->link->status, $a->lines->count()]);
         $this->assertSame([['CAS PR-15', 1]], $a->lines->map(fn ($l) => [$l->model, $l->quantity])->unique()->values()->all());
-        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('Waits for the center');
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('Waits for the supplier');
 
         // The center sees models and quantities, never devices.
         $this->actingAs($this->center)->get('/agreements')->assertOk()->assertSee($this->chain->holding->name)->assertSee('Answer');
@@ -531,7 +531,7 @@ class ServiceTest extends TestCase
 
         // A hidden center can't be asked by a new client.
         $this->centerHolding->update(['hidden' => true]);
-        $this->actingAs($other)->post("/service-centers/{$this->centerHolding->id}/connect")->assertStatus(422);
+        $this->actingAs($other)->post("/suppliers/{$this->centerHolding->id}/connect")->assertStatus(422);
         $this->post('/agreements', ['to' => $this->centerHolding->id, 'all_branches' => 1] + $base)->assertNotFound();
         $this->assertSame(1, Tenant::asSystem(fn () => ServiceLink::count()));
     }
@@ -589,9 +589,9 @@ class ServiceTest extends TestCase
     {
         $scale = MaintenanceTemplate::where('en', 'Scale: weekly check')->sole();
         MaintenanceTemplate::whereKeyNot($scale->id)->update(['is_active' => false]);
-        $this->actingAs($this->chain)->post('/service-centers/outside', ['name' => 'Usta Karim']);
+        $this->actingAs($this->chain)->post('/suppliers/outside', ['name' => 'Usta Karim']);
         $a = $this->request(ServiceLink::sole()->id);
-        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('This center is not on Ventory');
+        $this->get("/agreements/{$a->id}")->assertOk()->assertSee('This supplier is not on Ventory');
         $this->offer($a, [], ['maintenance' => 30000], $this->chain)->assertSessionHasNoErrors(); // the chain enters what the center gave it
         $this->assertSame('accepted', $a->fresh()->state);
         $this->get('/maintenance?tab=all')->assertSee('Usta Karim');
@@ -602,7 +602,7 @@ class ServiceTest extends TestCase
         $row = $this->get('/maintenance?tab=summary')->assertOk()->viewData('summary')->firstWhere('done', 1);
         $this->assertSame(['Usta Karim', 30000.0], [$row['performed_by'], $row['amount']]);
         $this->get('/maintenance?tab=reports')->assertOk();
-        $this->get('/service-centers')->assertOk()->assertSee('A-1');
+        $this->get('/suppliers')->assertOk()->assertSee('A-1');
     }
 
     public function test_each_side_is_told_in_telegram_about_the_others_steps(): void

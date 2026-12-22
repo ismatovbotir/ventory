@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('label_templates', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('type', 12)->default('label'); // label | price_tag | receipt (Consumable types)
+            $table->string('type', 12)->default('label'); // label | price_tag | receipt | ribbon (Consumable types)
             $table->unsignedSmallInteger('width_mm');
             $table->unsignedSmallInteger('height_mm')->nullable(); // label, price tag
-            $table->unsignedSmallInteger('length_m')->nullable(); // receipt paper
+            $table->unsignedSmallInteger('length_m')->nullable(); // receipt paper, ribbon
             $table->unsignedTinyInteger('columns')->default(1); // labels side by side without a gap; width_mm is the whole row
             $table->string('mark', 12)->nullable(); // price tags: LabelTemplate::MARKS
             $table->unsignedTinyInteger('mark_mm')->nullable(); // width of the notch

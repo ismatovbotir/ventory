@@ -63,6 +63,8 @@ return [
         'stock.manage' => ['admin', 'regional', 'warehouse'], // receive, move, issue, return
         'maintenance.run' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // run tests, enter counter readings
         'maintenance.manage' => ['admin'], // company templates, switch off / copy global ones
+        'purchasing.manage' => ['admin', 'warehouse'], // chain: price requests to suppliers, comparing and accepting offers
+        'offers.manage' => ['admin', 'warehouse'], // supplier: answer price requests with offers
         'sales.manage' => ['admin', 'warehouse'], // seller: sale documents to clients (accepting a purchase is stock.manage)
         'stock.correct' => ['admin'], // correction documents: add existing devices, write off missing ones, fix data
         'handovers.manage' => ['admin', 'regional', 'warehouse'], // give, take back and pass on devices
@@ -91,8 +93,7 @@ return [
 
     'company_types' => [
         'retail' => 'Retail chain',
-        'service' => 'Service center',
-        'seller' => 'Equipment seller',
+        'supplier' => 'Supplier', // repairs, maintains and sells equipment (service center and seller in one)
     ],
 
     /*

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Consumable;
 use App\Models\ConsumableMovement;
 use App\Models\ConsumableReceipt;
+use App\Models\LabelTemplate;
 use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
@@ -36,6 +37,21 @@ class ConsumablesTest extends TestCase
 
     private Product $atol;
 
+    /**
+     * A consumable form: the category follows the type (receipt paper by default), and without a size the first
+     * directory size of the type is chosen (sizes come only from "Consumable sizes").
+     */
+    private function item(array $data): array
+    {
+        $type = $data['type'] ?? 'receipt';
+        $data += ['consumable_category_id' => Category::where('consumable_type', $type)->whereNull('parent_id')->value('id')];
+        if (! isset($data['width_mm']) && ($size = LabelTemplate::where('type', $type)->where('columns', 1)->orderBy('id')->first())) {
+            $data += $size->only(['width_mm', 'height_mm', 'length_m', 'mark', 'mark_mm']);
+        }
+
+        return $data;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -49,7 +65,7 @@ class ConsumablesTest extends TestCase
         $this->branch = Branch::create(['name' => 'Chilonzor', 'region_id' => $regions[0]]);
         $this->atol = Product::create(['name' => 'ATOL 30F', 'category_id' => Category::where('en', 'Cash register')->value('id')]);
 
-        $this->post('/consumables', ['name' => 'Thermal paper 57 mm', 'unit_id' => Unit::where('en', 'roll')->value('id'), 'min_stock' => 50, 'category_id' => $this->atol->category_id])->assertRedirect('/consumables');
+        $this->post('/consumables', $this->item(['name' => 'Thermal paper 57 mm', 'unit_id' => Unit::where('en', 'roll')->value('id'), 'min_stock' => 50, 'category_id' => $this->atol->category_id]))->assertRedirect('/consumables');
         $this->paper = Consumable::where('name', 'Thermal paper 57 mm')->sole();
     }
 
@@ -151,11 +167,16 @@ class ConsumablesTest extends TestCase
 
     public function test_list_works_like_the_model_catalog(): void
     {
-        $this->post('/consumables', ['name' => 'Ribbon 110 mm', 'unit_id' => Unit::value('id')]);
-        $this->post('/consumables', ['name' => 'Price tag 30 × 20', 'type' => 'price_tag', 'width_mm' => 30, 'height_mm' => 20, 'per_roll' => 1000, 'length_m' => 9, 'unit_id' => Unit::value('id')])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Ribbon 110 mm', 'unit_id' => Unit::value('id')]));
+        $this->post('/consumables', $this->item(['name' => 'Price tag 40 × 65', 'type' => 'price_tag', 'per_roll' => 1000, 'unit_id' => Unit::value('id')]) + ['length_m' => 9])->assertSessionHasNoErrors();
         $tag = Consumable::where('type', 'price_tag')->sole();
-        $this->assertSame([30.0, 20.0, 1000, null], [$tag->width_mm, $tag->height_mm, $tag->per_roll, $tag->length_m]); // length is for strips only
-        $this->post('/consumables', ['name' => 'Bad', 'type' => 'paper', 'unit_id' => Unit::value('id')])->assertSessionHasErrors('type');
+        $this->assertSame([40.0, 65.0, 1000, null], [$tag->width_mm, $tag->height_mm, $tag->per_roll, $tag->length_m]); // length is for strips only
+        // The category comes from the master list and must be a consumable one; it decides the type.
+        $this->post('/consumables', $this->item(['name' => 'Bad', 'type' => 'paper', 'unit_id' => Unit::value('id')]))->assertSessionHasErrors('consumable_category_id');
+        $this->post('/consumables', ['consumable_category_id' => $this->atol->category_id] + $this->item(['name' => 'Bad', 'unit_id' => Unit::value('id')]))->assertSessionHasErrors('consumable_category_id');
+        $paper = Category::where('consumable_type', 'receipt')->sole();
+        $this->assertSame([$paper->id, 'receipt'], [Consumable::where('name', 'Ribbon 110 mm')->sole()->consumable_category_id, Consumable::where('name', 'Ribbon 110 mm')->sole()->type]);
+        $this->get('/consumables')->assertSee('data-type="ribbon"', false)->assertSee($paper->label());
 
         // Forms are modals; the move button acts on the ticked item.
         $this->get('/consumables')->assertOk()->assertSee('id="item-modal"', false)->assertSee('id="move-modal"', false)
@@ -167,7 +188,7 @@ class ConsumablesTest extends TestCase
         // Filters: search, type, fits model.
         $row = fn (string $name) => '>'.$name.'</a>';
         $this->get('/consumables?q=ribbon')->assertSee($row('Ribbon 110 mm'), false)->assertDontSee($row('Thermal paper 57 mm'), false);
-        $this->get('/consumables?type=price_tag')->assertSee($row('Price tag 30 × 20'), false)->assertSee('30 × 20 mm, 1000 pcs/roll')->assertDontSee($row('Ribbon 110 mm'), false);
+        $this->get('/consumables?type=price_tag')->assertSee($row('Price tag 40 × 65'), false)->assertSee('40 × 65 mm')->assertSee('1000 pcs/roll')->assertDontSee($row('Ribbon 110 mm'), false);
         $this->get('/consumables')->assertDontSee(__('Recent movements'));
         // A new item is counted in rolls by default.
         $roll = Unit::where('en', 'roll')->value('id');
@@ -185,7 +206,7 @@ class ConsumablesTest extends TestCase
         $this->assertTrue(Category::where('en', 'Receipt printer')->value('uses_consumables'));
 
         $this->get('/consumables?edit=new')->assertSee('Receipt printer')->assertDontSee('└ TV<', false);
-        $this->post('/consumables', ['name' => 'TV paper', 'unit_id' => Unit::value('id'), 'category_id' => $tv->id])->assertSessionHasErrors('category_id');
+        $this->post('/consumables', $this->item(['name' => 'TV paper', 'unit_id' => Unit::value('id'), 'category_id' => $tv->id]))->assertSessionHasErrors('category_id');
 
         // The super admin ticks "Uses consumables" on the category.
         $admin = User::factory()->superAdmin()->create();
@@ -195,7 +216,7 @@ class ConsumablesTest extends TestCase
         $this->get('/admin/directories/categories')->assertSee(__('Uses consumables'));
 
         $this->actingAs($this->owner)->get('/consumables?edit=new')->assertSee('└ TV<', false);
-        $this->post('/consumables', ['name' => 'TV paper', 'unit_id' => Unit::value('id'), 'category_id' => $tv->id])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'TV paper', 'unit_id' => Unit::value('id'), 'category_id' => $tv->id]))->assertSessionHasNoErrors();
 
         // Unticking it again: an unticked box sends nothing.
         $this->actingAs($admin)->put('/admin/directories/categories/'.$tv->id, ['uz' => $tv->uz, 'ru' => $tv->ru, 'en' => 'TV', 'parent_id' => $tv->parent_id]);
@@ -245,7 +266,7 @@ class ConsumablesTest extends TestCase
         $this->actingAs($viewer)->get('/consumables')->assertOk();
         $this->move(['action' => 'receive', 'quantity' => 1])->assertForbidden();
         $this->move(['action' => 'issue', 'branch_id' => $this->branch->id, 'quantity' => 1])->assertForbidden();
-        $this->post('/consumables', ['name' => 'X', 'unit_id' => Unit::value('id')])->assertForbidden();
+        $this->post('/consumables', $this->item(['name' => 'X', 'unit_id' => Unit::value('id')]))->assertForbidden();
 
         $manager = User::factory()->role(Role::REGIONAL)->create(['holding_id' => $this->owner->holding_id]);
         $manager->regions()->attach($this->north->region_id);
@@ -262,11 +283,11 @@ class ConsumablesTest extends TestCase
 
     public function test_item_with_movements_cannot_be_deleted(): void
     {
-        $this->post('/consumables', ['name' => 'Thermal paper 57 mm', 'unit_id' => Unit::value('id')])->assertSessionHasErrors('name');
+        $this->post('/consumables', $this->item(['name' => 'Thermal paper 57 mm', 'unit_id' => Unit::value('id')]))->assertSessionHasErrors('name');
         $this->move(['action' => 'receive', 'quantity' => 5]);
         $this->delete('/consumables/'.$this->paper->id)->assertSessionHas('error');
 
-        $this->post('/consumables', ['name' => 'Ribbon', 'unit_id' => Unit::value('id')]);
+        $this->post('/consumables', $this->item(['name' => 'Ribbon', 'unit_id' => Unit::value('id')]));
         $ribbon = Consumable::where('name', 'Ribbon')->sole();
         $this->delete('/consumables/'.$ribbon->id)->assertRedirect('/consumables');
         $this->assertModelMissing($ribbon);
@@ -282,17 +303,22 @@ class ConsumablesTest extends TestCase
         $this->assertStringContainsString('fill="#fdf0b3"', $html); // light yellow liner
 
         // 80 × 40 is four 20 × 40 labels side by side.
-        $this->post('/consumables', ['name' => 'Labels 80', 'type' => 'label', 'width_mm' => 80, 'height_mm' => 40, 'columns' => 4, 'unit_id' => $unit])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Labels 80', 'type' => 'label', 'width_mm' => 80, 'height_mm' => 40, 'columns' => 4, 'unit_id' => $unit]))->assertSessionHasNoErrors();
         $item = Consumable::where('name', 'Labels 80')->sole();
         $this->assertSame(4, $item->columns);
         $html = $this->get('/consumables/'.$item->id)->assertOk()->assertSee(__(':n columns of :size', ['n' => 4, 'size' => '20 × 40']))->getContent();
         $this->assertSame(4, substr_count($html, '>20×40</text>'));
 
-        // Another size can be typed; only labels have columns.
-        $this->post('/consumables', ['name' => 'Labels 45', 'type' => 'label', 'width_mm' => 45, 'height_mm' => 25, 'unit_id' => $unit])->assertSessionHasNoErrors();
-        $this->get('/consumables/'.Consumable::where('name', 'Labels 45')->value('id'))->assertSee('>45×25</text>', false);
-        $this->post('/consumables', ['name' => 'Tags', 'type' => 'price_tag', 'width_mm' => 80, 'height_mm' => 40, 'columns' => 4, 'unit_id' => $unit])->assertSessionHasNoErrors();
-        $this->assertSame(1, Consumable::where('name', 'Tags')->sole()->columns);
+        // Only sizes of the directory: another one is asked for with Write to Ventory. Only labels have columns.
+        $this->post('/consumables', $this->item(['name' => 'Labels 45', 'type' => 'label', 'width_mm' => 45, 'height_mm' => 25, 'unit_id' => $unit]))->assertSessionHasErrors('size');
+        $this->assertSame(0, Consumable::where('name', 'Labels 45')->count());
+        $this->get('/consumables')->assertSee('Need another size or type? Write to Ventory.');
+        $this->post('/consumables', $this->item(['name' => 'Tags', 'type' => 'price_tag', 'width_mm' => 80, 'height_mm' => 40, 'columns' => 4, 'unit_id' => $unit]))->assertSessionHasErrors('size');
+
+        // An item keeps the size it already had when it is edited.
+        $old = Consumable::create(['name' => 'Old size', 'type' => 'label', 'width_mm' => 45, 'height_mm' => 25, 'unit_id' => $unit]);
+        $this->put("/consumables/{$old->id}", $this->item(['name' => 'Old size, renamed', 'type' => 'label', 'width_mm' => 45, 'height_mm' => 25, 'unit_id' => $unit]))->assertSessionHasNoErrors();
+        $this->assertSame('Old size, renamed', $old->fresh()->name);
     }
 
     public function test_price_tags_have_a_mark_between_them(): void
@@ -304,17 +330,17 @@ class ConsumablesTest extends TestCase
         }
 
         $tag = ['type' => 'price_tag', 'width_mm' => 65, 'height_mm' => 40, 'unit_id' => $unit];
-        $this->post('/consumables', $tag + ['name' => 'Notch', 'mark' => 'notch_center', 'mark_mm' => 10])->assertSessionHasNoErrors();
-        $this->post('/consumables', $tag + ['name' => 'Black', 'mark' => 'black_mark', 'mark_mm' => 10])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item($tag + ['name' => 'Notch', 'mark' => 'notch_center', 'mark_mm' => 10]))->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item($tag + ['name' => 'Black', 'mark' => 'black_mark', 'mark_mm' => 10]))->assertSessionHasNoErrors();
         $notch = Consumable::where('name', 'Notch')->sole();
         $black = Consumable::where('name', 'Black')->sole();
         $this->assertSame(['notch_center', 10, 'black_mark', null], [$notch->mark, $notch->mark_mm, $black->mark, $black->mark_mm]);
         $this->get('/consumables/'.$notch->id)->assertOk()->assertSee(__('mark.notch_center').', 10 '.__('mm'))->assertSee('>65×40</text>', false);
         $this->get('/consumables/'.$black->id)->assertOk()->assertSee(__('mark.black_mark'))->assertSee('stroke-dasharray', false);
 
-        $this->post('/consumables', $tag + ['name' => 'Bad', 'mark' => 'hole'])->assertSessionHasErrors('mark');
+        $this->post('/consumables', $this->item($tag + ['name' => 'Bad', 'mark' => 'hole']))->assertSessionHasErrors('mark');
         // Labels have no mark.
-        $this->post('/consumables', ['type' => 'label', 'name' => 'L', 'mark' => 'black_mark'] + $tag)->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['type' => 'label', 'name' => 'L', 'mark' => 'black_mark', 'width_mm' => 58, 'height_mm' => 40, 'unit_id' => $unit]))->assertSessionHasNoErrors();
         $this->assertNull(Consumable::where('name', 'L')->sole()->mark);
     }
 
@@ -325,7 +351,7 @@ class ConsumablesTest extends TestCase
             $this->assertMatchesRegularExpression("/data-for=\"receipt\" data-w=\"{$w}\"[^>]* data-l=\"{$length}\"/", $html);
             $this->assertMatchesRegularExpression("/>{$w} ".__('mm')."<\/text>\s*<text[^>]*>{$length} ".__('m')."<\/text>/", $html);
         }
-        $this->post('/consumables', ['name' => 'Paper', 'type' => 'receipt', 'width_mm' => 80, 'length_m' => 80, 'unit_id' => Unit::value('id')])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Paper', 'type' => 'receipt', 'width_mm' => 80, 'length_m' => 80, 'unit_id' => Unit::value('id')]))->assertSessionHasNoErrors();
         $this->get('/consumables/'.Consumable::where('name', 'Paper')->value('id'))->assertOk()->assertSee('>80 '.__('m').'</text>', false);
 
         // Super admin: receipt paper needs a length, labels a height.
@@ -339,15 +365,16 @@ class ConsumablesTest extends TestCase
     public function test_every_ribbon_has_the_same_drawing_with_its_size(): void
     {
         $draw = [];
-        foreach ([[110, 74], [57, 300]] as [$w, $length]) {
-            $this->post('/consumables', ['name' => "Ribbon {$w}", 'type' => 'ribbon', 'width_mm' => $w, 'length_m' => $length, 'unit_id' => Unit::value('id')])->assertSessionHasNoErrors();
+        foreach ([[110, 74], [60, 300]] as [$w, $length]) {
+            $this->post('/consumables', $this->item(['name' => "Ribbon {$w}", 'type' => 'ribbon', 'width_mm' => $w, 'length_m' => $length, 'unit_id' => Unit::value('id')]))->assertSessionHasNoErrors();
             $html = $this->get('/consumables/'.Consumable::where('name', "Ribbon {$w}")->value('id'))->assertOk()
                 ->assertSee(">{$w} ".__('mm').'</text>', false)->assertSee(">{$length} ".__('m').'</text>', false)->getContent();
             preg_match('/<svg class="label-view".*?<\/svg>/s', $html, $m);
             $draw[] = preg_replace(['/aria-label="[^"]*"/', '/>[^<]*<\/text>/'], '', $m[0]);
         }
         $this->assertSame($draw[0], $draw[1]);
-        $this->get('/consumables')->assertOk()->assertSee('id="ribbon-view"', false);
+        // Ribbon sizes are chosen from the directory too.
+        $this->get('/consumables')->assertOk()->assertSee('data-for="ribbon" data-w="110"', false);
     }
 
     public function test_item_codes_and_who_may_enter_the_class_code(): void
@@ -358,23 +385,23 @@ class ConsumablesTest extends TestCase
         // A client: its own two codes; the class and package codes are not offered and not saved.
         $this->get('/consumables')->assertSee('name="erp_code"', false)->assertSee('name="accounting_code"', false)
             ->assertDontSee('name="class_code"', false)->assertDontSee('name="package_code"', false);
-        $this->post('/consumables', ['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes)->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes))->assertSessionHasNoErrors();
         $item = Consumable::where('name', 'Ribbon')->sole();
         $this->assertSame(['ERP-77', '10.09', null, null], [$item->erp_code, $item->accounting_code, $item->class_code, $item->package_code]);
         $this->get('/consumables?q=erp-77')->assertSee('Ribbon')->assertDontSee(route('consumables.show', $this->paper), false);
         $this->get("/consumables/{$item->id}")->assertSee('ERP-77')->assertSee('10.09')->assertSee('Thermal paper, official');
         $this->get('/consumables?q=paper, off')->assertSee(route('consumables.show', $item), false)->assertDontSee(route('consumables.show', $this->paper), false);
         // One ERP code, one item; saving the item itself again is fine.
-        $this->post('/consumables', ['name' => 'Ribbon 2', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77'])->assertSessionHasErrors('erp_code');
-        $this->put("/consumables/{$item->id}", ['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77'])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Ribbon 2', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77']))->assertSessionHasErrors('erp_code');
+        $this->put("/consumables/{$item->id}", $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77']))->assertSessionHasNoErrors();
 
         // A supplier: all four, and the same ERP code as in another company.
         $supplier = User::factory()->create();
-        $supplier->holding->update(['types' => ['seller']]);
+        $supplier->holding->update(['types' => ['supplier']]);
         $this->actingAs($supplier->fresh())->get('/consumables')->assertSee('name="class_code"', false)->assertSee('name="package_code"', false);
-        $this->post('/consumables', ['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes)->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes))->assertSessionHasNoErrors();
         $this->assertSame($codes, Consumable::where('name', 'Ribbon')->sole()->only(array_keys($codes)));
-        $this->post('/consumables', ['name' => 'Bad', 'type' => 'ribbon', 'unit_id' => $unit, 'class_code' => '123', 'package_code' => 'abc'])->assertSessionHasErrors(['class_code', 'package_code']);
-        $this->post('/consumables', ['name' => 'Without codes', 'type' => 'ribbon', 'unit_id' => $unit])->assertSessionHasNoErrors();
+        $this->post('/consumables', $this->item(['name' => 'Bad', 'type' => 'ribbon', 'unit_id' => $unit, 'class_code' => '123', 'package_code' => 'abc']))->assertSessionHasErrors(['class_code', 'package_code']);
+        $this->post('/consumables', $this->item(['name' => 'Without codes', 'type' => 'ribbon', 'unit_id' => $unit]))->assertSessionHasNoErrors();
     }
 }

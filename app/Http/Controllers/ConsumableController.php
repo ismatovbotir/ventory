@@ -53,6 +53,7 @@ class ConsumableController extends Controller
             'units' => Unit::orderBy('id')->get(),
             'labelSizes' => LabelTemplate::orderBy('type')->orderBy('width_mm')->orderBy('height_mm')->orderBy('length_m')->get(),
             'categories' => Category::forConsumables(),
+            'consumableCategories' => Category::consumableTree(),
         ]);
     }
 
@@ -181,8 +182,9 @@ class ConsumableController extends Controller
 
     private function validated(Request $request, ?Consumable $item = null): array
     {
-        // Size fields depend on the type: pieces (width × height, per roll) or a strip (width × length).
-        $request->merge(['type' => $request->input('type') ?: ($item?->type ?? 'receipt')]);
+        // The category (master list) decides the type; size fields depend on it: pieces (width × height, per roll) or a strip (width × length).
+        $category = Category::consumable()->find($request->input('consumable_category_id'));
+        $request->merge(['type' => $category?->consumable_type ?? $item?->type ?? 'receipt']);
         $pieces = in_array($request->input('type'), Consumable::PIECES, true);
         $request->merge($pieces ? ['length_m' => null] : ['height_mm' => null, 'per_roll' => null]);
         // Only labels come in several columns.
@@ -191,7 +193,8 @@ class ConsumableController extends Controller
         $mark = $request->input('type') === 'price_tag' ? $request->input('mark') : null;
         $request->merge(['mark' => $mark, 'mark_mm' => in_array($mark, ['notch_sides', 'notch_center'], true) ? $request->input('mark_mm') : null]);
 
-        return $request->validate([
+        $data = $request->validate([
+            'consumable_category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNotNull('consumable_type')],
             'name' => ['required', 'string', 'max:255', Rule::unique('consumables')->where('holding_id', $request->user()->holding_id)->ignore($item?->id)],
             'type' => ['required', Rule::in(Consumable::TYPES)],
             // Only categories marked "Uses consumables" by the super admin (an item keeps the one it has).
@@ -207,5 +210,28 @@ class ConsumableController extends Controller
             'sku' => ['nullable', 'string', 'max:100'],
             'min_stock' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
         ] + Consumable::codeRules($request->user(), $item));
+
+        // Sizes come only from the super admin's "Consumable sizes"; an item keeps the size it already has.
+        if (! $this->knownSize($data) && ! ($item && $this->sameSize($item, $data))) {
+            throw ValidationException::withMessages(['size' => __('Choose a size. Need another size or type? Write to Ventory.')]);
+        }
+
+        return $data;
+    }
+
+    private function knownSize(array $d): bool
+    {
+        $strip = in_array($d['type'], ['receipt', 'ribbon'], true);
+
+        return LabelTemplate::where('type', $d['type'])->where('width_mm', $d['width_mm'] ?? 0)
+            ->when($strip, fn ($q) => $q->where('length_m', $d['length_m'] ?? 0), fn ($q) => $q->where('height_mm', $d['height_mm'] ?? 0)->where('columns', $d['columns']))
+            ->when($d['type'] === 'price_tag', fn ($q) => $q->where('mark', $d['mark'])->where(fn ($m) => $m->where('mark_mm', $d['mark_mm'])->when($d['mark_mm'] === null, fn ($n) => $n->orWhereNull('mark_mm'))))
+            ->exists();
+    }
+
+    private function sameSize(Consumable $item, array $d): bool
+    {
+        return $item->type === $d['type'] && (float) $item->width_mm === (float) ($d['width_mm'] ?? 0) && (float) $item->height_mm === (float) ($d['height_mm'] ?? 0)
+            && (float) $item->length_m === (float) ($d['length_m'] ?? 0) && $item->columns === (int) $d['columns'] && $item->mark === $d['mark'];
     }
 }

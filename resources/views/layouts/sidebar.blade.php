@@ -9,7 +9,7 @@
             ['sec', 'Platform'],
             ['admin.tenants.index', 'Clients (tenants)', 'building'],
             ['admin.support.index', 'Support requests', '✉', null, [], \App\Models\SupportRequest::where('status', \App\Models\SupportRequest::NEW)->count()],
-            ['admin.centers.index', 'Service centers', 'wrench'],
+            ['admin.centers.index', 'Suppliers', 'wrench'],
             ['admin.translations.index', 'Translations', 'globe'],
             ['sec', 'Equipment'],
             ['admin.directories.index', 'Categories', 'box', null, ['type' => 'categories']],
@@ -51,6 +51,7 @@
                 ['consumables.index', 'Consumables', '◫'],
                 ['stock.erp', 'ERP numbers', '#'],
                 ['sec', 'Documents'],
+                ['price-requests.index', 'Price requests', '⇵', 'purchasing.manage', [], $user ? \App\Models\Offer::where('buyer_holding_id', $holding->id)->where('status', \App\Models\Offer::OFFERED)->count() : 0],
                 $purchases,
                 ['group', 'Receipts', '⇣', [
                     ['receipts.index', 'Devices', '▤'],
@@ -68,33 +69,25 @@
                 ['labels.index', 'Labels', '▦'],
                 ['sec', 'B2B'],
                 ['companies.index', 'Companies', 'building'],
-                ['centers.index', 'Service centers', '✚'],
+                ['centers.index', 'Suppliers', '✚'],
                 $agreements,
                 ['market.index', 'Marketplace', '🛒'],
             );
         }
 
-        if ($holding?->hasType('service')) {
-            // Service center (mock: "sc" portal): repairs sent by retail chains.
+        if ($holding?->hasType('supplier')) {
+            // Supplier (service center and seller in one): repairs and maintenance for its clients, and what it sells them.
             array_push($nav,
                 ['sec', 'Service'],
                 ['repairs.index', 'Repair requests', 'wrench'],
-                $purchases,
                 ['maintenance.index', 'Maintenance', 'maintenance'],
                 $agreements,
-                ['catalog.index', 'Model catalog', '☰'],
-                ['consumables.index', $holding->hasType('seller') ? 'Consumables' : 'Spare parts warehouse', 'spare-part'],
-            );
-        }
-
-        if ($holding?->hasType('seller')) {
-            // Equipment seller: tenders from retail chains and what the seller offers.
-            array_push($nav,
                 ['sec', 'Sales'],
+                ['offers.index', 'Offers', '✎', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
                 ['sales.index', 'Sales documents', '⇧', 'sales.manage', [], \App\Models\Sale::soldBy($user)->where('status', \App\Models\Sale::REJECTED)->count()],
                 ['tenders.index', 'Tenders', 'tag'],
-                ['products.index', 'Products', 'box'],
-                ['catalog.index', 'Model catalog', '☰'], // both with the class (MXIK) and package codes
+                // What it sells: a chain's Model catalog page, shown as a product list (class and package codes).
+                ['catalog.index', $holding->hasType('retail') ? 'Model catalog' : 'Products', 'box'],
                 ['consumables.index', 'Consumables', '◫'],
             );
         }
@@ -113,14 +106,11 @@
             );
         }
 
-        if ($holding?->hasType('service')) {
+        if ($holding?->hasType('supplier')) {
             array_push($nav,
                 ['mtemplates.index', 'Maintenance templates', '☷'],
+                ['coverage.index', 'Service area and models', 'map'],
             );
-        }
-
-        if ($holding?->hasType('service')) {
-            $nav[] = ['coverage.index', 'Service area and models', 'map'];
         }
 
         if ($holding?->hasType('retail')) {

@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Company;
+use App\Models\Consumable;
+use App\Models\Holding;
+use App\Models\Offer;
+use App\Models\PriceRequest;
+use App\Models\Product;
+use App\Models\Sale;
+use App\Models\ServiceLink;
+use App\Models\Unit;
+use App\Models\User;
+use App\Support\Tenant;
+use Database\Seeders\DirectorySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/** Price requests to several suppliers, their offers with two prices, and picking one supplier per line. */
+class OffersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $chain;
+
+    private User $hp;
+
+    private User $dell;
+
+    private int $computers;
+
+    private int $paper;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DirectorySeeder::class);
+        $this->withSession(['locale' => 'en']);
+        $this->chain = $this->company(['retail'], 'SavdoMart');
+        $this->hp = $this->company(['supplier'], 'HP Store');
+        $this->dell = $this->company(['supplier'], 'Dell Store');
+        $this->connect($this->chain, $this->hp);
+        $this->connect($this->chain, $this->dell);
+        $this->computers = Category::equipment()->whereNull('parent_id')->value('id');
+        $this->paper = Category::consumable()->where('consumable_type', 'receipt')->whereNull('parent_id')->value('id');
+    }
+
+    private function company(array $types, string $name): User
+    {
+        $holding = Holding::create(['name' => $name, 'types' => $types, 'status' => Holding::ACTIVE]);
+        $user = User::factory()->create(['holding_id' => $holding->id]);
+        Tenant::asSystem(fn () => Company::create(['holding_id' => $holding->id, 'user_id' => $user->id, 'name' => $name, 'tax_id' => '30000000'.random_int(1, 9)]));
+
+        return $user;
+    }
+
+    private function connect(User $chain, User $supplier): void
+    {
+        $this->actingAs($chain)->post("/suppliers/{$supplier->holding_id}/connect")->assertSessionHasNoErrors();
+        $link = Tenant::asSystem(fn () => ServiceLink::where('holding_id', $chain->holding_id)->where('center_holding_id', $supplier->holding_id)->sole());
+        $this->actingAs($supplier)->post("/repairs/links/{$link->id}", ['answer' => 'accept'])->assertSessionHasNoErrors();
+    }
+
+    private function request(array $suppliers): TestResponse
+    {
+        return $this->actingAs($this->chain)->post('/price-requests', ['save' => 'send', 'reply_by' => today()->addDays(3)->toDateString(), 'suppliers' => $suppliers,
+            'lines' => [['name' => 'Dell OptiPlex 7010', 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Dell')->value('id') ?? Brand::value('id'), 'quantity' => 2]],
+            'goods' => [['name' => 'Receipt paper 57', 'consumable_category_id' => $this->paper, 'quantity' => 100]]]);
+    }
+
+    private function offerOf(User $supplier): Offer
+    {
+        return Tenant::asSystem(fn () => Offer::where('holding_id', $supplier->holding_id)->latest('number')->firstOrFail());
+    }
+
+    public function test_a_chain_compares_offers_and_picks_one_supplier_per_line(): void
+    {
+        $this->request([$this->hp->holding_id, $this->company(['supplier'], 'Stranger')->holding_id])->assertSessionHasErrors('suppliers');
+        $this->request([$this->hp->holding_id, $this->dell->holding_id])->assertSessionHasNoErrors();
+        $pr = PriceRequest::sole();
+        $this->assertSame(['PR-000001', 'sent', 2], [$pr->code(), $pr->status, $pr->offers()->count()]);
+        [$l, $g] = [$pr->lines[0]['key'], $pr->goods[0]['key']];
+
+        // HP offers another brand (a substitute) and paper; its products must be in the requested category.
+        $this->actingAs($this->hp);
+        $hpBrand = Brand::where('name', '!=', 'Dell')->value('id');
+        $other = Product::create(['name' => 'Scanner', 'category_id' => Category::equipment()->whereNull('parent_id')->where('id', '!=', $this->computers)->value('id')]);
+        $pc = Product::create(['name' => 'HP ProDesk 400', 'category_id' => $this->computers, 'brand_id' => $hpBrand, 'description' => 'i5, 16 GB']);
+        $roll = Consumable::create(['name' => 'Paper 57×30', 'type' => 'receipt', 'unit_id' => Unit::value('id'), 'width_mm' => 57, 'length_m' => 30]);
+        $offer = $this->offerOf($this->hp);
+        $this->get('/offers')->assertOk()->assertSee('OF-000001')->assertSee('SavdoMart');
+        $this->get("/offers/{$offer->id}")->assertOk()->assertSee('Dell OptiPlex 7010')->assertSee('HP ProDesk 400')->assertDontSee('>Scanner<', false);
+        $this->put("/offers/{$offer->id}", ['lines' => [$l => ['product_id' => $other->id, 'price_all' => 1]]])->assertSessionHasErrors("lines.$l");
+        $this->put("/offers/{$offer->id}", ['valid_until' => today()->addDays(10)->toDateString(), 'delivery_days' => 3,
+            'lines' => [$l => ['product_id' => $pc->id, 'price_all' => 100, 'price_part' => 120]],
+            'goods' => [$g => ['consumable_id' => $roll->id, 'price_all' => 5, 'price_part' => 6]]])->assertSessionHasNoErrors();
+        $offer->refresh();
+        $this->assertSame(['offered', 1, true], [$offer->status, $offer->version, $offer->lines[$l]['substitute']]);
+
+        // Dell offers the computer only.
+        $this->actingAs($this->dell);
+        $dellPc = Product::create(['name' => 'Dell OptiPlex 7010', 'category_id' => $this->computers]);
+        $dellOffer = $this->offerOf($this->dell);
+        $this->get("/offers/{$offer->id}")->assertNotFound();
+        $this->put("/offers/{$dellOffer->id}", ['lines' => [$l => ['product_id' => $dellPc->id, 'price_all' => 90, 'price_part' => 95]]])->assertSessionHasNoErrors();
+
+        // The chain sees both columns; another chain sees nothing.
+        $this->actingAs($this->company(['retail'], 'Rival'))->get("/price-requests/{$pr->id}")->assertNotFound();
+        $this->actingAs($this->chain)->get("/price-requests/{$pr->id}")->assertOk()
+            ->assertSee('HP Store')->assertSee('Dell Store')->assertSee('HP ProDesk 400')->assertSee('i5, 16 GB')->assertSee('★');
+        $this->assertSame(1, Offer::where('status', 'offered')->where('holding_id', $this->dell->holding_id)->count());
+
+        // A changed offer must be seen again before accepting.
+        $versions = [$offer->id => 0, $dellOffer->id => 1];
+        $this->post("/price-requests/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => $versions])->assertSessionHasErrors('pick');
+        $this->post("/price-requests/{$pr->id}/accept", ['pick' => ["p:$l" => $dellOffer->id, "g:$g" => $offer->id], 'versions' => [$offer->id => 1, $dellOffer->id => 1]])
+            ->assertSessionHasNoErrors();
+
+        // Dell took all its lines: the "all" price. HP only some: the "part" price.
+        $this->assertSame('closed', $pr->fresh()->status);
+        $this->assertEquals(["p:$l" => 90], $dellOffer->fresh()->chosen);
+        $this->assertEquals(["g:$g" => 6], $offer->fresh()->chosen);
+        $this->assertEquals(600.0, $offer->fresh()->chosenTotal());
+
+        // Each supplier turns its accepted offer into a draft sale.
+        $this->actingAs($this->dell)->post("/offers/{$dellOffer->id}/sale")->assertRedirect();
+        $sale = Sale::where('holding_id', $this->dell->holding_id)->sole();
+        $this->assertSame([2, null, 90.0, 'draft'], [count($sale->lines), $sale->lines[0]['serial'], (float) $sale->lines[0]['price'], $sale->status]);
+        $this->assertSame($sale->id, $dellOffer->fresh()->sale_id);
+        $this->actingAs($this->hp)->post("/offers/{$offer->id}/sale")->assertRedirect();
+        $this->assertEquals([['consumable_id' => $roll->id, 'quantity' => 100, 'price' => 6]], Sale::where('holding_id', $this->hp->holding_id)->sole()->goods);
+        $this->put("/offers/{$offer->id}", ['save' => 'send', 'lines' => []])->assertSessionHasErrors('offer');
+    }
+
+    public function test_drafts_closing_and_declining(): void
+    {
+        $this->actingAs($this->chain)->post('/price-requests', ['save' => 'draft', 'suppliers' => [$this->hp->holding_id],
+            'lines' => [['name' => 'PC', 'category_id' => $this->computers, 'quantity' => 1]]])->assertSessionHasNoErrors();
+        $draft = PriceRequest::sole();
+        $this->assertSame(0, Tenant::asSystem(fn () => Offer::count()));
+        $this->get("/price-requests/{$draft->id}/edit")->assertOk()->assertSee('HP Store');
+        $this->delete("/price-requests/{$draft->id}")->assertRedirect();
+        $this->assertSame(0, PriceRequest::count());
+
+        $this->request([$this->hp->holding_id, $this->dell->holding_id])->assertSessionHasNoErrors();
+        $pr = PriceRequest::sole();
+        $this->actingAs($this->dell)->post('/offers/'.$this->offerOf($this->dell)->id.'/decline')->assertSessionHasNoErrors();
+        $this->actingAs($this->chain)->post("/price-requests/{$pr->id}/close")->assertSessionHasNoErrors();
+        $this->assertSame(['declined', 'not_chosen'], [$this->offerOf($this->dell)->status, $this->offerOf($this->hp)->status]);
+        $this->actingAs($this->hp)->put('/offers/'.$this->offerOf($this->hp)->id, ['save' => 'send'])->assertSessionHasErrors('offer');
+
+        // Suppliers don't make requests; chains don't answer them.
+        $this->actingAs($this->hp)->get('/price-requests')->assertForbidden();
+        $this->actingAs($this->chain)->get('/offers')->assertForbidden();
+    }
+}

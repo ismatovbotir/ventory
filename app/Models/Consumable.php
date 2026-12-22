@@ -24,13 +24,34 @@ class Consumable extends Model
     /** Types measured as pieces (width × height, pieces per roll); the others as a strip (width × length). */
     public const PIECES = ['label', 'price_tag'];
 
-    protected $fillable = ['holding_id', 'name', 'type', 'category_id', 'width_mm', 'height_mm', 'columns', 'mark', 'mark_mm', 'per_roll', 'length_m', 'unit_id', 'sku', 'official_name', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'min_stock', 'user_id'];
+    protected $fillable = ['holding_id', 'name', 'type', 'consumable_category_id', 'category_id', 'width_mm', 'height_mm', 'columns', 'mark', 'mark_mm', 'per_roll', 'length_m', 'unit_id', 'sku', 'official_name', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'min_stock', 'user_id'];
 
     protected $attributes = ['type' => 'receipt', 'columns' => 1];
 
     protected function casts(): array
     {
         return ['min_stock' => 'float', 'width_mm' => 'float', 'height_mm' => 'float', 'length_m' => 'float', 'per_roll' => 'integer', 'columns' => 'integer', 'mark_mm' => 'integer'];
+    }
+
+    /**
+     * The category (master list) decides the type; without one, the first consumable category of the type is taken.
+     * Sizes come only from the "Consumable sizes" directory (checked in the form).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Consumable $item) {
+            if ($item->consumable_category_id) {
+                $item->type = Category::whereKey($item->consumable_category_id)->value('consumable_type') ?? $item->type;
+            } else {
+                $item->consumable_category_id = Category::where('consumable_type', $item->type)->whereNull('parent_id')->orderBy('id')->value('id');
+            }
+        });
+    }
+
+    /** Its own category in the master list (Labels, Receipt paper…). */
+    public function consumableCategory(): BelongsTo
+    {
+        return $this->belongsTo(Category::class, 'consumable_category_id');
     }
 
     public function unit(): BelongsTo

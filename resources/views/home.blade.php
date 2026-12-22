@@ -9,10 +9,14 @@
             <div class="sub">{{ __('Summary across your whole network') }}</div>
         </div>
         <div class="acts">
-            <a class="btn" title="{{ __('Coming soon') }}">⚒ {{ __('New service request') }}</a>
-            @can('stock.manage')
-                <a class="btn p" href="{{ route('stock.create') }}">＋ {{ __('Receive devices') }}</a>
-            @endcan
+            @if ($supplier ?? false)
+                @can('sales.manage')<a class="btn p" href="{{ route('sales.create') }}">＋ {{ __('New sale') }}</a>@endcan
+            @else
+                <a class="btn" title="{{ __('Coming soon') }}">⚒ {{ __('New service request') }}</a>
+                @can('stock.manage')
+                    <a class="btn p" href="{{ route('stock.create') }}">＋ {{ __('Receive devices') }}</a>
+                @endcan
+            @endif
         </div>
     </div>
 
@@ -35,6 +39,7 @@
             @endforelse
         </div>
 
+        @unless ($supplier ?? false)
         <div class="card">
             <h3>{{ __('Devices by status') }}</h3>
             @php($max = max(1, $byStatus->max() ?? 0))
@@ -48,8 +53,10 @@
                 <div class="muted">{{ __('No devices yet.') }}</div>
             @endforelse
         </div>
+        @endunless
     </div>
 
+    @unless ($supplier ?? false)
     <div class="ph" style="margin-bottom:10px">
         <h3 style="margin:0">{{ __('Recent movements') }}</h3>
     </div>
@@ -81,4 +88,5 @@
             </tbody>
         </table>
     </div>
+    @endunless
 @endsection

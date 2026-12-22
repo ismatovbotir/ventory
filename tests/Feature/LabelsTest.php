@@ -50,7 +50,7 @@ class LabelsTest extends TestCase
 
     public function test_labels_are_printed_with_a_qr_for_each_device(): void
     {
-        $this->assertSame(21, LabelTemplate::count()); // from the seeder: 9 labels, 3 price tags, 9 receipt papers; the 4-column 80 × 40 is not offered for device labels
+        $this->assertSame(27, LabelTemplate::count()); // from the seeder: 9 labels, 3 price tags, 9 receipt papers, 6 ribbons; the 4-column 80 × 40 is not offered for device labels
         $this->get('/labels')->assertOk()->assertSee('100 × 100 mm')->assertDontSee('80 × 40 mm')->assertDontSee('65 × 40 mm');
 
         // ID on top, then the QR, then serial, ERP number and model.

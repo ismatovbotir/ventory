@@ -20,7 +20,6 @@ use App\Models\MaintenanceTemplate;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Models\SellerLink;
 use App\Models\ServiceAgreement;
 use App\Models\ServiceAgreementLine;
 use App\Models\ServiceCoverage;
@@ -58,7 +57,7 @@ class DevCompanies
             'branch' => 'SavdoMart Chilonzor',
         ],
         'service' => [
-            'types' => ['service'],
+            'types' => ['supplier'],
             'holding' => 'TexServis',
             'company' => ['name' => 'TexServis MChJ', 'tax_id' => '300000002', 'phone' => '+998 71 200 00 10', 'email' => 'info@texservis.test', 'district' => 'Yunusobod tumani, 4-mavze', 'brand' => 'TexServis', 'map_url' => 'https://yandex.uz/maps/?pt=69.2870,41.3650&z=17', 'location' => ['lat' => 41.3650, 'lng' => 69.2870]],
             'owner' => ['name' => 'Bekzod Usmonov', 'email' => 'service@ventory.local', 'phone' => '+998 90 000 00 11'],
@@ -66,7 +65,7 @@ class DevCompanies
             'branch' => 'TexServis Yunusobod',
         ],
         'seller' => [
-            'types' => ['seller', 'service'],
+            'types' => ['supplier'],
             'holding' => 'POS Market',
             'company' => ['name' => 'POS Market MChJ', 'tax_id' => '300000003', 'phone' => '+998 71 200 00 20', 'email' => 'info@posmarket.test', 'district' => 'Mirzo Ulugʻbek tumani, Buyuk Ipak yoʻli 10', 'brand' => 'POS Market', 'map_url' => 'https://yandex.uz/maps/?pt=69.3350,41.3260&z=17', 'location' => ['lat' => 41.3260, 'lng' => 69.3350]],
             'owner' => ['name' => 'Aziza Karimova', 'email' => 'seller@ventory.local', 'phone' => '+998 90 000 00 21'],
@@ -172,8 +171,11 @@ class DevCompanies
                 'user_id' => $owner->id,
             ]);
 
-            $serials = array_map(fn ($n) => sprintf('%s%d%05d', $prefix, $i + 1, $n), range(1, 4));
             $created->push($product);
+            if (! $holding->keepsStock()) {
+                continue; // a supplier's models are products: serials only in its sales
+            }
+            $serials = array_map(fn ($n) => sprintf('%s%d%05d', $prefix, $i + 1, $n), range(1, 4));
             $units = $stock->receive($warehouse, $product, $serials, [
                 'purchase_date' => today()->subMonths(3)->toDateString(),
                 'warranty_until' => today()->addYears(2)->toDateString(),
@@ -234,7 +236,7 @@ class DevCompanies
         }
     }
 
-    /** A sale from the equipment seller that waits for the retail chain. Once. */
+    /** A sale from the supplier POS Market that waits for the retail chain. Once. */
     public static function saleDemo(): void
     {
         Tenant::asSystem(function () {
@@ -245,7 +247,8 @@ class DevCompanies
             }
             $paper = Consumable::where('holding_id', $seller->holding_id)->orderBy('name')->first();
             $retail = User::where('email', self::COMPANIES['retail']['owner']['email'])->firstOrFail();
-            SellerLink::firstOrCreate(['holding_id' => $retail->holding_id, 'seller_holding_id' => $seller->holding_id], ['user_id' => $retail->id]);
+            // One connection for service and sales: the chain is connected to POS Market too.
+            ServiceLink::firstOrCreate(['holding_id' => $retail->holding_id, 'center_holding_id' => $seller->holding_id], ['status' => ServiceLink::ACTIVE, 'user_id' => $retail->id]);
             $sales = app(SaleService::class);
             $sales->send($sales->save(null, [
                 'buyer_id' => $retail->holding_id, 'date' => today(), 'warranty_until' => today()->addYear(),
@@ -267,7 +270,7 @@ class DevCompanies
             $retail = self::ensure('retail');
             $center = self::ensure('service');
             $seller = self::ensure('seller');
-            if (ServiceLink::where('holding_id', $retail->id)->exists()) {
+            if (ServiceLink::where('holding_id', $retail->id)->where('center_holding_id', $center->id)->exists()) {
                 return;
             }
 

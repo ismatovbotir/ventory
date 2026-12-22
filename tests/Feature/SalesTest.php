@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Asset;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Consumable;
@@ -12,6 +13,7 @@ use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\ServiceLink;
 use App\Models\StockReceipt;
 use App\Models\Unit;
 use App\Models\User;
@@ -47,14 +49,14 @@ class SalesTest extends TestCase
         parent::setUp();
         $this->seed(DirectorySeeder::class);
         $this->withSession(['locale' => 'en']);
-        $this->seller = $this->company(['seller'], self::SELLER_INN, 'POS Market');
+        $this->seller = $this->company(['supplier'], self::SELLER_INN, 'POS Market');
         $this->client = $this->company(['retail'], self::CLIENT_INN, 'SavdoMart');
         $this->choose($this->client);
 
         $this->actingAs($this->client);
         $this->warehouse = Warehouse::create(['name' => 'Central', 'region_id' => Region::value('id'), 'is_central' => true]);
         $this->actingAs($this->seller);
-        $this->atol = Product::create(['name' => 'ATOL 30F', 'official_name' => 'Fiscal cash register ATOL 30F', 'category_id' => Category::value('id'), 'class_code' => '08471001001000000']);
+        $this->atol = Product::create(['name' => 'ATOL 30F', 'official_name' => 'Fiscal cash register ATOL 30F', 'description' => 'Print width 57 mm', 'category_id' => Category::value('id'), 'class_code' => '08471001001000000']);
         $this->paper = Consumable::create(['name' => 'Paper 57', 'type' => 'receipt', 'unit_id' => Unit::value('id'), 'width_mm' => 57, 'length_m' => 25]);
     }
 
@@ -68,10 +70,18 @@ class SalesTest extends TestCase
     }
 
     /** The client chooses the seller; only then can it get sale documents. */
+    /** The client connects to the supplier and the supplier accepts: only then can it get sale documents. */
     private function choose(User $client): void
     {
-        $this->actingAs($client)->post("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors()->assertRedirect();
-        $this->actingAs($this->seller);
+        $this->actingAs($client)->post("/suppliers/{$this->seller->holding_id}/connect")->assertSessionHasNoErrors()->assertRedirect();
+        $link = Tenant::asSystem(fn () => ServiceLink::where('holding_id', $client->holding_id)->where('center_holding_id', $this->seller->holding_id)->sole());
+        $this->actingAs($this->seller)->post("/repairs/links/{$link->id}", ['answer' => 'accept'])->assertSessionHasNoErrors();
+    }
+
+    private function disconnect(User $client): void
+    {
+        $link = Tenant::asSystem(fn () => ServiceLink::where('holding_id', $client->holding_id)->where('center_holding_id', $this->seller->holding_id)->sole());
+        $this->actingAs($client)->post("/service-links/{$link->id}/end")->assertSessionHasNoErrors();
     }
 
     private function data(array $serials = ['S1', 'S2'], array $more = []): array
@@ -103,7 +113,7 @@ class SalesTest extends TestCase
 
         $this->actingAs($this->client)->get('/home')->assertSee('<span class="cnt">1</span>', false);
         $this->get('/purchases')->assertOk()->assertSee('SL-000001')->assertSee('POS Market');
-        $this->get("/purchases/{$sale->id}")->assertOk()->assertSee('S1, S2')->assertSee(self::SELLER_INN)->assertSee('08471001001000000')->assertSee('Fiscal cash register ATOL 30F')->assertSee('Add to the Model catalog');
+        $this->get("/purchases/{$sale->id}")->assertOk()->assertSee('S1, S2')->assertSee(self::SELLER_INN)->assertSee('08471001001000000')->assertSee('Fiscal cash register ATOL 30F')->assertSee('Print width 57 mm')->assertSee('Add to the Model catalog');
         $this->assertSame(0, Asset::count());
 
         $this->accept($sale)->assertSessionHasNoErrors();
@@ -193,7 +203,7 @@ class SalesTest extends TestCase
         $this->sent(['S7']);
     }
 
-    public function test_only_companies_that_chose_the_seller_are_its_clients(): void
+    public function test_only_connected_companies_are_the_suppliers_clients(): void
     {
         $chain = $this->company(['retail'], '300000055', 'New Chain');
         $this->actingAs($this->seller)->get('/sales/create')->assertOk()->assertSee('SavdoMart')->assertDontSee('New Chain');
@@ -208,15 +218,15 @@ class SalesTest extends TestCase
 
         // Removed before the draft was sent; a sale already sent stays with the client.
         $sent = $this->sent(['S2']);
-        $this->actingAs($chain)->delete("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors();
-        $this->actingAs($this->client)->delete("/companies/{$this->seller->holding_id}/seller")->assertSessionHasNoErrors();
+        $this->disconnect($chain);
+        $this->disconnect($this->client);
         $this->actingAs($this->seller)->post("/sales/{$draft->id}/send")->assertSessionHasErrors('buyer_id');
         $this->actingAs($this->client)->get("/purchases/{$sent->id}")->assertOk();
     }
 
     public function test_companies_find_each_other_unless_hidden_and_see_no_devices(): void
     {
-        $center = $this->company(['service'], '300000077', 'TexServis');
+        $center = $this->company(['supplier'], '300000077', 'TexServis');
         $this->company(['retail'], '300000009', 'Not approved', Holding::PENDING);
         $this->actingAs($this->client);
         $product = Product::create(['name' => 'Secret model', 'category_id' => Category::value('id')]);
@@ -228,25 +238,69 @@ class SalesTest extends TestCase
         $this->get('/companies?type=retail')->assertSee('SavdoMart')->assertDontSee('TexServis');
         $this->get('/companies?q=tex')->assertSee('TexServis')->assertDontSee('SavdoMart');
 
+        // Retail chains never see each other; a chain that is also a supplier is found as a supplier.
+        $rival = $this->company(['retail'], '300000088', 'Rival Chain');
+        $this->company(['retail', 'supplier'], '300000099', 'Chain That Sells');
+        $this->actingAs($this->client)->get('/companies')->assertOk()->assertSee('TexServis')->assertSee('Chain That Sells')->assertDontSee('Rival Chain');
+        $this->get('/companies?type=retail')->assertDontSee('Rival Chain')->assertDontSee('SavdoMart');
+        $this->actingAs($rival)->get('/companies')->assertDontSee('SavdoMart');
+        $this->actingAs($center)->get('/companies')->assertSee('Rival Chain')->assertSee('SavdoMart');
+
         // Hidden: only its partners know it, and nobody new can choose it.
         $this->client->holding->update(['hidden' => true]);
         $this->seller->holding->update(['hidden' => true]);
         $this->actingAs($center)->get('/companies')->assertDontSee('SavdoMart')->assertDontSee('POS Market');
-        $this->post("/companies/{$this->seller->holding_id}/seller")->assertNotFound();
-        $this->actingAs($this->client)->get('/companies')->assertSee('POS Market')->assertSee('Remove from my sellers');
+        $this->post("/suppliers/{$this->seller->holding_id}/connect")->assertStatus(422);
+        $this->actingAs($this->client)->get('/companies')->assertSee('POS Market')->assertSee(__('link.active'));
         $this->sent(['S3']); // they still work together
 
-        // Only the owner or an administrator chooses sellers, and only companies that sell.
+        // Only the owner or an administrator connects, and only to suppliers.
         $staff = User::factory()->staff()->create(['holding_id' => $this->client->holding_id]);
-        $this->actingAs($staff)->delete("/companies/{$this->seller->holding_id}/seller")->assertForbidden();
-        $this->actingAs($this->client)->post("/companies/{$center->holding_id}/seller")->assertNotFound();
+        $this->actingAs($staff)->post("/suppliers/{$center->holding_id}/connect")->assertForbidden();
+        $this->actingAs($center)->post("/suppliers/{$rival->holding_id}/connect")->assertStatus(422);
+    }
+
+    public function test_a_line_is_matched_only_to_an_item_of_the_same_category(): void
+    {
+        $sale = $this->sent(['S1']);
+        $this->actingAs($this->client);
+        $other = Category::where('id', '!=', $this->atol->category_id)->whereNull('consumable_type')->value('id');
+        $scanner = Product::create(['name' => 'Scanner X', 'category_id' => $other]);
+        $register = Product::create(['name' => 'Own register', 'category_id' => $this->atol->category_id, 'brand_id' => Brand::where('name', 'Atol')->value('id')]);
+
+        // Only items of the same category are offered, with their brand; "create new" is the default.
+        $html = $this->get("/purchases/{$sale->id}")->assertOk()->assertSee('Own register · Atol')->assertDontSee('Scanner X')->getContent();
+        $this->assertMatchesRegularExpression('/<option value="new" selected/', $html);
+        $this->accept($sale, ['products' => [$this->atol->id => $scanner->id], 'goods' => [$this->paper->id => 'new']])->assertSessionHasErrors('match');
+        $this->assertSame(0, Asset::count());
+
+        $this->accept($sale, ['products' => [$this->atol->id => 'new'], 'goods' => [$this->paper->id => 'new']])->assertSessionHasNoErrors();
+        $this->assertSame([$this->atol->category_id, 'ATOL 30F'], [Asset::sole()->product->category_id, Asset::sole()->product->name]);
+        $this->assertNotSame($register->id, Asset::sole()->product_id);
+    }
+
+    public function test_a_suppliers_models_are_products_without_devices(): void
+    {
+        // The catalog lists products: no device counts, receiving or labels.
+        $this->actingAs($this->seller)->get('/catalog')->assertOk()->assertSee('ATOL 30F')
+            ->assertSee('Serial numbers are entered in the sale document.')
+            ->assertDontSee('Receive devices')->assertDontSee('Print labels')->assertDontSee('name="products[]"', false);
+        $this->get('/home')->assertDontSee('href="'.route('purchases.index').'"', false);
+        $this->actingAs($this->client)->get('/catalog')->assertSee('Equipment models your company uses');
+
+        // Only chains buy: a supplier is never a client, can't connect to another supplier and can't accept a sale.
+        $other = $this->company(['supplier'], '300000066', 'Other Supplier');
+        $this->actingAs($other)->post("/suppliers/{$this->seller->holding_id}/connect")->assertStatus(422);
+        Tenant::asSystem(fn () => ServiceLink::create(['holding_id' => $other->holding_id, 'center_holding_id' => $this->seller->holding_id, 'status' => ServiceLink::ACTIVE, 'user_id' => $other->id]));
+        $this->actingAs($this->seller)->get('/sales/create')->assertSee('SavdoMart')->assertDontSee('Other Supplier');
+        $this->post('/sales', $this->data(['S9'], ['buyer_id' => $other->holding_id, 'save' => 'draft']))->assertSessionHasErrors('buyer_id');
     }
 
     public function test_permissions_and_tenancy(): void
     {
         $sale = $this->sent();
         // Other companies see nothing on either side.
-        $this->actingAs($this->company(['retail', 'seller'], '300000007', 'Other'));
+        $this->actingAs($this->company(['retail', 'supplier'], '300000007', 'Other'));
         $this->get("/sales/{$sale->id}")->assertNotFound();
         $this->get("/purchases/{$sale->id}")->assertNotFound();
         $this->post("/purchases/{$sale->id}/reject", ['version' => 1, 'reason' => 'x'])->assertNotFound();

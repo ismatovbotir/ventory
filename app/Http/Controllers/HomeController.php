@@ -7,10 +7,14 @@ use App\Models\AssetMovement;
 use App\Models\Branch;
 use App\Models\Consumable;
 use App\Models\PartReplacement;
+use App\Models\Product;
+use App\Models\Sale;
 use App\Models\ServiceAgreement;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\ConsumableService;
 use App\Services\MaintenanceService;
+use App\Support\Tenant;
 use App\Support\Visibility;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +33,9 @@ class HomeController extends Controller
 
         if ($user->isSuperAdmin()) {
             return redirect()->route('admin.tenants.index');
+        }
+        if (! $user->holding->keepsStock()) {
+            return $this->supplier($user);
         }
 
         $assets = fn () => Asset::visibleTo($user);
@@ -77,6 +84,29 @@ class HomeController extends Controller
             ->get();
 
         return view('home', compact('kpis', 'byStatus', 'alerts', 'recentMoves'));
+    }
+
+    /** A supplier keeps no stock: its dashboard counts its work (repairs, agreements, sales) and what it sells. */
+    private function supplier(User $user): Renderable
+    {
+        $center = $user->holding_id;
+        $repairs = Tenant::asSystem(fn () => ServiceRequest::where('center_holding_id', $center)->whereNot('status', ServiceRequest::CREATED)->open()->count());
+        $waiting = ServiceAgreement::toDo($center);
+        $rejected = Sale::soldBy($user)->where('status', Sale::REJECTED)->count();
+
+        $kpis = [
+            ['label' => __('Open repair requests'), 'value' => $repairs],
+            ['label' => __('Service agreements that wait for you'), 'value' => $waiting],
+            ['label' => __('Sales waiting for the client'), 'value' => Sale::soldBy($user)->where('status', Sale::SENT)->count()],
+            ['label' => __('Products'), 'value' => Product::count()],
+            ['label' => __('Consumables'), 'value' => Consumable::count()],
+        ];
+        $alerts = array_filter([
+            $waiting ? __('Service agreements that wait for you: :count.', ['count' => $waiting]) : null,
+            $rejected ? __('Sales rejected by the client: :count.', ['count' => $rejected]) : null,
+        ]);
+
+        return view('home', ['kpis' => $kpis, 'alerts' => $alerts, 'byStatus' => collect(), 'recentMoves' => collect(), 'supplier' => true]);
     }
 
     private function lowConsumables(User $user): int

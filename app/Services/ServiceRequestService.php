@@ -61,7 +61,7 @@ class ServiceRequestService
                     'coverage' => $best, 'items' => $items, 'rank' => $best->rank(),
                 ];
             })
-            ->filter(fn ($row) => $row['center']?->hasType('service'))
+            ->filter(fn ($row) => $row['center']?->hasType('supplier'))
             ->sortByDesc('rank')
             ->values();
     }
@@ -69,11 +69,11 @@ class ServiceRequestService
     /** The chain asks a center on Ventory to work with it. */
     public function requestLink(Holding $center, User $by): ServiceLink
     {
-        abort_unless($center->hasType('service') && $center->isActive() && ! $center->hidden && $center->id !== $by->holding_id, 422);
+        abort_unless($by->holding->keepsStock() && $center->hasType('supplier') && $center->isActive() && ! $center->hidden && $center->id !== $by->holding_id, 422);
 
         $existing = ServiceLink::where('holding_id', $by->holding_id)->where('center_holding_id', $center->id)->first();
         if ($existing && in_array($existing->status, [ServiceLink::PENDING, ServiceLink::ACTIVE], true)) {
-            throw ValidationException::withMessages(['center' => __('You are already connected to this service center, or waiting for an answer.')]);
+            throw ValidationException::withMessages(['center' => __('You are already connected to this supplier, or waiting for an answer.')]);
         }
 
         $link = $existing ?? new ServiceLink(['holding_id' => $by->holding_id, 'center_holding_id' => $center->id]);
@@ -102,7 +102,7 @@ class ServiceRequestService
     {
         abort_unless($link->isChain($by->holding_id) || $link->isCenter($by->holding_id), 403);
         if (ServiceRequest::where('service_link_id', $link->id)->open()->where('status', '!=', ServiceRequest::CREATED)->exists()) {
-            throw ValidationException::withMessages(['link' => __('Devices are still at this service center. Finish those repairs first.')]);
+            throw ValidationException::withMessages(['link' => __('Devices are still at this supplier. Finish those repairs first.')]);
         }
         $link->update(['status' => ServiceLink::ENDED]);
     }
@@ -120,7 +120,7 @@ class ServiceRequestService
     {
         abort_unless($link->isChain($by->holding_id) && $asset->holding_id === $by->holding_id, 404);
         if ($link->status !== ServiceLink::ACTIVE) {
-            throw ValidationException::withMessages(['service_link_id' => __('This service center is not connected.')]);
+            throw ValidationException::withMessages(['service_link_id' => __('This supplier is not connected.')]);
         }
         if (! in_array($asset->status, StockService::SERVICEABLE, true)) {
             throw ValidationException::withMessages(['serial' => __('This device cannot be sent for repair now.')]);

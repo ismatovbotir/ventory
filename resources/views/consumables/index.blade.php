@@ -3,7 +3,9 @@
 @section('title', __('Consumables'))
 
 @php
-    $canMove = auth()->user()->can('stock.manage');
+    // A supplier keeps no stock: its consumables are products it sells (no warehouses, receiving or moves).
+    $stock = auth()->user()->holding->keepsStock();
+    $canMove = $stock && auth()->user()->can('stock.manage');
     $canEdit = auth()->user()->can('catalog.manage');
     $form = $editing;
     $Q = fn ($v) => \App\Models\Consumable::qty($v);
@@ -17,7 +19,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Consumables') }}</h1>
-            <div class="sub">{{ __('Labels, price tags, receipt paper and ribbons, counted in quantities') }}</div>
+            <div class="sub">{{ $stock ? __('Labels, price tags, receipt paper and ribbons, counted in quantities') : __('Consumables you sell. Quantities are entered in the sale document.') }}</div>
         </div>
         <div class="acts">
             @if ($canEdit)<button type="button" class="btn" data-open-modal="item-modal">＋ {{ __('Add item') }}</button>@endif
@@ -28,7 +30,7 @@
         </div>
     </div>
 
-    @if ($low)
+    @if ($low && $stock)
         <div class="flash err">{{ __('Low stock: :count items are below the minimum.', ['count' => count($low)]) }}</div>
     @endif
 
@@ -56,8 +58,10 @@
                 <tr>
                     <th style="width:28px"><input type="checkbox" data-pick-all aria-label="{{ __('Select all') }}"></th>
                     <th>{{ __('Item') }}</th><th>{{ __('Fits category') }}</th>
-                    @foreach ($warehouses as $wh)<th>{{ $wh->name }}</th>@endforeach
-                    <th>{{ __('Total') }}</th><th>{{ __('Minimum') }}</th><th>{{ __('Per month') }}</th><th>{{ __('Status') }}</th>
+                    @if ($stock)
+                        @foreach ($warehouses as $wh)<th>{{ $wh->name }}</th>@endforeach
+                        <th>{{ __('Total') }}</th><th>{{ __('Minimum') }}</th><th>{{ __('Per month') }}</th><th>{{ __('Status') }}</th>
+                    @endif
                     @if ($canEdit)<th></th>@endif
                 </tr>
             </thead>
@@ -74,6 +78,7 @@
                                 @if ($item->official_name)<br>{{ __('Official name') }}: {{ $item->official_name }}@endif
                                 @foreach ($item->codes() as $label => $code)<br>{{ $label }}: <span class="mono">{{ $code }}</span>@endforeach</div></td>
                         <td class="small muted">{{ $item->category?->label() ?? __('Any device') }}</td>
+                        @if ($stock)
                         @foreach ($warehouses as $wh)
                             @php
                                 $q = $levels[$item->id][$wh->id] ?? 0;
@@ -84,10 +89,11 @@
                         <td class="muted">{{ $Q($item->min_stock) }}</td>
                         <td class="muted">@isset($perMonth[$item->id])≈ {{ $Q($perMonth[$item->id]) }}@else — @endisset</td>
                         <td>@if (in_array($item->id, $low, true))<span class="badge b-red">{{ __('Low') }}</span>@else<span class="badge b-grn">{{ __('OK') }}</span>@endif</td>
+                        @endif
                         @if ($canEdit)<td style="text-align:right"><a class="btn sm" href="{{ route('consumables.index', ['edit' => $item->id]) }}">{{ __('Edit') }}</a></td>@endif
                     </tr>
                 @empty
-                    <tr><td colspan="{{ 8 + $warehouses->count() }}" class="empty">{{ __('No consumables yet.') }}</td></tr>
+                    <tr><td colspan="{{ $stock ? 8 + $warehouses->count() : 4 }}" class="empty">{{ __('No consumables yet.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -168,23 +174,32 @@
                 <div class="mh"><h3 id="item-title">{{ $form ? __('Edit item') : __('Add item') }}</h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
                 <div class="mb">
                     @include('partials.field', ['name' => 'name', 'label' => __('Name'), 'value' => old('name', $form?->name)])
+                    {{-- The category (master list) decides the type, and so the size fields; the hidden type follows it. --}}
+                    @php
+                        $catId = (string) old('consumable_category_id', $form?->consumable_category_id ?? $consumableCategories->first()?->id);
+                        $catType = $consumableCategories->flatMap(fn ($c) => [$c, ...$c->children])->firstWhere('id', (int) $catId)?->consumable_type;
+                    @endphp
                     <div class="fld">
-                        <label for="type">{{ __('Type') }}</label>
-                        <select id="type" name="type">
-                            @foreach (\App\Models\Consumable::TYPES as $t)<option value="{{ $t }}" @selected(old('type', $form?->type ?? 'label') === $t)>{{ __('ctype.'.$t) }}</option>@endforeach
+                        <label for="consumable_category_id">{{ __('Category') }}</label>
+                        <select id="consumable_category_id" name="consumable_category_id" required>
+                            @foreach ($consumableCategories as $cat)
+                                <option value="{{ $cat->id }}" data-type="{{ $cat->consumable_type }}" @selected($catId === (string) $cat->id)>{{ $cat->label() }}</option>
+                                @foreach ($cat->children as $sub)<option value="{{ $sub->id }}" data-type="{{ $sub->consumable_type }}" @selected($catId === (string) $sub->id)>&nbsp;&nbsp;└ {{ $sub->label() }}</option>@endforeach
+                            @endforeach
                         </select>
-                        @error('type')<span class="err-text">{{ $message }}</span>@enderror
+                        <input type="hidden" id="type" name="type" value="{{ $catType ?? $form?->type ?? 'label' }}">
+                        @error('consumable_category_id')<span class="err-text">{{ $message }}</span>@enderror
                     </div>
                     @php
-                        $pieces = in_array(old('type', $form?->type ?? 'label'), \App\Models\Consumable::PIECES, true);
+                        $pieces = in_array(($catType ?? $form?->type ?? 'label'), \App\Models\Consumable::PIECES, true);
                     @endphp
                     {{-- Label and price tag sizes (super admin directory) as drawings; a click fills the fields below. Other sizes are typed. --}}
                     @php
-                        $itemType = old('type', $form?->type ?? 'label');
+                        $itemType = ($catType ?? $form?->type ?? 'label');
                         $size = [$itemType, (float) old('width_mm', $form?->width_mm), (float) old('height_mm', $form?->height_mm), (int) old('columns', $form?->columns ?? 1),
                             (string) old('mark', $form?->mark), (int) old('mark_mm', $form?->mark_mm), (float) old('length_m', $form?->length_m)];
                     @endphp
-                    <div class="fld" data-for="label price_tag receipt" @if ($itemType === 'ribbon') hidden @endif>
+                    <div class="fld">
                         <label>{{ __('Size') }}</label>
                         <input type="hidden" name="columns" value="{{ $size[3] }}">
                         <div class="size-pick">
@@ -196,28 +211,17 @@
                                 </button>
                             @endforeach
                         </div>
-                        <span class="hint">{{ __('Choose a size, or type another one below.') }}</span>
-                    </div>
-                    {{-- Ribbons: one drawing for all, its caption follows the typed size. --}}
-                    <div class="fld" id="ribbon-view" data-for="ribbon" data-mm="{{ __('mm') }}" data-m="{{ __('m') }}" @if ($itemType !== 'ribbon') hidden @endif>
-                        <x-label-view type="ribbon" :width="$size[1]" :length="$size[6]" scale="1.4" />
+                        <span class="hint">{{ __('Choose a size. Need another size or type? Write to Ventory.') }}</span>
+                        @error('size')<span class="err-text">{{ $message }}</span>@enderror
                     </div>
                     <div class="grid g3" data-size>
-                        @include('partials.field', ['name' => 'width_mm', 'label' => __('Width, mm'), 'type' => 'number', 'step' => 'any', 'value' => old('width_mm', $form?->width_mm), 'optional' => true])
-                        <div data-for="label price_tag" @unless ($pieces) hidden @endunless>@include('partials.field', ['name' => 'height_mm', 'label' => __('Height, mm'), 'type' => 'number', 'step' => 'any', 'value' => old('height_mm', $form?->height_mm), 'optional' => true])</div>
+                        @include('partials.field', ['name' => 'width_mm', 'label' => __('Width, mm'), 'type' => 'number', 'step' => 'any', 'value' => old('width_mm', $form?->width_mm), 'optional' => true, 'readonly' => true])
+                        <div data-for="label price_tag" @unless ($pieces) hidden @endunless>@include('partials.field', ['name' => 'height_mm', 'label' => __('Height, mm'), 'type' => 'number', 'step' => 'any', 'value' => old('height_mm', $form?->height_mm), 'optional' => true, 'readonly' => true])</div>
                         <div data-for="label price_tag" @unless ($pieces) hidden @endunless>@include('partials.field', ['name' => 'per_roll', 'label' => __('Pieces per roll'), 'type' => 'number', 'value' => old('per_roll', $form?->per_roll), 'optional' => true])</div>
-                        <div data-for="receipt ribbon" @if ($pieces) hidden @endif>@include('partials.field', ['name' => 'length_m', 'label' => __('Length, m'), 'type' => 'number', 'step' => 'any', 'value' => old('length_m', $form?->length_m), 'optional' => true])</div>
+                        <div data-for="receipt ribbon" @if ($pieces) hidden @endif>@include('partials.field', ['name' => 'length_m', 'label' => __('Length, m'), 'type' => 'number', 'step' => 'any', 'value' => old('length_m', $form?->length_m), 'optional' => true, 'readonly' => true])</div>
                     </div>
-                    <div class="row2" data-for="price_tag" @if ($itemType !== 'price_tag') hidden @endif>
-                        <div class="fld">
-                            <label for="mark">{{ __('Mark between tags') }}</label>
-                            <select id="mark" name="mark">
-                                <option value="">—</option>
-                                @foreach (\App\Models\LabelTemplate::MARKS as $m)<option value="{{ $m }}" @selected($size[4] === $m)>{{ __('mark.'.$m) }}</option>@endforeach
-                            </select>
-                        </div>
-                        @include('partials.field', ['name' => 'mark_mm', 'label' => __('Notch width, mm'), 'type' => 'number', 'value' => old('mark_mm', $form?->mark_mm), 'optional' => true])
-                    </div>
+                    {{-- Price tags: the mark between tags comes with the chosen size. --}}
+                    <input type="hidden" name="mark" value="{{ $size[4] }}"><input type="hidden" name="mark_mm" value="{{ old('mark_mm', $form?->mark_mm) }}">
                     <div class="row2">
                         <div class="fld">
                             <label for="unit_id">{{ __('Unit') }}</label>
@@ -263,7 +267,7 @@
             // The card with exactly the typed size is marked.
             const mark = () => { const f = item.elements; sizes.forEach(b => b.setAttribute('aria-pressed', b.dataset.for === f.type.value
                 && +b.dataset.w === +f.width_mm.value
-                && (f.type.value === 'receipt' ? +b.dataset.l === +f.length_m.value : +b.dataset.h === +f.height_mm.value && b.dataset.c === f.columns.value)
+                && (['receipt', 'ribbon'].includes(f.type.value) ? +b.dataset.l === +f.length_m.value : +b.dataset.h === +f.height_mm.value && b.dataset.c === f.columns.value)
                 && (f.type.value !== 'price_tag' || (b.dataset.mark === f.mark.value && +b.dataset.mm === +f.mark_mm.value)))); };
             if (item) {
                 const f = item.elements;
@@ -277,11 +281,14 @@
                     f.mark.value = b.dataset.mark; f.mark_mm.value = b.dataset.mm; mark();
                 }));
                 ['width_mm', 'height_mm'].forEach(n => f[n].addEventListener('input', () => { f.columns.value = 1; mark(); }));
-                const ribbon = document.getElementById('ribbon-view'), captions = ribbon.querySelectorAll('[data-caption]');
-                const caption = () => [[f.width_mm, ribbon.dataset.mm], [f.length_m, ribbon.dataset.m]].forEach(([input, unit], i) => {
-                    captions[i].textContent = +input.value > 0 ? `${+input.value} ${unit}` : '';
+                // The category decides the type: the hidden type follows it, and a new type clears the size.
+                f.consumable_category_id.addEventListener('change', () => {
+                    const type = f.consumable_category_id.selectedOptions[0]?.dataset.type;
+                    if (type && type !== f.type.value) {
+                        f.type.value = type; ['width_mm', 'height_mm', 'length_m', 'mark', 'mark_mm'].forEach(n => f[n].value = '');
+                        f.type.dispatchEvent(new Event('change'));
+                    }
                 });
-                item.addEventListener('input', caption); f.type.addEventListener('change', caption);
                 ['mark', 'mark_mm', 'length_m'].forEach(n => f[n].addEventListener('input', mark));
             }
             // Ticked items drive the button on top: one item opens the form for it.

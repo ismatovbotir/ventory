@@ -42,11 +42,12 @@
                                 @foreach ($match[$kind] as $id => $m)
                                     @php($chosen = old($field.'.'.$id, $m['selected']))
                                     <tr>
-                                        <td>{{ $items[$kind][$id]['name'] }}</td>
+                                        <td>{{ $items[$kind][$id]['name'] }}@if (! empty($items[$kind][$id]['brand'])) <span class="small muted">{{ $items[$kind][$id]['brand'] }}</span>@endif</td>
                                         <td><select name="{{ $field }}[{{ $id }}]" required aria-label="{{ $items[$kind][$id]['name'] }}">
                                             <option value="">—</option>
                                             @can('catalog.manage')<option value="new" @selected($chosen === 'new')>＋ {{ $kind === 'products' ? __('Add to the Model catalog') : __('Add to Consumables') }}</option>@endcan
-                                            @foreach ($m['options'] as $o)<option value="{{ $o->id }}" @selected($chosen === $o->id)>{{ $o->name }}</option>@endforeach
+                                            {{-- Only the client's items of the same category: an HP line can't become a scanner. --}}
+                                            @foreach ($m['options'] as $o)<option value="{{ $o->id }}" @selected($chosen === $o->id)>{{ $o->name }}@if ($o instanceof \App\Models\Product && $o->brand) · {{ $o->brand->name }}@endif</option>@endforeach
                                         </select></td>
                                     </tr>
                                 @endforeach

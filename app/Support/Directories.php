@@ -41,9 +41,11 @@ class Directories
                 'parent' => ['column' => 'parent_id', 'model' => Category::class, 'relation' => 'parent', 'label' => 'Parent category', 'required' => false, 'topLevel' => true],
                 'extra' => ['rate' => 'Depreciation, % per year'],
                 'flags' => ['uses_consumables' => 'Uses consumables'],
+                // Set = a consumable category; its subcategories follow it (Category::booted).
+                'options' => ['consumable_type' => ['label' => 'Consumable type', 'values' => ['label' => 'ctype.label', 'price_tag' => 'ctype.price_tag', 'receipt' => 'ctype.receipt', 'ribbon' => 'ctype.ribbon'], 'required' => false]],
                 'image' => true,
                 'icon' => true,
-                'usedBy' => ['categories' => 'parent_id', 'products' => 'category_id'],
+                'usedBy' => ['categories' => 'parent_id', 'products' => 'category_id', 'consumables' => 'consumable_category_id'],
             ],
             'brands' => [
                 'model' => Brand::class,
@@ -62,11 +64,11 @@ class Directories
                 'extra' => ['width_mm' => 'Width, mm', 'height_mm' => 'Height, mm', 'length_m' => 'Length, m', 'columns' => 'Columns', 'mark_mm' => 'Notch width, mm'],
                 'rules' => [
                     'width_mm' => ['required', 'integer', 'between:1,1000'],
-                    'height_mm' => ['nullable', 'required_unless:type,receipt', 'integer', 'between:1,1000'],
-                    'length_m' => ['nullable', 'required_if:type,receipt', 'integer', 'between:1,1000'],
+                    'height_mm' => ['nullable', 'required_unless:type,receipt,ribbon', 'integer', 'between:1,1000'],
+                    'length_m' => ['nullable', 'required_if:type,receipt,ribbon', 'integer', 'between:1,1000'],
                 ],
                 'options' => [
-                    'type' => ['label' => 'Type', 'values' => ['label' => 'ctype.label', 'price_tag' => 'ctype.price_tag', 'receipt' => 'ctype.receipt'], 'required' => true],
+                    'type' => ['label' => 'Type', 'values' => ['label' => 'ctype.label', 'price_tag' => 'ctype.price_tag', 'receipt' => 'ctype.receipt', 'ribbon' => 'ctype.ribbon'], 'required' => true],
                     'mark' => ['label' => 'Mark between tags', 'values' => ['notch_sides' => 'mark.notch_sides', 'notch_center' => 'mark.notch_center', 'black_mark' => 'mark.black_mark'], 'required' => false],
                 ],
                 'image' => false,

@@ -543,17 +543,18 @@ class StockTest extends TestCase
         $this->get('/catalog?q=register, off')->assertSee('Coded model');
         $this->post('/catalog', ['name' => 'Second'] + $data)->assertSessionHasErrors('erp_code');
 
-        // A service center has the official name too.
-        $center = User::factory()->create();
-        $center->holding->update(['types' => ['service']]);
-        $this->actingAs($center->fresh())->get('/catalog')->assertOk()->assertSee('name="official_name"', false);
-        $this->post('/catalog', $data)->assertSessionHasNoErrors();
-        $this->assertSame('Register, official', Product::where('name', 'Coded model')->sole()->official_name);
+        // Only suppliers describe technical parameters; anyone else's input is dropped.
+        $this->assertNull($model->description);
+        $this->post('/catalog', ['name' => 'Described', 'category_id' => Category::value('id'), 'description' => 'Width 80 mm'])->assertSessionHasNoErrors();
+        $this->assertNull(Product::where('name', 'Described')->sole()->description);
+        $this->get('/catalog')->assertDontSee('name="description"', false);
 
         $supplier = User::factory()->create();
-        $supplier->holding->update(['types' => ['seller']]);
+        $supplier->holding->update(['types' => ['supplier']]);
         $this->actingAs($supplier->fresh())->get('/catalog')->assertOk()->assertSee('name="class_code"', false);
-        $this->post('/catalog', $data)->assertSessionHasNoErrors();
+        $this->post('/catalog', $data + ['description' => "Print width 80 mm\nUSB, Ethernet"])->assertSessionHasNoErrors();
         $this->assertSame('08470001001000000', Product::where('name', 'Coded model')->sole()->class_code);
+        $this->assertSame('Register, official', Product::where('name', 'Coded model')->sole()->official_name);
+        $this->get('/catalog')->assertSee('name="description"', false)->assertSee('Technical parameters')->assertSee('USB, Ethernet');
     }
 }

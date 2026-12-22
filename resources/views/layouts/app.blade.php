@@ -14,18 +14,15 @@
         <a href="{{ url('/home') }}" class="logo" style="color:inherit;text-decoration:none"><i>V</i>Ventory</a>
         <div style="flex:1"></div>
         @if (\App\Support\DevLogin::enabled())
-            {{-- Development only: switch between the super admin and each panel (retail chain, service center, seller). --}}
+            {{-- Development only: switch between the players: super admin, retail chain, supplier. --}}
             @php($current = \App\Support\DevLogin::personaOf(auth()->user()))
             <form method="POST" action="{{ route('dev.role') }}" class="chip" title="{{ __('Development only') }}">
                 @csrf
                 <span class="badge b-amb">DEV</span>
                 <select name="persona" onchange="this.form.submit()" aria-label="{{ __('Switch role') }}">
-                    @foreach (\App\Support\DevLogin::personas() as $group => $items)
-                        <optgroup label="{{ $group }}">
-                            @foreach ($items as $key => $label)
-                                <option value="{{ $key }}" @selected($current === $key)>{{ __($label) }}</option>
-                            @endforeach
-                        </optgroup>
+                    @unless (array_key_exists($current, \App\Support\DevLogin::players()))<option value="" selected disabled>{{ auth()->user()?->name }}</option>@endunless
+                    @foreach (\App\Support\DevLogin::players() as $key => $label)
+                        <option value="{{ $key }}" @selected($current === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
             </form>

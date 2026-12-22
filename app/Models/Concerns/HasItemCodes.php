@@ -17,7 +17,7 @@ trait HasItemCodes
 
     public static function mayClassify(User $user): bool
     {
-        return (bool) $user->holding?->hasType('seller');
+        return (bool) $user->holding?->hasType('supplier');
     }
 
     public static function codeRules(User $user, ?self $item = null): array

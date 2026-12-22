@@ -6,20 +6,20 @@
     <div class="ph">
         <div>
             <h1>{{ __('New request') }}</h1>
-            <div class="sub">{{ __('Send a device to a service center') }}</div>
+            <div class="sub">{{ __('Send a device to a supplier') }}</div>
         </div>
         <div class="acts"><a class="btn" href="{{ route('service.index') }}">← {{ __('Back') }}</a></div>
     </div>
 
     @if ($links->isEmpty())
-        <div class="card empty">{{ __('Connect a service center first.') }} <a href="{{ route('centers.index') }}">{{ __('Service centers') }} →</a></div>
+        <div class="card empty">{{ __('Connect a supplier first.') }} <a href="{{ route('centers.index') }}">{{ __('Suppliers') }} →</a></div>
     @else
         <form method="POST" action="{{ route('service.store') }}" class="card">
             @csrf
             <div class="fields">
             @include('partials.field', ['name' => 'serial', 'label' => __('Serial number'), 'value' => old('serial', $serial), 'autofocus' => true])
             <div class="fld">
-                <label for="service_link_id">{{ __('Service center') }}</label>
+                <label for="service_link_id">{{ __('Supplier') }}</label>
                 <select id="service_link_id" name="service_link_id">
                     @foreach ($links as $link)
                         <option value="{{ $link->id }}" @selected(old('service_link_id') === $link->id)>{{ $link->centerName() }}{{ $link->isOutside() ? ' ('.__('Outside Ventory').')' : '' }}</option>

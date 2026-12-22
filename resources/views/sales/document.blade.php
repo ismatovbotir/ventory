@@ -41,7 +41,8 @@
                 @php($item = $items['products'][$rows[0]['product_id']] ?? [])
                 <tr>
                     <td class="muted">{{ ++$n }}</td>
-                    <td><b>{{ $item['name'] ?? '—' }}</b> <span class="small muted">{{ $item['brand'] ?? '' }}</span>@if (! empty($item['official_name']))<div class="small">{{ $item['official_name'] }}</div>@endif @if ($codes($item))<div class="small muted">{{ $codes($item) }}</div>@endif</td>
+                    <td><b>{{ $item['name'] ?? '—' }}</b> <span class="small muted">{{ $item['brand'] ?? '' }}</span>@if (! empty($item['official_name']))<div class="small">{{ $item['official_name'] }}</div>@endif @if ($codes($item))<div class="small muted">{{ $codes($item) }}</div>@endif
+                        @if (! empty($item['description']))<details class="small muted"><summary>{{ __('Technical parameters') }}</summary><div style="white-space:pre-line">{{ $item['description'] }}</div></details>@endif</td>
                     <td class="mono small">{{ $rows->map(fn ($l) => $l['serial'] ?? '—')->implode(', ') }}</td>
                     <td>{{ $rows->count() }}</td>
                     <td>{{ $money((float) ($rows[0]['price'] ?? 0)) }}</td>

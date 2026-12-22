@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 /**
- * Chain: "Service centers". Find centers by region and equipment (ranked by
+ * Chain: "Suppliers". Find centers by region and equipment (ranked by
  * the support level the super admin gave), connect, add outside centers,
  * let them use our spare parts. Maintenance: ServiceAgreementController.
  */
@@ -47,7 +47,7 @@ class ServiceCenterController extends Controller
             'linked' => $links->pluck('status', 'center_holding_id'),
             'regions' => Region::orderBy('ru')->get(),
             'products' => Product::orderBy('name')->get(['id', 'name']),
-            'categories' => Category::whereNull('parent_id')->with('children')->orderBy('ru')->get(),
+            'categories' => Category::equipment()->whereNull('parent_id')->with('children')->orderBy('ru')->get(),
             'brands' => Brand::orderBy('name')->get(),
         ]);
     }
@@ -57,7 +57,7 @@ class ServiceCenterController extends Controller
         Gate::authorize('service.partners');
         $this->service->requestLink($center, $request->user());
 
-        return back()->with('status', __('Request sent to :name. It works once the service center accepts.', ['name' => $center->name]));
+        return back()->with('status', __('Request sent to :name. It works once the supplier accepts.', ['name' => $center->name]));
     }
 
     public function outside(Request $request): RedirectResponse

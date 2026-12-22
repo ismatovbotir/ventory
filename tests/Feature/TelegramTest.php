@@ -14,7 +14,6 @@ use App\Models\Product;
 use App\Models\Region;
 use App\Models\Role;
 use App\Models\Sale;
-use App\Models\SellerLink;
 use App\Models\ServiceAgreement;
 use App\Models\ServiceLink;
 use App\Models\Unit;
@@ -57,7 +56,7 @@ class TelegramTest extends TestCase
         Http::preventStrayRequests();
         Http::fake(['*/getChatMember' => fn () => Http::response(['ok' => true, 'result' => ['status' => $this->member]]), '*/getMe' => Http::response(['ok' => true, 'result' => ['username' => 'ventory_bot']]),
             '*' => fn () => Http::response(['ok' => $this->status === 200, 'result' => true, 'description' => 'x'], $this->status)]);
-        $this->seller = $this->company('seller', '300000003', 'POS Market');
+        $this->seller = $this->company('supplier', '300000003', 'POS Market');
         $this->client = $this->company('retail', '300000001', 'SavdoMart');
     }
 
@@ -87,7 +86,7 @@ class TelegramTest extends TestCase
 
     private function sale(string $serial = 'S1'): Sale
     {
-        Tenant::asSystem(fn () => SellerLink::firstOrCreate(['holding_id' => $this->client->holding_id, 'seller_holding_id' => $this->seller->holding_id], ['user_id' => $this->client->id]));
+        Tenant::asSystem(fn () => ServiceLink::firstOrCreate(['holding_id' => $this->client->holding_id, 'center_holding_id' => $this->seller->holding_id], ['status' => ServiceLink::ACTIVE, 'user_id' => $this->client->id]));
         $this->actingAs($this->seller);
         $model = Product::firstOrCreate(['name' => 'ATOL'], ['category_id' => Category::value('id')]);
         $sales = app(SaleService::class);
@@ -245,7 +244,7 @@ class TelegramTest extends TestCase
         $this->actingAs($this->seller)->get('/company')->assertOk()->assertSee('Answers to your sales')->assertSee('Low stock')->assertDontSee('New tickets');
 
         $this->put('/company/telegram', ['alerts' => ['low_stock' => ['group'], 'ticket' => ['owner']]])->assertRedirect();
-        $this->assertSame(['sale_answer' => [], 'low_stock' => ['group']], $this->seller->holding->fresh()->telegram_alerts);
+        $this->assertSame(['maintenance' => [], 'agreement' => [], 'repair' => [], 'sale' => [], 'sale_answer' => [], 'low_stock' => ['group']], $this->seller->holding->fresh()->telegram_alerts);
         $this->put('/company/telegram', ['alerts' => ['low_stock' => ['everyone']]])->assertSessionHasErrors('alerts.low_stock.0');
 
         $admin = User::factory()->role(Role::ADMIN)->create(['holding_id' => $this->client->holding_id]);
@@ -324,7 +323,7 @@ class TelegramTest extends TestCase
         $this->seed(MaintenanceSeeder::class);
         $this->connect($this->client, '1');
         $tech = $this->connect(User::factory()->role(Role::TECHNICIAN)->create(['holding_id' => $this->client->holding_id, 'locale' => 'en']), '2');
-        $center = $this->connect($this->company('service', '300000002', 'TexServis'), '3');
+        $center = $this->connect($this->company('supplier', '300000002', 'TexServis'), '3');
         $this->client->holding->update(['telegram_alerts' => ['maintenance' => ['owner', 'staff']]]);
         $this->actingAs($this->client);
         $region = Region::value('id');

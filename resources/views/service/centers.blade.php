@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', __('Service centers'))
+@section('title', __('Suppliers'))
 
 @php($canLink = auth()->user()->can('service.partners'))
 
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ __('Service centers') }}</h1>
-            <div class="sub">{{ __('Find a service center for your equipment and connect to send repairs') }}</div>
+            <h1>{{ __('Suppliers') }}</h1>
+            <div class="sub">{{ __('Find a supplier for your equipment and connect: it repairs, maintains and sells to you') }}</div>
         </div>
-        @if ($canLink)<div class="acts"><button type="button" class="btn p" data-open-modal="outside-modal">＋ {{ __('Center outside Ventory') }}</button></div>@endif
+        @if ($canLink)<div class="acts"><button type="button" class="btn p" data-open-modal="outside-modal">＋ {{ __('Supplier outside Ventory') }}</button></div>@endif
     </div>
 
-    <h3>{{ __('Your service centers') }}</h3>
+    <h3>{{ __('Your suppliers') }}</h3>
     <div class="tbl mb16">
         <table>
-            <thead><tr><th>{{ __('Service center') }}</th><th>{{ __('Status') }}</th><th>{{ __('Service agreements') }}</th><th></th></tr></thead>
+            <thead><tr><th>{{ __('Supplier') }}</th><th>{{ __('Status') }}</th><th>{{ __('Service agreements') }}</th><th></th></tr></thead>
             <tbody>
                 @forelse ($links as $link)
                     <tr>
@@ -43,7 +43,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="empty">{{ __('No service centers yet. Find one below or add one outside Ventory.') }}</td></tr>
+                    <tr><td colspan="4" class="empty">{{ __('No suppliers yet. Find one below or add one outside Ventory.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>
@@ -51,7 +51,7 @@
 
     <div>
         <div>
-            <h3>{{ __('Find a service center') }}</h3>
+            <h3>{{ __('Find a supplier') }}</h3>
             <form method="GET" class="filters">
                 <select name="region" aria-label="{{ __('Region') }}">
                     <option value="">{{ __('All regions') }}</option>
@@ -74,7 +74,7 @@
                 </select>
                 <button type="submit" class="btn sm">{{ __('Search') }}</button>
             </form>
-            <p class="small muted">{{ __('Ventory checks what each center repairs and sets a support level: Authorized, Certified or Basic. The best match is first.') }}</p>
+            <p class="small muted">{{ __('Ventory checks what each supplier repairs and sets a support level: Authorized, Certified or Basic. The best match is first.') }}</p>
 
             @forelse ($results as $row)
                 @php($center = $row['center'])
@@ -104,14 +104,14 @@
                     </div>
                 </div>
             @empty
-                <div class="card empty">{{ __('No checked service centers match. Try another region or equipment.') }}</div>
+                <div class="card empty">{{ __('No checked suppliers match. Try another region or equipment.') }}</div>
             @endforelse
         </div>
 
     </div>
 
     @if ($canLink)
-        <x-form-modal id="outside-modal" :title="__('Center outside Ventory')" :action="route('centers.outside')" :back="route('centers.index')">
+        <x-form-modal id="outside-modal" :title="__('Supplier outside Ventory')" :action="route('centers.outside')" :back="route('centers.index')">
             <p class="small muted" style="margin-top:0">{{ __('You track the repair statuses yourself.') }}</p>
             @include('partials.field', ['name' => 'name', 'label' => __('Name')])
             @include('partials.field', ['name' => 'phone', 'label' => __('Phone'), 'optional' => true])

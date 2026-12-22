@@ -3,7 +3,7 @@
     <table>
         <thead>
             <tr>
-                <th>№</th><th>{{ __('Device') }}</th><th>{{ $showClient ? __('Client') : __('Service center') }}</th>
+                <th>№</th><th>{{ __('Device') }}</th><th>{{ $showClient ? __('Client') : __('Supplier') }}</th>
                 <th>{{ __('Fault') }}</th><th>{{ __('Status') }}</th><th>{{ __('Created') }}</th><th>{{ __('Updated') }}</th>
             </tr>
         </thead>

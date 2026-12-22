@@ -8,7 +8,7 @@ return [
             'title' => '1. Nimadan boshlash kerak',
             'steps' => [
                 'Ventory saytini oching va <b>Roʻyxatdan oʻtish</b> tugmasini bosing.',
-                '<b>Kompaniya turi</b>ni tanlang: <b>Chakana savdo tarmogʻi</b> (uskunadan foydalanadigan doʻkonlar), <b>Servis markazi</b> (uskunani taʼmirlash va xizmat koʻrsatish) yoki <b>Uskuna sotuvchisi</b> (uskuna va sarf materiallarini sotish).',
+                '<b>Kompaniya turi</b>ni tanlang: <b>Chakana savdo tarmogʻi</b> (uskunadan foydalanadigan doʻkonlar) yoki <b>Taʼminotchi</b> (uskunani taʼmirlash, xizmat koʻrsatish va sotish).',
                 'Ismingiz, e-pochtangiz va kamida 8 belgidan iborat parolni kiriting. Siz kompaniya hisobining <b>egasi</b> boʻlasiz.',
                 'Roʻyxatdan oʻtgach, <b>Kompaniya profili</b> sahifasi ochiladi.',
             ],
@@ -18,7 +18,7 @@ return [
             'title' => '2. Kompaniya profilini toʻldiring',
             'steps' => [
                 '<b>Kompaniya nomi</b>: rasmiy nomi, masalan «SavdoMart MChJ».',
-                '<b>STIR (INN)</b>: 9 ta raqam. Yakka tartibdagi tadbirkor 14 xonali JSHSHIR kiritishi mumkin. <b>Kompaniyamni boshqa kompaniyalardan yashirish</b>: boshqa kompaniyalar sizni <b>Kompaniyalar</b> sahifasida topmasligi uchun belgilang. Qurilmalaringizni baribir hech kim koʻrmaydi.',
+                '<b>STIR (INN)</b>: 9 ta raqam. Yakka tartibdagi tadbirkor 14 xonali JSHSHIR kiritishi mumkin. <b>Kompaniyamni boshqa kompaniyalardan yashirish</b>: boshqa kompaniyalar sizni <b>Kompaniyalar</b> sahifasida topmasligi uchun belgilang. Qurilmalaringizni baribir hech kim koʻrmaydi. Chakana tarmoqlar u yerda bir-birini hech qachon koʻrmaydi.',
                 '<b>Aloqa telefoni</b> majburiy. Brend va aloqa e-pochtasi — ixtiyoriy. <b>Davlat</b>, <b>Hudud</b>, keyin <b>Shahar</b>ni tanlang: tasdiqlangandan keyin u yerda markaziy ombor yaratiladi. <b>Tuman</b> maydoniga koʻcha va binoni ham yozish mumkin; <b>Manzil</b> avtomatik toʻldiriladi.',
                 '<b>Kenglik</b> va <b>Uzunlik</b> — ixtiyoriy: ular ofisingizni xaritada belgilaydi.',
                 '<b>Tekshiruvga yuborish</b> tugmasini bosing.',
@@ -84,7 +84,7 @@ return [
         'consumables' => [
             'title' => '8. Sarf materiallari',
             'steps' => [
-                '<b>Sarf materiallari</b> sahifasini oching va <b>Material qoʻshish</b> tugmasini bosing: nomi, <b>Turi</b> (yorliq, narx yorligʻi, chek lentasi, ribbon) va oʻlchami, birligi (rulon, pachka…), <b>Minimum</b> zaxira va <b>Mos toifa</b>. Yorliq, narx yorligʻi va chek lentasi uchun <b>Oʻlchami</b>ni rasmlardan tanlang yoki boshqasini yozing. Agar bor boʻlsa, oʻzingizning <b>ERP kodi</b> va <b>Buxgalteriya kodi</b>ni kiriting. Yetkazib beruvchilarda <b>Sinf kodi (MXIK)</b> va <b>Qadoq kodi</b> ham bor. <b>Modellar katalogi</b>dagi modellarda ham shu kodlar bor. <b>Rasmiy nomi</b> — buxgalter hujjatlarda ishlatadigan nom.',
+                '<b>Sarf materiallari</b> sahifasini oching va <b>Material qoʻshish</b> tugmasini bosing: nomi, <b>Toifa</b> (yorliqlar, narx yorliqlari, chek lentasi, ribbonlar) va oʻlchami, birligi (rulon, pachka…), <b>Minimum</b> zaxira va <b>Mos toifa</b>. <b>Oʻlchami</b>ni rasmlardan tanlang; roʻyxatda yoʻq oʻlcham yoki tur uchun <b>Ventory’ga yozish</b> tugmasidan foydalaning. Agar bor boʻlsa, oʻzingizning <b>ERP kodi</b> va <b>Buxgalteriya kodi</b>ni kiriting. Taʼminotchilarda <b>Sinf kodi (MXIK)</b> va <b>Qadoq kodi</b> ham bor. <b>Modellar katalogi</b>dagi modellarda ham shu kodlar bor. <b>Rasmiy nomi</b> — buxgalter hujjatlarda ishlatadigan nom.',
                 'Yetkazib berishlar <b>Sarf materiallarini qabul qilish</b> orqali kiritiladi (<b>Kirim hujjatlari</b> → <b>Sarf materiallari</b> menyusi): ombor, STIR, hisob-faktura va har mahsulot uchun qator (miqdor, narx) bilan bitta hujjat. <b>Qoralamani saqlash</b> yoki <b>Oʻtkazish</b>. Zaxirani koʻchirish uchun mahsulotni belgilang va <b>Koʻchirish yoki berish</b>: omborlar orasida koʻchirish, filialga berish yoki hisobdan chiqarish (sababi bilan).',
                 'Berishda <b>Qurilma uchun (seriya raqami)</b> ni kiritish mumkin: material shu qurilma modeliga mos boʻlishi va qurilma filialda oʻrnatilgan boʻlishi kerak.',
                 'Filialga berilgan material sarflangan hisoblanadi. Ventory oylik sarfni koʻrsatadi va umumiy zaxira minimumdan kamayganda ogohlantiradi.',
@@ -96,18 +96,18 @@ return [
             'steps' => [
                 'Ventory reglamentlarni tayyorlaydi: har bir turdagi uskunada nima va qanchalik tez-tez tekshiriladi, masalan, tarozilar har hafta (termokallak, tugmalar, nol, etalon toshlar). Ularni <b>Reglamentlar</b> sahifasida koʻring.',
                 'Keraksiz reglamentni oʻchiring yoki oʻz qadamlaringiz va chegaralaringizni belgilash uchun <b>Nusxalash va oʻzgartirish</b> tugmasini bosing. Kategoriya yoki aniq modellar uchun <b>Yangi reglament</b> ham qoʻshish mumkin.',
-                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi. <b>Reglamentlar</b> sahifasidagi <b>Bajaruvchi</b> ustunida <b>Oʻzgartirish</b> ni bosing va <b>Oʻz kuchimiz bilan</b> yoki <b>Autsorsing</b> ni tanlang. Autsorsing uchun shartnoma kerak: servis markazi va tugash sanasi undan olinadi, bu sanadan keyin testlar yana oʻz xodimlaringizga oʻtadi. <b>Reglament ishlari</b> sahifasidagi <b>Oylik xulosa</b> har bir filialda rejalashtirilgan va bajarilgan testlarni koʻrsatadi.',
+                '<b>Reglament ishlari</b> sahifasida <b>Muddati oʻtgan</b>, <b>14 kun ichida</b> va <b>Barcha rejalashtirilgan</b> koʻrinadi. <b>Testni oʻtkazish</b> tugmasini bosing, har bir qadamga javob bering va <b>Hisobotni saqlash</b> tugmasini bosing. Oʻlchovlar chegaralar ichida boʻlsa, avtomatik oʻtadi. <b>Reglamentlar</b> sahifasidagi <b>Bajaruvchi</b> ustunida <b>Oʻzgartirish</b> ni bosing va <b>Oʻz kuchimiz bilan</b> yoki <b>Autsorsing</b> ni tanlang. Autsorsing uchun shartnoma kerak: taʼminotchi va tugash sanasi undan olinadi, bu sanadan keyin testlar yana oʻz xodimlaringizga oʻtadi. <b>Reglament ishlari</b> sahifasidagi <b>Oylik xulosa</b> har bir filialda rejalashtirilgan va bajarilgan testlarni koʻrsatadi.',
                 'Termoprinterlar uchun qurilma sahifasida <b>Koʻrsatkichni kiritish</b> orqali termokallak km ini kiriting. Ventory keyingi testni oldindan hisoblaydi va kallak resursi tugayotganda ogohlantiradi. Kallak almashtirilganda <b>Qism almashtirildi</b> belgisini qoʻying.',
             ],
             'tip' => 'Har bir qadamda yoʻriqnoma (ⓘ) bor, masalan, test sahifasini qanday chop etish. Test chop etish suratlari Telegram guruhida saqlanadi. Hisobotlarni oʻzgartirib boʻlmaydi; chop etish va imzolash uchun Chop etish tugmasini bosing.',
         ],
         'service' => [
-            'title' => '10. Servis markazlari',
+            'title' => '10. Taʼminotchilar',
             'steps' => [
-                '<b>Servis markazlari</b> boʻlimini oching: hudud va model boʻyicha qidiring. Ventory har bir markaz nimani taʼmirlashini tekshiradi va <b>Vakolatli</b>, <b>Sertifikatlangan</b> yoki <b>Asosiy</b> deb belgilaydi; eng mosi birinchi turadi.',
-                'Xizmatlarni autsorsingga berish uchun markaz yonidagi <b>Xizmat soʻrash</b> tugmasini bosing, har bir modelga kerakli xizmatlarni (reglament turlari, taʼmirlash) belgilang va <b>Soʻrov yuborish</b> tugmasini bosing. Markaz bajara oladiganlarini belgilab, har biriga narx qoʻyadi va shartnomasini yuboradi; <b>Servis shartnomalari</b> sahifasida <b>Qabul qilish</b> tugmasini bosing. Markaz qurilmalaringizni emas, model nomlari va sonini koʻradi. <b>Ulanish</b> faqat taʼmirga yuborish uchun. Hisobotlar sizniki boʻlib qoladi.',
-                'Ventoryda boʻlmagan ustaxona: uni <b>Ventorydan tashqaridagi markaz</b> boʻlimida qoʻshing va taʼmir bosqichlarini oʻzingiz belgilang.',
-                '<b>Servis arizalari</b> sahifasida <b>Yangi soʻrov</b> tugmasini bosing: seriya raqami, markaz va nosozlik. Markaz narx yuborsa, uni <b>Sizni kutmoqda</b> boʻlimida tasdiqlang. Qurilma qaytganda <b>Qurilma qaytdi</b> boʻlimida qayerga borishini tanlang: oʻsha filial va joy, ombor yoki hisobdan chiqarish.',
+                '<b>Taʼminotchilar</b> boʻlimini oching: hudud va model boʻyicha qidiring. Ventory har bir taʼminotchi nimani taʼmirlashini tekshiradi va <b>Vakolatli</b>, <b>Sertifikatlangan</b> yoki <b>Asosiy</b> deb belgilaydi; eng mosi birinchi turadi.',
+                'Xizmatlarni autsorsingga berish uchun taʼminotchi yonidagi <b>Xizmat soʻrash</b> tugmasini bosing, har bir modelga kerakli xizmatlarni (reglament turlari, taʼmirlash) belgilang va <b>Soʻrov yuborish</b> tugmasini bosing. Taʼminotchi bajara oladiganlarini belgilab, har biriga narx qoʻyadi va shartnomasini yuboradi; <b>Servis shartnomalari</b> sahifasida <b>Qabul qilish</b> tugmasini bosing. Taʼminotchi qurilmalaringizni emas, model nomlari va sonini koʻradi. <b>Ulanish</b>dan keyin taʼminotchi taʼmirlaringizni qabul qiladi va sizga sotuv hujjatlarini yubora oladi. Hisobotlar sizniki boʻlib qoladi.',
+                'Ventoryda boʻlmagan ustaxona: uni <b>Ventorydan tashqaridagi taʼminotchi</b> boʻlimida qoʻshing va taʼmir bosqichlarini oʻzingiz belgilang.',
+                '<b>Servis arizalari</b> sahifasida <b>Yangi soʻrov</b> tugmasini bosing: seriya raqami, taʼminotchi va nosozlik. Taʼminotchi narx yuborsa, uni <b>Sizni kutmoqda</b> boʻlimida tasdiqlang. Qurilma qaytganda <b>Qurilma qaytdi</b> boʻlimida qayerga borishini tanlang: oʻsha filial va joy, ombor yoki hisobdan chiqarish.',
             ],
             'tip' => 'Taʼmirga yuborilgan qurilma qaytgunicha omborda «servisda» deb koʻrinadi; soʻrov tarixida har bir bosqichni kim va qachon bajargani koʻrinadi.',
         ],
@@ -119,14 +119,14 @@ return [
                 'Qurilma sahifasida <b>Ehtiyot qismni almashtirish</b>ni bosing: birlikni <b>Ombordan</b> tanlang va olingan qism bilan <b>Uni nima qilamiz</b>ni belgilang (omborga nosoz sifatida yoki hisobdan chiqarish).',
                 '<b>Ehtiyot qism almashtirish</b> har bir almashtirishni narxi bilan koʻrsatadi. Kafolati tugayotgan qismlarni koʻrish uchun <b>Kafolat 30 kun ichida tugaydi</b>ni belgilang.',
             ],
-            'tip' => '<b>Servis markazlari</b> sahifasida <b>Bizning ehtiyot qismlardan foydalanishi mumkin</b>ni belgilang: ulangan markaz qurilmalaringizni taʼmirlashda omboringizdan qism olishi mumkin boʻladi.',
+            'tip' => '<b>Taʼminotchilar</b> sahifasida <b>Bizning ehtiyot qismlardan foydalanishi mumkin</b>ni belgilang: ulangan taʼminotchi qurilmalaringizni taʼmirlashda omboringizdan qism olishi mumkin boʻladi.',
         ],
         'tickets' => [
             'title' => '12. Tiketlar',
             'steps' => [
                 'Filiallar <b>Tiketlar</b> orqali yordam soʻraydi: <b>Yangi tiket</b> tugmasini bosing va <b>Turi</b>ni tanlang: qurilma muammosi (seriya yoki inventar raqami), sarf materiallari yoki yangi uskuna, miqdori bilan. Qurilma sahifasidagi <b>Muammo haqida xabar berish</b> ham shu formani ochadi.',
                 'Tiketlar bilan omborchilar, texniklar va administratorlar ishlaydi. Masʼul boʻlish uchun <b>Masʼuliyatni olish</b> tugmasini bosing yoki xodimni tanlab <b>Tayinlash</b>ni bosing. <b>Meniki</b> va <b>Masʼulsiz</b> yorliqlari eʼtibor talab qiladiganlarni koʻrsatadi. Yangi tiket filialga xizmat qiluvchi omborning masʼul shaxsiga boradi (filialdagi <b>Xizmat qiluvchi ombor</b>).',
-                'Tiketni uning sahifasida yakunlang: <b>Berish va yopish</b> sarf materiallari yoki qurilmalarni ombordan filialga beradi; buzilgan qurilma uchun <b>Ehtiyot qismni almashtirish</b> yoki <b>Servis markaziga yuborish</b> (tiket taʼmirni kutadi).',
+                'Tiketni uning sahifasida yakunlang: <b>Berish va yopish</b> sarf materiallari yoki qurilmalarni ombordan filialga beradi; buzilgan qurilma uchun <b>Ehtiyot qismni almashtirish</b> yoki <b>Taʼminotchiga yuborish</b> (tiket taʼmirni kutadi).',
                 'Holatlar: Yangi → Ishda → Kutilmoqda → Bajarildi yoki sababi bilan Rad etildi; yopilgan tiketni qayta ochish mumkin. <b>Tarix</b> kim ochgani, olgani, tayinlagani, izoh yozgani va oʻzgartirganini vaqti bilan saqlaydi.',
             ],
             'tip' => 'Filial xodimlari faqat oʻz filiallari tiketlarini koʻradi. QR yorliqlarni <b>Yorliqlarni chop etish</b> bilan chop eting (Qurilmalar, Modellar katalogi va Kirim hujjatlarida): uni skanerlash sahifani ochadi, u yerda filialdagi har kim tizimga kirmasdan soʻrov yuborishi mumkin.',
@@ -179,9 +179,10 @@ return [
         'sales' => [
             'title' => '18. Sotuv va xaridlar',
             'steps' => [
-                'Yetkazib beruvchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Sotish uchun «Uskuna sotuvchisi» kompaniya turi kerak; savdo tarmoqlari va servis markazlari xarid qila oladi.',
-                'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz</b>ni tanlang: roʻyxatda faqat <b>Kompaniyalar</b> sahifasida sizni <b>Sotuvchi sifatida tanlash</b> tugmasi bilan tanlagan kompaniyalar bor.',
+                'Taʼminotchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Sotish uchun «Taʼminotchi» kompaniya turi kerak.',
+                'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing; har bir modelni <b>Texnik parametrlar</b> maydonida tasvirlang, mijozlaringiz uni sotuvda koʻradi. Qurilmalarni qabul qilmaysiz: seriya raqamlarini sotuvning oʻzida kiriting. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz</b>ni tanlang: roʻyxatda faqat sizga ulangan kompaniyalar bor (<b>Kompaniyalar</b> sahifasida <b>Ulanish</b>, keyin siz qabul qilasiz).',
                 'Model va sonini qoʻshing, har bir qatorda <b>Seriya raqamlari</b>ni bosib, ularni skanerlang. Sarf materiallarini soni bilan qoʻshing. <b>Mijozga yuborish</b>ni bosing; mijoz javob bermaguncha <b>Sotuvni qaytarib olish</b> uni yana qoralama qiladi.',
+                'Avval narxlar: <b>Narx soʻrovlari</b>da <b>Yangi narx soʻrovi</b>ni bosing, kerakli modellar va sarf materiallarini yozing, taʼminotchilarni belgilang va <b>Taʼminotchilarga yuborish</b>ni bosing. Har bir taʼminotchi <b>Takliflar</b>da oʻz mahsulotlari va QQS bilan ikki narx bilan javob beradi: u taklif qilgan barcha qatorlarni olsangiz — biri, ayrimlarini olsangiz — ikkinchisi; soʻralganidan boshqa model <b>oʻrinbosar</b> deb belgilanadi. Soʻrovni ochib takliflarni yonma-yon solishtiring, har bir qatorda bitta taʼminotchi ostida <b>Tanlash</b>ni va <b>Tanlangan qatorlarni qabul qilish</b>ni bosing. Tanlangan har bir taʼminotchi <b>Sotuv yaratish</b>ni bosadi, seriya raqamlarini kiritadi va sizga yuboradi.',
                 'Xarid: <b>Kiruvchi sotuvlar</b>ni oching; menyudagi raqam sizni kutayotgan sotuvni bildiradi. Seriya raqamlarini tekshiring, omborni va har bir qator qaysi pozitsiyangiz ekanini tanlang, soʻng <b>Qabul qilish</b>ni bosing. Kirim hujjatlari oʻzi yaratiladi va oʻtkaziladi. Har bir yangi sotuv haqida Telegramda xabar olish uchun shu sahifada <b>Telegramni ulash</b>ni bosing.',
                 'Xato bormi? Sababini yozing va <b>Rad etish</b>ni bosing. Sotuvchi hujjatni tuzatib, qayta yuboradi.',
             ],

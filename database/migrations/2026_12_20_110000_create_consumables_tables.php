@@ -33,6 +33,8 @@ return new class extends Migration
             // Type (Consumable::TYPES) and size: labels and price tags have width × height in mm and
             // pieces per roll; receipt paper and ribbons have width in mm and length in metres.
             $table->string('type', 12)->default('receipt');
+            // Its category in the master list (a consumable category); the type follows it. Filled from the type when not given.
+            $table->foreignId('consumable_category_id')->nullable()->constrained('categories');
             $table->decimal('width_mm', 6, 1)->nullable();
             $table->decimal('height_mm', 6, 1)->nullable(); // label, price tag
             $table->unsignedTinyInteger('columns')->default(1); // label: columns side by side without a gap (80 × 40 = 4 of 20 × 40)
@@ -40,7 +42,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('mark_mm')->nullable(); // price tag: width of the notch
             $table->unsignedInteger('per_roll')->nullable(); // label, price tag
             $table->decimal('length_m', 7, 1)->nullable(); // receipt paper, ribbon
-            $table->foreignId('category_id')->nullable()->constrained(); // fits this category; null = any device
+            $table->foreignId('category_id')->nullable()->constrained(); // fits this equipment category; null = any device
             $table->foreignId('unit_id')->constrained();
             $table->string('sku')->nullable();
             $table->string('official_name')->nullable(); // the name in accounting documents and invoices

@@ -21,7 +21,7 @@ class Product extends Model
 
     public const PART = 'part';
 
-    protected $fillable = ['holding_id', 'name', 'type', 'category_id', 'brand_id', 'part_number', 'gtin', 'official_name', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'price', 'warranty_months', 'resets_counter', 'min_stock', 'user_id'];
+    protected $fillable = ['holding_id', 'name', 'type', 'category_id', 'brand_id', 'part_number', 'gtin', 'official_name', 'description', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'price', 'warranty_months', 'resets_counter', 'min_stock', 'user_id'];
 
     protected $attributes = ['type' => self::EQUIPMENT];
 

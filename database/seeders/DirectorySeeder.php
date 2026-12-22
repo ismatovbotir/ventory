@@ -270,6 +270,17 @@ class DirectorySeeder extends Seeder
     /** Receipt (thermal) paper: width (mm), length (m). */
     public const RECEIPT_SIZES = [[57, 13], [57, 15], [57, 30], [57, 50], [80, 30], [80, 50], [80, 60], [80, 80], [80, 100]];
 
+    /** Ribbons: width (mm), length (m). */
+    public const RIBBON_SIZES = [[57, 74], [60, 300], [80, 300], [110, 74], [110, 300], [110, 450]];
+
+    /** Consumable categories [uz, ru, en, icon, type] (master list; the super admin adds subcategories). */
+    private const CONSUMABLE_CATEGORIES = [
+        ['Yorliqlar', 'Этикетки', 'Labels', 'label-printer', 'label'],
+        ['Narx yorliqlari', 'Ценники', 'Price tags', 'label-printer', 'price_tag'],
+        ['Chek lentasi', 'Чековая лента', 'Receipt paper', 'receipt-printer', 'receipt'],
+        ['Ribbonlar', 'Риббоны', 'Ribbons', 'label-printer', 'ribbon'],
+    ];
+
     private const USES_CONSUMABLES = ['Cash register', 'Scale', 'Label printer', 'Receipt printer', 'Printer / MFP'];
 
     /** Common equipment brands in the region (names are not translated). */
@@ -306,6 +317,10 @@ class DirectorySeeder extends Seeder
             LabelTemplate::firstOrCreate(['type' => 'receipt', 'width_mm' => $w, 'length_m' => $length], ['name' => "{$w} mm × {$length} m"]);
         }
 
+        foreach (self::RIBBON_SIZES as [$w, $length]) {
+            LabelTemplate::firstOrCreate(['type' => 'ribbon', 'width_mm' => $w, 'length_m' => $length], ['name' => "{$w} mm × {$length} m"]);
+        }
+
         foreach (self::REGIONS as $country => $regions) {
             $countryId = Country::where('en', $country)->sole()->id;
 
@@ -336,6 +351,11 @@ class DirectorySeeder extends Seeder
                     $child->update(['uses_consumables' => true]);
                 }
             }
+        }
+
+        // Consumable categories come after the equipment ones.
+        foreach (self::CONSUMABLE_CATEGORIES as [$uz, $ru, $en, $icon, $type]) {
+            Category::firstOrCreate(['en' => $en, 'parent_id' => null], ['uz' => $uz, 'ru' => $ru, 'icon' => $icon, 'consumable_type' => $type]);
         }
 
         foreach (self::UNITS as [$uz, $ru, $en]) {

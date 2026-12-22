@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Support\DevLogin;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,9 +24,8 @@ class DevLoginTest extends TestCase
 
         $this->get('/login')->assertRedirect('/home');
         $this->get('/home')->assertOk()->assertSee('DEV')->assertSee('name="persona"', false)
-            ->assertSee('value="service.owner"', false)
-            ->assertSee('value="seller.staff"', false)
-            ->assertSee('value="super_admin"', false);
+            ->assertSee('value="retail.owner"', false)->assertSee('value="seller.owner"', false)->assertSee('value="super_admin"', false)
+            ->assertDontSee('value="service.owner"', false)->assertDontSee('value="retail.staff"', false);
         $this->assertAuthenticated();
         $this->assertSame('owner@ventory.local', auth()->user()->email);
         $this->assertSame(count(config('ventory.roles')), Role::count());
@@ -37,12 +37,12 @@ class DevLoginTest extends TestCase
         $this->get('/home')->assertOk();
 
         $this->post('/dev/role', ['persona' => 'service.owner'])->assertRedirect('/home');
-        $this->assertSame(['service'], auth()->user()->holding->types);
+        $this->assertSame(['supplier'], auth()->user()->holding->types);
         $this->assertTrue(auth()->user()->isOwner());
         $this->withSession(['locale' => 'en'])->get('/home')->assertOk()->assertSee('Repair requests')->assertDontSee('Serial stock');
 
         $this->post('/dev/role', ['persona' => 'seller.staff']);
-        $this->assertSame(['seller', 'service'], auth()->user()->holding->types);
+        $this->assertSame(['supplier'], auth()->user()->holding->types);
         $this->assertTrue(auth()->user()->hasRole('admin'));
         $this->get('/home')->assertOk()->assertSee('Tenders')->assertSee('Repair requests')->assertSee('Users and roles');
 
@@ -53,6 +53,11 @@ class DevLoginTest extends TestCase
         $this->post('/dev/role', ['persona' => 'super_admin']);
         $this->assertTrue(auth()->user()->isSuperAdmin());
         $this->get('/admin/tenants')->assertOk()->assertSee('TexServis')->assertSee('POS Market');
+
+        // The switcher shows one entry per player; other personas still sign in (TexServis, staff).
+        app()->setLocale('en');
+        $this->assertSame(['super_admin' => 'Super admin', 'retail.owner' => 'Retail chain · SavdoMart', 'seller.owner' => 'Supplier · POS Market'], DevLogin::players());
+        $this->get('/admin/tenants')->assertSee('value="seller.owner"', false)->assertDontSee('value="seller.staff"', false);
 
         // Unknown personas fall back to the retail owner.
         $this->post('/dev/role', ['persona' => 'hacker']);

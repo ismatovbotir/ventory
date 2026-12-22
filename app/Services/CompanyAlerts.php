@@ -38,14 +38,14 @@ class CompanyAlerts
 
     /** Message type => company types that get it, and the permission that makes someone "responsible staff". Text: alert.* */
     public const TYPES = [
-        'maintenance' => [['retail', 'service'], 'maintenance.run'],
-        'agreement' => [['retail', 'service'], 'service.partners'],
+        'maintenance' => [['retail', 'supplier'], 'maintenance.run'],
+        'agreement' => [['retail', 'supplier'], 'service.partners'],
         'ticket' => [['retail'], 'tickets.manage'],
         'service' => [['retail'], 'service.request'],
-        'repair' => [['service'], 'service.manage'],
-        'sale' => [['retail', 'service'], 'stock.manage'],
-        'sale_answer' => [['seller'], 'sales.manage'],
-        'low_stock' => [['retail', 'service', 'seller'], 'stock.manage'],
+        'repair' => [['supplier'], 'service.manage'],
+        'sale' => [['retail', 'supplier'], 'stock.manage'],
+        'sale_answer' => [['supplier'], 'sales.manage'],
+        'low_stock' => [['retail', 'supplier'], 'stock.manage'],
     ];
 
     public function __construct(private MaintenanceService $maintenance, private MaintenancePerformers $performers) {}
@@ -132,7 +132,7 @@ class CompanyAlerts
             return null;
         }
         $assets = Asset::where('holding_id', $holding->id)->where('status', Asset::INSTALLED)->visibleTo($viewer)->with('product.category')->get();
-        if ($holding->hasType('service') && ! Visibility::limited($viewer)) {
+        if ($holding->hasType('supplier') && ! Visibility::limited($viewer)) {
             $assets = $assets->concat($this->performers->clientDevices($holding->id));
         }
         $plan = $this->performers->assign($this->maintenance->plan($assets), $holding->id);
@@ -172,14 +172,14 @@ class CompanyAlerts
             $version === null => $a->ends_on->toDateString() === $state && $a->inForce() ? 'Service agreement ends' : null,
             $a->version !== (int) $version => null,
             default => [
-                'requested' => 'New request for a service agreement', 'offered' => 'A service center sent you an agreement', 'accepted' => 'Service agreement accepted',
-                'rejected' => 'The client rejected your agreement', 'declined' => 'The service center declined your request', 'ended' => 'The client ended the service agreement early',
+                'requested' => 'New request for a service agreement', 'offered' => 'A supplier sent you an agreement', 'accepted' => 'Service agreement accepted',
+                'rejected' => 'The client rejected your agreement', 'declined' => 'The supplier declined your request', 'ended' => 'The client ended the service agreement early',
             ][$step] ?? null,
         };
 
         return $title ? [
             __($title, [], $locale).($a->number ? ': № '.$a->number : ''),
-            $a->holding_id === $holding->id ? __('Service center', [], $locale).': '.$a->centerName() : __('Client', [], $locale).': '.$a->holding->name,
+            $a->holding_id === $holding->id ? __('Supplier', [], $locale).': '.$a->centerName() : __('Client', [], $locale).': '.$a->holding->name,
             in_array($step, ['requested', 'declined'], true) ? null : __('Until (last day)', [], $locale).': '.$a->ends_on->format('d.m.Y'),
             route('agreements.show', $a),
         ] : null;
@@ -208,7 +208,7 @@ class CompanyAlerts
 
         return [
             __('alert.'.$type.'.'.$state, [], $locale).' '.$request->code(),
-            $type === 'repair' ? __('Client', [], $locale).': '.$request->link->chainName() : __('Service center', [], $locale).': '.$request->link->centerName(),
+            $type === 'repair' ? __('Client', [], $locale).': '.$request->link->chainName() : __('Supplier', [], $locale).': '.$request->link->centerName(),
             route('service.show', $request),
         ];
     }

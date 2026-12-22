@@ -243,7 +243,7 @@ class ServiceAgreements
     private function assertConnected(ServiceAgreement $agreement): void
     {
         if (! in_array($agreement->link->status, [ServiceLink::ACTIVE, ServiceLink::PENDING], true)) {
-            $this->fail(__('This service center is not connected.'));
+            $this->fail(__('This supplier is not connected.'));
         }
     }
 

@@ -39,8 +39,8 @@ class DevCompanyTest extends TestCase
         $this->assertTrue(User::where('email', 'staff@ventory.local')->sole()->hasRole('warehouse'));
 
         // One test company per type.
-        $this->assertSame(['service'], Holding::where('name', 'TexServis')->sole()->types);
-        $this->assertSame(['seller', 'service'], Holding::where('name', 'POS Market')->sole()->types);
+        $this->assertSame(['supplier'], Holding::where('name', 'TexServis')->sole()->types);
+        $this->assertSame(['supplier'], Holding::where('name', 'POS Market')->sole()->types);
         $this->assertTrue(User::where('email', 'service@ventory.local')->sole()->isOwner());
         $this->assertTrue(User::where('email', 'seller-staff@ventory.local')->sole()->hasRole('admin'));
     }

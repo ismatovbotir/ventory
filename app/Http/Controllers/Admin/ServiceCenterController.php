@@ -22,7 +22,7 @@ class ServiceCenterController extends Controller
     public function index(Request $request): View
     {
         $onlyWaiting = $request->boolean('waiting');
-        $centers = Holding::whereJsonContains('types', 'service')->orderBy('name')->get();
+        $centers = Holding::whereJsonContains('types', 'supplier')->orderBy('name')->get();
         $coverage = ServiceCoverage::with(['category', 'brand'])->whereIn('holding_id', $centers->pluck('id'))
             ->when($onlyWaiting, fn ($q) => $q->where('level', ServiceCoverage::DECLARED))->get()->groupBy('holding_id');
 

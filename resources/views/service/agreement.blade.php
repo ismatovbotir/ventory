@@ -15,7 +15,7 @@
     <div class="ph">
         <div>
             <h1>{{ $a->number ? __('Service agreement').' № '.$a->number : __('Request for service') }} @include('service.agreement-status')</h1>
-            <div class="sub">{{ $mine ? __('Service center').': '.$a->centerName() : __('Client').': '.$a->holding?->name }}</div>
+            <div class="sub">{{ $mine ? __('Supplier').': '.$a->centerName() : __('Client').': '.$a->holding?->name }}</div>
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('agreements.index') }}">← {{ __('Service agreements') }}</a>
@@ -25,7 +25,7 @@
         </div>
     </div>
     @foreach ($errors->all() as $message)<div class="flash err" role="alert">{{ $message }}</div>@endforeach
-    @if ($a->reason)<div class="flash err">{{ $a->state === 'declined' ? __('The service center declined') : __('The client rejected the offer') }}: {{ $a->reason }}</div>@endif
+    @if ($a->reason)<div class="flash err">{{ $a->state === 'declined' ? __('The supplier declined') : __('The client rejected the offer') }}: {{ $a->reason }}</div>@endif
 
     <div class="card mb16">
         <div class="grid g3">
@@ -33,7 +33,7 @@
             <div><div class="small muted">{{ __('Branches') }}</div><b>{{ $a->all_branches ? __('All branches') : $a->branches->pluck('name')->implode(', ') }}</b></div>
             @if ($a->replaces)<div><div class="small muted">{{ __('Replaces') }}</div><a href="{{ route('agreements.show', $a->replaces) }}">№ {{ $a->replaces->number }}</a></div>@endif
             @if ($a->comment)<div><div class="small muted">{{ __('Client’s comment') }}</div>{{ $a->comment }}</div>@endif
-            @if ($a->note)<div><div class="small muted">{{ __('Center’s note') }}</div>{{ $a->note }}</div>@endif
+            @if ($a->note)<div><div class="small muted">{{ __('Supplier’s note') }}</div>{{ $a->note }}</div>@endif
         </div>
     </div>
 
@@ -78,7 +78,7 @@
     @if ($form)
             <div class="card mb16">
                 <h3>{{ __('Agreement') }}</h3>
-                @if ($outside)<p class="small muted">{{ __('This center is not on Ventory: enter the agreement it gave you. It works at once.') }}</p>@endif
+                @if ($outside)<p class="small muted">{{ __('This supplier is not on Ventory: enter the agreement it gave you. It works at once.') }}</p>@endif
                 <div class="fields">
                     @include('partials.field', ['name' => 'number', 'label' => __('Agreement number'), 'value' => old('number', $a->number)])
                     @include('partials.field', ['name' => 'starts_on', 'label' => __('Valid from'), 'type' => 'date', 'value' => old('starts_on', $a->starts_on->toDateString())])
@@ -96,7 +96,7 @@
     @if ($a->state === 'offered' && $mine)
         <div class="card mb16">
             <h3>{{ __('Accept this agreement?') }}</h3>
-            <p class="small muted">{{ __('From the start date its maintenance types are outsourced to this center. After the last day they are in-house again.') }}</p>
+            <p class="small muted">{{ __('From the start date its maintenance types are outsourced to this supplier. After the last day they are in-house again.') }}</p>
             <form method="POST" action="{{ route('agreements.answer', $a) }}" style="margin-bottom:10px">@csrf<input type="hidden" name="version" value="{{ $a->version }}"><button name="answer" value="accept" class="btn p">{{ __('Accept') }}</button></form>
             @include('service.agreement-refuse', ['answer' => 'reject', 'label' => __('Reject')])
         </div>

@@ -28,7 +28,7 @@ class CoverageController extends Controller
             'regions' => Region::with('country')->orderBy('country_id')->orderBy('ru')->get(),
             'served' => DB::table('service_regions')->where('holding_id', $holding)->pluck('region_id')->all(),
             'items' => ServiceCoverage::with(['category', 'brand'])->get()->sortByDesc(fn ($c) => $c->rank()),
-            'categories' => Category::whereNull('parent_id')->with('children')->orderBy('ru')->get(),
+            'categories' => Category::equipment()->whereNull('parent_id')->with('children')->orderBy('ru')->get(),
             'brands' => Brand::orderBy('name')->get(),
         ]);
     }
