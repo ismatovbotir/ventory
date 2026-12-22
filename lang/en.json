@@ -1566,5 +1566,21 @@
     "Spot": "Spot",
     "Choose the category and enter the quantity.": "Choose the category and enter the quantity.",
     "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512",
-    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Size, material, what it is for: for example thermal paper 57 mm × 30 m"
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Size, material, what it is for: for example thermal paper 57 mm × 30 m",
+    "Open tenders": "Open tenders",
+    "Open tender": "Open tender",
+    "Who may answer": "Who may answer",
+    "Selected suppliers": "Selected suppliers",
+    "Any supplier (open tender)": "Any supplier (open tender)",
+    "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.": "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.",
+    "Offers: :count": "Offers: :count",
+    "Public page": "Public page",
+    "Make an offer": "Make an offer",
+    "Register as a supplier": "Register as a supplier",
+    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.",
+    "No open tenders right now.": "No open tenders right now.",
+    "Published": "Published",
+    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.",
+    "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Your company is waiting for approval. After Ventory approves it, you can make an offer.",
+    "Only suppliers answer tenders.": "Only suppliers answer tenders."
 }

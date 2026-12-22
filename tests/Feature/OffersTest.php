@@ -142,6 +142,48 @@ class OffersTest extends TestCase
         $this->put("/offers/{$offer->id}", ['save' => 'send', 'lines' => []])->assertSessionHasErrors('offer');
     }
 
+    public function test_an_open_tender_is_published_and_any_supplier_may_answer(): void
+    {
+        $this->actingAs($this->chain)->post('/tenders', ['save' => 'send', 'open' => '1', 'suppliers' => [$this->hp->holding_id],
+            'lines' => [['description' => 'Barcode scanners, 2D', 'category_id' => $this->computers, 'quantity' => 5]]])->assertSessionHasNoErrors();
+        $tender = Tender::sole();
+        $this->assertSame([true, [], 'sent', 0], [$tender->open, $tender->suppliers, $tender->status, $tender->offers()->count()]);
+
+        // The public page: anyone reads it, without the chain's name.
+        auth()->logout();
+        $this->get('/open-tenders')->assertOk()->assertSee('TN-000001')->assertDontSee('SavdoMart');
+        $this->get("/open-tenders/{$tender->id}")->assertOk()->assertSee('Barcode scanners, 2D')->assertDontSee('SavdoMart')->assertSee('Register as a supplier');
+        $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect('/login');
+        $this->get('/register?type=supplier')->assertOk()->assertSee('value="supplier" checked', false);
+
+        // A stranger supplier (not connected) answers; a chain can't.
+        $stranger = $this->company(['supplier'], 'Stranger');
+        $this->actingAs($this->company(['retail'], 'Rival'))->get("/open-tenders/{$tender->id}")->assertSee('Only suppliers answer tenders.');
+        $this->actingAs($stranger)->get('/offers')->assertOk()->assertSee('TN-000001');
+        $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect();
+        $offer = $this->offerOf($stranger);
+        $this->assertSame([$tender->id, 'requested', 'SavdoMart'], [$offer->tender_id, $offer->status, $offer->request['buyer']['name']]);
+        $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect(route('offers.show', $offer));
+        $this->assertSame(1, Offer::where('holding_id', $stranger->holding_id)->count());
+        $this->get('/offers')->assertDontSee('Make an offer');
+        $pc = Product::create(['name' => 'Zebra DS2208', 'category_id' => $this->computers]);
+        $l = $tender->lines[0]['key'];
+        $this->put("/offers/{$offer->id}", ['lines' => [$l => ['product_id' => $pc->id, 'price_all' => 50]]])->assertSessionHasNoErrors();
+
+        // The chain picks it: the stranger becomes connected and can make the sale.
+        $this->actingAs($this->chain)->get("/tenders/{$tender->id}")->assertOk()->assertSee('Stranger')->assertSee('Open tender');
+        $this->post("/tenders/{$tender->id}/accept", ['pick' => ["p:$l" => $offer->id], 'versions' => [$offer->id => 1]])->assertSessionHasNoErrors();
+        $this->assertSame(ServiceLink::ACTIVE, Tenant::asSystem(fn () => ServiceLink::where('holding_id', $this->chain->holding_id)->where('center_holding_id', $stranger->holding_id)->value('status')));
+        $this->actingAs($stranger)->post("/offers/{$offer->id}/sale")->assertRedirect();
+        $this->assertSame(5, count(Sale::where('holding_id', $stranger->holding_id)->sole()->lines));
+
+        // Closed: gone from the public list, no more answers.
+        auth()->logout();
+        $this->get('/open-tenders')->assertDontSee('TN-000001');
+        $this->get("/open-tenders/{$tender->id}")->assertNotFound();
+        $this->actingAs($this->dell)->post("/open-tenders/{$tender->id}/answer")->assertNotFound();
+    }
+
     public function test_services_in_a_tender_become_a_service_agreement(): void
     {
         // The chain has an installed device: it may ask for its repair.

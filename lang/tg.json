@@ -1566,5 +1566,21 @@
     "Spot": "Ҷой",
     "Choose the category and enter the quantity.": "Категорияро интихоб кунед ва миқдорро ворид кунед.",
     "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модел, параметрҳои техникӣ, барои чӣ: масалан Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
-    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Андоза, мавод, барои чӣ: масалан коғази термикӣ 57 мм × 30 м"
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Андоза, мавод, барои чӣ: масалан коғази термикӣ 57 мм × 30 м",
+    "Open tenders": "Тендерҳои кушода",
+    "Open tender": "Тендери кушода",
+    "Who may answer": "Кӣ ҷавоб дода метавонад",
+    "Selected suppliers": "Таъминкунандагони интихобшуда",
+    "Any supplier (open tender)": "Ҳар таъминкунанда (тендери кушода)",
+    "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.": "Тендер дар сайт дар бахши Тендерҳои кушода бе номи ширкати шумо, танҳо бо минтақа нашр мешавад. Ҳар таъминкунандаи тасдиқшуда ҷавоб дода метавонад; таъминкунандаи интихобкардаатон ба шумо пайваст мешавад.",
+    "Offers: :count": "Пешниҳодҳо: :count",
+    "Public page": "Саҳифаи оммавӣ",
+    "Make an offer": "Пешниҳод додан",
+    "Register as a supplier": "Ҳамчун таъминкунанда сабт шудан",
+    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Шабакаҳои чакана дар Ventory таҷҳизот, маводи истеъмолӣ ва хизмат меҷӯянд. Барои ҷавоб ба тендер ширкати худро ҳамчун таъминкунанда сабт кунед.",
+    "No open tenders right now.": "Ҳоло тендерҳои кушода нест.",
+    "Published": "Нашр шуд",
+    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Барои пешниҳод ширкати худро ҳамчун таъминкунанда сабт кунед. Пас аз тасдиқи ширкат аз ҷониби Ventory ин тендерро боз кушоед.",
+    "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ширкати шумо интизори тасдиқ аст. Пас аз тасдиқи Ventory шумо пешниҳод дода метавонед.",
+    "Only suppliers answer tenders.": "Ба тендерҳо танҳо таъминкунандагон ҷавоб медиҳанд."
 }

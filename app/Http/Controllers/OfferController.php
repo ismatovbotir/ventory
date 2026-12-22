@@ -25,6 +25,7 @@ class OfferController extends Controller
 
         return view('offers.index', [
             'filters' => $filters,
+            'open' => $this->offers->openTenders($request->user()),
             'offers' => Offer::where('holding_id', $request->user()->holding_id)->when($filters['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
                 ->latest('number')->paginate(50)->withQueryString(),
         ]);

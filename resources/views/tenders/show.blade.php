@@ -28,7 +28,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Tender') }} <span class="mono">{{ $pr->code() }}</span> <span class="badge {{ \App\Models\Tender::BADGES[$pr->status] }}">{{ __('tender.'.$pr->status) }}</span></h1>
-            <div class="sub">@if ($pr->reply_by){{ __('Reply by') }} {{ $pr->reply_by->format('d.m.Y') }} · @endif{{ __('Sent to :count suppliers', ['count' => count($pr->suppliers)]) }}</div>
+            <div class="sub">@if ($pr->reply_by){{ __('Reply by') }} {{ $pr->reply_by->format('d.m.Y') }} · @endif@if ($pr->open){{ __('Open tender') }} · {{ __('Offers: :count', ['count' => $offers->whereNotIn('status', ['requested'])->count()]) }}@if ($pr->status === 'sent') · <a href="{{ route('open-tenders.show', $pr) }}" target="_blank">{{ __('Public page') }} ↗</a>@endif @else{{ __('Sent to :count suppliers', ['count' => count($pr->suppliers)]) }}@endif</div>
         </div>
         <div class="acts">
             @if ($pr->status === 'draft')
@@ -47,7 +47,7 @@
 
     @if ($pr->status === 'draft')
         <div class="card mb16">
-            <p class="small muted">{{ __('Suppliers') }}: {{ collect($pr->suppliers)->map(fn ($id) => $suppliers[$id] ?? '—')->join(', ') ?: '—' }}</p>
+            <p class="small muted">{{ __('Suppliers') }}: @if ($pr->open){{ __('Any supplier (open tender)') }}@else{{ collect($pr->suppliers)->map(fn ($id) => $suppliers[$id] ?? '—')->join(', ') ?: '—' }}@endif</p>
         </div>
     @endif
 

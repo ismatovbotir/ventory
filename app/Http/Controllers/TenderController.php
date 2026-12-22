@@ -119,6 +119,7 @@ class TenderController extends Controller
             'services.*' => ['string', 'max:60'],
             'service_from' => ['nullable', 'date'],
             'service_to' => ['nullable', 'date', 'after_or_equal:service_from'],
+            'open' => ['nullable', 'boolean'],
             'suppliers' => ['nullable', 'array'],
             'suppliers.*' => ['string', 'max:26'],
             'lines' => ['nullable', 'array', 'max:200'],

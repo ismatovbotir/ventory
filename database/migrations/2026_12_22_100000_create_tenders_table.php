@@ -27,7 +27,8 @@ return new class extends Migration
             $table->json('services'); // service agreement lines: key, product_id (own model), model, quantity (installed devices), service, maintenance_template_id, label
             $table->date('service_from')->nullable(); // the agreement period, when services are asked
             $table->date('service_to')->nullable();
-            $table->json('suppliers'); // holding ids it goes to
+            $table->json('suppliers'); // holding ids it goes to (empty when open)
+            $table->boolean('open')->default(false); // open tender: every approved supplier may answer
             $table->foreignUlid('user_id')->constrained();
             $table->timestamp('sent_at')->nullable();
             $table->timestamp('closed_at')->nullable();

@@ -1566,5 +1566,21 @@
     "Spot": "Joy",
     "Choose the category and enter the quantity.": "Toifani tanlang va miqdorini kiriting.",
     "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Model, texnik parametrlar, nima uchun: masalan Dell OptiPlex 7010, i5, 16 GB, SSD 512",
-    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Oʻlcham, material, nima uchun: masalan termoqogʻoz 57 mm × 30 m"
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Oʻlcham, material, nima uchun: masalan termoqogʻoz 57 mm × 30 m",
+    "Open tenders": "Ochiq tenderlar",
+    "Open tender": "Ochiq tender",
+    "Who may answer": "Kim javob bera oladi",
+    "Selected suppliers": "Tanlangan yetkazib beruvchilar",
+    "Any supplier (open tender)": "Istalgan yetkazib beruvchi (ochiq tender)",
+    "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.": "Tender saytdagi Ochiq tenderlar sahifasida kompaniyangiz nomisiz, faqat hududingiz bilan eʼlon qilinadi. Istalgan tasdiqlangan yetkazib beruvchi javob bera oladi; siz tanlagan yetkazib beruvchi sizga ulanadi.",
+    "Offers: :count": "Takliflar: :count",
+    "Public page": "Ochiq sahifa",
+    "Make an offer": "Taklif berish",
+    "Register as a supplier": "Yetkazib beruvchi sifatida roʻyxatdan oʻtish",
+    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Ventorydagi chakana tarmoqlar uskunalar, sarf materiallari va xizmat izlamoqda. Tenderga javob berish uchun kompaniyangizni yetkazib beruvchi sifatida roʻyxatdan oʻtkazing.",
+    "No open tenders right now.": "Hozircha ochiq tenderlar yoʻq.",
+    "Published": "Eʼlon qilingan",
+    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Taklif berish uchun kompaniyangizni yetkazib beruvchi sifatida roʻyxatdan oʻtkazing. Ventory kompaniyani tasdiqlagach, bu tenderni qayta oching.",
+    "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Kompaniyangiz tasdiqlanishini kutmoqda. Ventory tasdiqlagach, taklif bera olasiz.",
+    "Only suppliers answer tenders.": "Tenderlarga faqat yetkazib beruvchilar javob beradi."
 }

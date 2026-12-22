@@ -351,3 +351,7 @@ tr.spot td:first-child{padding-left:30px}
 .tabs a[data-tab]{cursor:pointer}
 @media (max-width:760px){.add-lines.tender-add,.add-lines.tender-add.goods{grid-template-columns:1fr 1fr}}
 .add-lines.tender-add textarea{resize:vertical;min-height:38px}
+/* Public pages (open tenders) */
+.pub-top{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+.pub-top .logo{font-size:18px}
+.pub-main{padding:24px}

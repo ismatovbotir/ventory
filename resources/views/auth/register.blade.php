@@ -14,7 +14,7 @@
             <span class="hint">{{ __('Tick everything your company does. A supplier repairs, maintains and sells equipment.') }}</span>
             @foreach (config('ventory.company_types') as $key => $label)
                 <label class="opt">
-                    <input type="checkbox" name="types[]" value="{{ $key }}" @checked(in_array($key, old('types', ['retail']), true))>
+                    <input type="checkbox" name="types[]" value="{{ $key }}" @checked(in_array($key, old('types', request('type') === 'supplier' ? ['supplier'] : ['retail']), true))>
                     <span><span class="b">{{ __($label) }}</span></span>
                 </label>
             @endforeach

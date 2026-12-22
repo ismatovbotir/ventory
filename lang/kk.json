@@ -1566,5 +1566,21 @@
     "Spot": "Орын",
     "Choose the category and enter the quantity.": "Санатты таңдап, санын енгізіңіз.",
     "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модель, техникалық параметрлер, не үшін: мысалы Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
-    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Өлшем, материал, не үшін: мысалы термоқағаз 57 мм × 30 м"
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Өлшем, материал, не үшін: мысалы термоқағаз 57 мм × 30 м",
+    "Open tenders": "Ашық тендерлер",
+    "Open tender": "Ашық тендер",
+    "Who may answer": "Кім жауап бере алады",
+    "Selected suppliers": "Таңдалған жеткізушілер",
+    "Any supplier (open tender)": "Кез келген жеткізуші (ашық тендер)",
+    "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.": "Тендер сайттағы Ашық тендерлер бетінде компанияңыздың атауынсыз, тек өңіріңізбен жарияланады. Кез келген мақұлданған жеткізуші жауап бере алады; сіз таңдаған жеткізуші сізге қосылады.",
+    "Offers: :count": "Ұсыныстар: :count",
+    "Public page": "Жария бет",
+    "Make an offer": "Ұсыныс жасау",
+    "Register as a supplier": "Жеткізуші ретінде тіркелу",
+    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Ventory-дегі бөлшек желілер жабдық, шығын материалдары мен қызмет іздеуде. Тендерге жауап беру үшін компанияңызды жеткізуші ретінде тіркеңіз.",
+    "No open tenders right now.": "Қазір ашық тендерлер жоқ.",
+    "Published": "Жарияланған",
+    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Ұсыныс жасау үшін компанияңызды жеткізуші ретінде тіркеңіз. Ventory компанияны мақұлдағаннан кейін бұл тендерді қайта ашыңыз.",
+    "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Компанияңыз мақұлдауды күтуде. Ventory мақұлдағаннан кейін ұсыныс жасай аласыз.",
+    "Only suppliers answer tenders.": "Тендерлерге тек жеткізушілер жауап береді."
 }

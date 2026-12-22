@@ -12,4 +12,5 @@
             <div class="foot">{{ __('No account yet?') }} <a href="{{ route('register') }}">{{ __('Register your company') }}</a></div>
         @endif
     @endauth
+    <div class="foot"><a href="{{ route('open-tenders.index') }}">{{ __('Open tenders') }} →</a></div>
 @endsection

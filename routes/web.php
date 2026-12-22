@@ -26,6 +26,7 @@ use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MaintenanceTemplateController;
 use App\Http\Controllers\MovementController;
 use App\Http\Controllers\OfferController;
+use App\Http\Controllers\OpenTenderController;
 use App\Http\Controllers\PartController;
 use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\PublicDeviceController;
@@ -55,6 +56,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+// Open tenders on the public site: anyone reads them; approved suppliers answer.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/open-tenders', [OpenTenderController::class, 'index'])->name('open-tenders.index');
+    Route::get('/open-tenders/{tender}', [OpenTenderController::class, 'show'])->name('open-tenders.show');
 });
 
 // Language switcher
@@ -190,6 +197,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/offers/{offer}', [OfferController::class, 'update'])->name('offers.update');
             Route::post('/offers/{offer}/decline', [OfferController::class, 'decline'])->name('offers.decline');
             Route::post('/offers/{offer}/sale', [OfferController::class, 'sale'])->name('offers.sale');
+            Route::post('/open-tenders/{tender}/answer', [OpenTenderController::class, 'answer'])->name('open-tenders.answer');
         });
         Route::middleware('can:sales.manage')->group(function () {
             Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');

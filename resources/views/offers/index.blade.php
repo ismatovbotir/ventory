@@ -11,6 +11,25 @@
         <div class="acts"><a class="btn" href="{{ route('companies.reviews', auth()->user()->holding_id) }}">★ {{ __('Your ratings') }}</a></div>
     </div>
 
+    @if ($open->isNotEmpty())
+        <div class="card mb16">
+            <h3>{{ __('Open tenders') }} <span class="muted">{{ $open->count() }}</span></h3>
+            <div class="tbl"><table>
+                <thead><tr><th>№</th><th>{{ __('Models') }}</th><th>{{ __('Consumables') }}</th><th>{{ __('Services') }}</th><th>{{ __('Reply by') }}</th><th></th></tr></thead>
+                <tbody>
+                    @foreach ($open as $t)
+                        <tr>
+                            <td><a class="b mono" href="{{ route('open-tenders.show', $t) }}">{{ $t->code() }}</a></td>
+                            <td>{{ count($t->lines ?? []) ?: '—' }}</td><td>{{ count($t->goods ?? []) ?: '—' }}</td><td>{{ count($t->services ?? []) ?: '—' }}</td>
+                            <td>{{ $t->reply_by?->format('d.m.Y') ?? '—' }}</td>
+                            <td><form method="POST" action="{{ route('open-tenders.answer', $t) }}">@csrf<button type="submit" class="btn sm p">{{ __('Make an offer') }}</button></form></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table></div>
+        </div>
+    @endif
+
     <form method="GET" class="filters">
         <select name="status" onchange="this.form.submit()" aria-label="{{ __('Status') }}">
             <option value="">{{ __('All statuses') }}</option>

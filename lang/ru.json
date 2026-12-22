@@ -1566,5 +1566,21 @@
     "Spot": "Место",
     "Choose the category and enter the quantity.": "Выберите категорию и укажите количество.",
     "Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512": "Модель, технические параметры, для чего: например Dell OptiPlex 7010, i5, 16 ГБ, SSD 512",
-    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Размер, материал, для чего: например термобумага 57 мм × 30 м"
+    "Size, material, what it is for: for example thermal paper 57 mm × 30 m": "Размер, материал, для чего: например термобумага 57 мм × 30 м",
+    "Open tenders": "Открытые тендеры",
+    "Open tender": "Открытый тендер",
+    "Who may answer": "Кто может ответить",
+    "Selected suppliers": "Выбранные поставщики",
+    "Any supplier (open tender)": "Любой поставщик (открытый тендер)",
+    "The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.": "Тендер публикуется на сайте в разделе «Открытые тендеры» без названия вашей компании, только с регионом. Ответить может любой одобренный поставщик; выбранный вами поставщик подключается к вам.",
+    "Offers: :count": "Предложений: :count",
+    "Public page": "Публичная страница",
+    "Make an offer": "Сделать предложение",
+    "Register as a supplier": "Зарегистрироваться как поставщик",
+    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Розничные сети на Ventory ищут оборудование, расходные материалы и сервис. Чтобы ответить на тендер, зарегистрируйте компанию как поставщика.",
+    "No open tenders right now.": "Сейчас открытых тендеров нет.",
+    "Published": "Опубликован",
+    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Чтобы сделать предложение, зарегистрируйте компанию как поставщика. После одобрения компании Ventory откройте этот тендер снова.",
+    "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ваша компания ждёт одобрения. После одобрения Ventory вы сможете сделать предложение.",
+    "Only suppliers answer tenders.": "На тендеры отвечают только поставщики."
 }

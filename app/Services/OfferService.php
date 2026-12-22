@@ -13,6 +13,7 @@ use App\Models\ServiceAgreementLine;
 use App\Models\ServiceLink;
 use App\Models\Tender;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -78,12 +79,13 @@ class OfferService
             $this->fail('goods', __('Enter a quantity above zero.'));
         }
         $known = $this->suppliers($by);
-        $suppliers = collect($data['suppliers'] ?? [])->unique()->values();
+        $open = (bool) ($data['open'] ?? false);
+        $suppliers = $open ? collect() : collect($data['suppliers'] ?? [])->unique()->values();
         if ($suppliers->diff($known->keys())->isNotEmpty()) {
             $this->fail('suppliers', __('This company is not connected to you.'));
         }
         $fields = ['reply_by' => $data['reply_by'] ?? null, 'comment' => $data['comment'] ?? null, 'lines' => $lines->all(), 'goods' => $goods->all(), 'services' => $services->all(),
-            'service_from' => $services->isEmpty() ? null : $data['service_from'], 'service_to' => $services->isEmpty() ? null : $data['service_to'], 'suppliers' => $suppliers->all()];
+            'service_from' => $services->isEmpty() ? null : $data['service_from'], 'service_to' => $services->isEmpty() ? null : $data['service_to'], 'suppliers' => $suppliers->all(), 'open' => $open];
 
         return DB::transaction(function () use ($request, $fields, $by) {
             if ($request) {
@@ -113,25 +115,72 @@ class OfferService
             if ($request->status !== Tender::DRAFT) {
                 $this->fail('request', __('This request was already sent.'));
             }
+            // An open tender has no list: every approved supplier finds it on Tenders and answers (join()).
             $known = $this->suppliers($by);
-            $suppliers = collect($request->suppliers)->filter(fn ($id) => $known->has($id));
-            if ($suppliers->isEmpty()) {
+            $suppliers = $request->open ? collect() : collect($request->suppliers)->filter(fn ($id) => $known->has($id));
+            if (! $request->open && $suppliers->isEmpty()) {
                 $this->fail('suppliers', __('Choose at least one supplier.'));
             }
-            $buyer = Company::where('holding_id', $by->holding_id)->oldest()->first();
-            $copy = ['code' => $request->code(), 'buyer' => ['name' => $buyer?->name ?? $by->holding->name, 'logo' => $buyer?->logo], 'reply_by' => $request->reply_by?->toDateString(),
-                'comment' => $request->comment, 'lines' => $request->lines, 'goods' => $request->goods, 'services' => $request->services,
-                'service_from' => $request->service_from?->toDateString(), 'service_to' => $request->service_to?->toDateString()];
             foreach ($suppliers as $supplier) {
-                Offer::create([
-                    'holding_id' => $supplier, 'tender_id' => $request->id, 'buyer_holding_id' => $by->holding_id, 'request' => $copy,
-                    'number' => (int) Offer::withoutGlobalScope('tenant')->where('holding_id', $supplier)->lockForUpdate()->max('number') + 1,
-                ]);
+                $this->offerFor($request, $supplier);
             }
             $request->update(['status' => Tender::SENT, 'sent_at' => now(), 'suppliers' => $suppliers->values()->all()]);
 
             return $request;
         });
+    }
+
+    /** Open tenders on the public page (/open-tenders): sent, reply date not passed, from approved chains. */
+    public function published(): Builder
+    {
+        return Tender::withoutGlobalScopes()->where('open', true)->where('status', Tender::SENT)
+            ->where(fn ($q) => $q->whereNull('reply_by')->orWhere('reply_by', '>=', today()->toDateString()))
+            ->whereIn('holding_id', Holding::where('status', Holding::ACTIVE)->select('id'));
+    }
+
+    /** Open tenders a supplier may answer: sent, reply date not passed, from approved chains, its own offer not yet made. */
+    public function openTenders(User $supplier): Collection
+    {
+        $this->assertSupplier($supplier);
+        $holding = $supplier->holding;
+        $connected = ServiceLink::withoutGlobalScopes()->where('center_holding_id', $holding->id)->where('status', ServiceLink::ACTIVE)->pluck('holding_id');
+
+        return $this->published()->where('holding_id', '!=', $holding->id)
+            // A hidden supplier only sees the tenders of chains it already works with.
+            ->when($holding->hidden, fn ($q) => $q->whereIn('holding_id', $connected))
+            ->whereNotIn('id', Offer::withoutGlobalScopes()->where('holding_id', $holding->id)->whereNotNull('tender_id')->select('tender_id'))
+            ->latest('sent_at')->get();
+    }
+
+    /** A supplier answers an open tender: its offer is made then, with a copy of the tender. */
+    public function join(string $tenderId, User $supplier): Offer
+    {
+        $this->assertSupplier($supplier);
+
+        return DB::transaction(function () use ($tenderId, $supplier) {
+            $existing = Offer::withoutGlobalScopes()->where('holding_id', $supplier->holding_id)->where('tender_id', $tenderId)->first();
+            if ($existing) {
+                return $existing;
+            }
+            $tender = $this->openTenders($supplier)->firstWhere('id', $tenderId) ?? abort(404);
+            $tender = Tender::withoutGlobalScopes()->whereKey($tender->id)->lockForUpdate()->firstOrFail();
+
+            return $this->offerFor($tender, $supplier->holding_id);
+        });
+    }
+
+    /** The supplier's offer with a copy of the tender: it reads only that. */
+    private function offerFor(Tender $tender, string $supplier): Offer
+    {
+        $buyer = Company::withoutGlobalScope('tenant')->where('holding_id', $tender->holding_id)->oldest()->first();
+        $copy = ['code' => $tender->code(), 'buyer' => ['name' => $buyer?->name ?? Holding::find($tender->holding_id)?->name, 'logo' => $buyer?->logo], 'reply_by' => $tender->reply_by?->toDateString(),
+            'comment' => $tender->comment, 'lines' => $tender->lines, 'goods' => $tender->goods, 'services' => $tender->services,
+            'service_from' => $tender->service_from?->toDateString(), 'service_to' => $tender->service_to?->toDateString()];
+
+        return Offer::withoutGlobalScopes()->create([
+            'holding_id' => $supplier, 'tender_id' => $tender->id, 'buyer_holding_id' => $tender->holding_id, 'request' => $copy,
+            'number' => (int) Offer::withoutGlobalScopes()->where('holding_id', $supplier)->lockForUpdate()->max('number') + 1,
+        ]);
     }
 
     public function deleteRequest(Tender $request, User $by): void
@@ -271,6 +320,7 @@ class OfferService
                 $all = ! array_diff($offer->offeredKeys(), $keys);
                 $offer->update(['status' => Offer::ACCEPTED, 'decided_by' => $by->id, 'decided_at' => now(),
                     'chosen' => collect($keys)->mapWithKeys(fn ($k) => [$k => $offer->priceFor($k, $all)])->all()]);
+                $this->connect($offer, $by);
                 $this->agreement($offer, $request, $by);
             }
             $this->closeOthers($offers->except($picks->unique()->all()), $by);
@@ -375,6 +425,16 @@ class OfferService
     private function own(Offer $offer, User $by): Offer
     {
         return Offer::where('holding_id', $by->holding_id)->whereKey($offer->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /** A chosen supplier of an open tender becomes a connection, so it can send the sale and run the services. */
+    private function connect(Offer $offer, User $by): void
+    {
+        $link = ServiceLink::where('holding_id', $by->holding_id)->where('center_holding_id', $offer->holding_id)->first();
+        if ($link?->status === ServiceLink::ACTIVE) {
+            return;
+        }
+        ($link ?? new ServiceLink(['holding_id' => $by->holding_id, 'center_holding_id' => $offer->holding_id]))->fill(['status' => ServiceLink::ACTIVE, 'user_id' => $by->id])->save();
     }
 
     private function assertBuyer(User $by): void

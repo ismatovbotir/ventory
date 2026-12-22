@@ -9,6 +9,7 @@
     $goodsRows = array_values(old('goods', $pr?->goods ?? $picked['goods'] ?? []));
     $asked = old('services', collect($pr?->services ?? [])->map(fn ($s) => $s['product_id'].'|'.($s['service'] === 'repair' ? 'repair' : $s['maintenance_template_id']))->all());
     $chosen = old('suppliers', $pr?->suppliers ?? []);
+    $open = (bool) old('open', $pr?->open ?? false);
     // The tab to open: where an error is, else the first one with lines.
     $tab = $errors->has('goods') || $errors->has('goods.*') ? 'goods' : ($errors->has('services') || $errors->has('service_from') ? 'services'
         : ($lines ? 'lines' : ($goodsRows ? 'goods' : ($asked ? 'services' : 'lines'))));
@@ -32,7 +33,13 @@
             <h3>{{ __('Document') }}</h3>
             <div class="grid g3">
                 <div class="fld" style="grid-column:span 2">
-                    <label for="supplier-pick">{{ __('Suppliers') }}</label>
+                    <label>{{ __('Who may answer') }}</label>
+                    <div class="row" style="gap:16px;flex-wrap:wrap;margin-bottom:8px">
+                        <label class="chk"><input type="radio" name="open" value="0" data-open @checked(! $open)> {{ __('Selected suppliers') }}</label>
+                        <label class="chk"><input type="radio" name="open" value="1" data-open @checked($open)> {{ __('Any supplier (open tender)') }}</label>
+                    </div>
+                    <span class="hint" data-open-note @if (! $open) hidden @endif>{{ __('The tender is published on Open tenders on the site without your company name, only your region. Any approved supplier may answer; the one you choose is connected to you.') }}</span>
+                    <div data-selected @if ($open) hidden @endif>
                     @if ($suppliers->isEmpty())
                         <span class="hint">{{ __('No suppliers yet. Connect to suppliers on Suppliers first.') }} <a href="{{ route('centers.index') }}">{{ __('Suppliers') }}</a></span>
                     @else
@@ -47,6 +54,7 @@
                             </select>
                         </div>
                     @endif
+                    </div>
                 </div>
                 <div class="fld"><label for="reply_by">{{ __('Reply by') }}</label><input id="reply_by" type="date" name="reply_by" value="{{ $in('reply_by') }}" min="{{ today()->toDateString() }}"></div>
             </div>
@@ -171,6 +179,13 @@
         (() => {
             const form = document.getElementById('tender');
 
+            // Selected suppliers or an open tender.
+            form.querySelectorAll('[data-open]').forEach(r => r.addEventListener('change', () => {
+                const open = form.querySelector('[data-open]:checked').value === '1';
+                form.querySelector('[data-selected]').hidden = open;
+                form.querySelector('[data-open-note]').hidden = !open;
+                form.querySelectorAll('[data-selected] input[name="suppliers[]"]').forEach(i => i.disabled = open);
+            }));
             // Suppliers as tags: pick one from the list, ✕ takes it away.
             const tags = form.querySelector('[data-tags]');
             if (tags) {
