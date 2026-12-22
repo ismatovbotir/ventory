@@ -42,6 +42,7 @@ class OnboardingTest extends TestCase
     {
         $this->post('/register', [
             'company_type' => 'supplier',
+            'locale' => 'kk',
             'name' => 'Aziz Karimov',
             'email' => 'aziz@example.com',
             'password' => 'secret123',
@@ -52,6 +53,7 @@ class OnboardingTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->isOwner());
         $this->assertSame(['supplier'], $user->holding->types);
+        $this->assertSame('kk', $user->locale);
         $this->assertSame(Holding::DRAFT, $user->holding->status);
     }
 
@@ -73,10 +75,10 @@ class OnboardingTest extends TestCase
         ])->assertSessionHasErrors('company_type');
 
         // Client and seller: both types.
-        $this->post('/register', ['company_type' => 'both', 'name' => 'B', 'email' => 'b@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect('/company');
+        $this->post('/register', ['company_type' => 'both', 'locale' => 'uz', 'name' => 'B', 'email' => 'b@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect('/company');
         $this->assertSame(['retail', 'supplier'], User::where('email', 'b@example.com')->sole()->holding->types);
         auth()->logout();
-        $this->get('/register')->assertOk()->assertSee('<select id="company_type"', false);
+        $this->get('/register')->assertOk()->assertSee('<select id="company_type"', false)->assertSee('Тоҷикӣ');
         $this->assertGuest();
     }
 

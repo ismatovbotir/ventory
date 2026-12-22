@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocale;
 use App\Models\Holding;
 use App\Models\Role;
 use App\Models\User;
@@ -36,6 +37,7 @@ class RegisterController extends Controller
     {
         return Validator::make($data, [
             'company_type' => ['required', 'string', Rule::in(array_keys(self::KINDS))],
+            'locale' => ['required', Rule::in(SetLocale::LOCALES)],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
@@ -57,6 +59,7 @@ class RegisterController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
+                'locale' => $data['locale'],
             ]);
         });
     }

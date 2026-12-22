@@ -13,7 +13,7 @@ return [
             'title' => '1. Getting started',
             'steps' => [
                 'Open the Ventory site and press <b>Register</b>.',
-                'Choose the <b>Company type</b>: a client buys equipment, consumables and service; a seller sells, repairs and maintains equipment; or <b>Client and seller</b>.',
+                'Answer <b>What does your company want to do in Ventory?</b>: <b>Manage our equipment inventory</b>, <b>Sell and service equipment</b> or <b>Both</b>, and choose your language.',
                 'Enter your name, email and a password of at least 8 characters. You become the <b>owner</b> of the company account.',
                 'After signing up you land on the <b>Company profile</b> page.',
             ],

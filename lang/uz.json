@@ -1585,7 +1585,9 @@
     "This brand is not offered in this category.": "Bu brend ushbu toifada taklif etilmaydi.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Brend faqat belgilangan toifalarda taklif etiladi. Asosiy toifa uning barcha kichik toifalarini qamrab oladi.",
     "not offered": "taklif etilmaydi",
-    "Client: buys equipment, consumables and service": "Mijoz: uskunalar, sarf materiallari va xizmat sotib oladi",
-    "Seller: sells, repairs and maintains equipment": "Sotuvchi: uskunalarni sotadi, taʼmirlaydi va xizmat koʻrsatadi",
-    "Client and seller": "Mijoz va sotuvchi"
+    "What does your company want to do in Ventory?": "Kompaniyangiz Ventoryda nima qilmoqchi?",
+    "Manage our equipment inventory": "Oʻz uskunalarimiz inventarini yuritish",
+    "Sell and service equipment": "Uskunalarni sotish va xizmat koʻrsatish",
+    "Both": "Ikkalasi ham",
+    "Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.": "Inventar: qurilmalaringiz, omborlar, filiallar, xizmat va xaridlar. Sotish: mahsulotlar, sotuvlar, tenderlar, mijozlaringiz uchun taʼmir va texnik xizmat."
 }

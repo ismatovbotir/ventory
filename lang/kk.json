@@ -1585,7 +1585,9 @@
     "This brand is not offered in this category.": "Бұл бренд осы санатта ұсынылмайды.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд тек белгіленген санаттарда ұсынылады. Негізгі санат барлық ішкі санаттарын қамтиды.",
     "not offered": "ұсынылмайды",
-    "Client: buys equipment, consumables and service": "Клиент: жабдық, шығын материалдары мен қызмет сатып алады",
-    "Seller: sells, repairs and maintains equipment": "Сатушы: жабдықты сатады, жөндейді және қызмет көрсетеді",
-    "Client and seller": "Клиент және сатушы"
+    "What does your company want to do in Ventory?": "Компанияңыз Ventory-де не істегісі келеді?",
+    "Manage our equipment inventory": "Өз жабдықтарымыздың есебін жүргізу",
+    "Sell and service equipment": "Жабдық сату және қызмет көрсету",
+    "Both": "Екеуі де",
+    "Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.": "Есеп: құрылғыларыңыз, қоймалар, филиалдар, қызмет және сатып алу. Сату: тауарлар, сатылымдар, тендерлер, клиенттеріңізге жөндеу және қызмет көрсету."
 }
