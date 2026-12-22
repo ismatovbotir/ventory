@@ -57,6 +57,9 @@
                             @foreach ($dir['flags'] ?? [] as $label)
                                 <th>{{ __($label) }}</th>
                             @endforeach
+                            @if ($categoryTree)
+                                <th>{{ __('Categories') }}</th>
+                            @endif
                             <th></th>
                         </tr>
                     </thead>
@@ -95,6 +98,15 @@
                                 @foreach ($dir['flags'] ?? [] as $column => $label)
                                     <td>@if ($item->{$column})<span class="badge b-grn">✓</span>@else<span class="muted">—</span>@endif</td>
                                 @endforeach
+                                @if ($categoryTree)
+                                    <td class="small">
+                                        @if ($item->categories->isEmpty())
+                                            <span class="badge b-amb">{{ __('not offered') }}</span>
+                                        @else
+                                            {{ $item->categories->map->label()->join(', ') }}
+                                        @endif
+                                    </td>
+                                @endif
                                 <td style="white-space:nowrap;text-align:right">
                                     <a href="{{ route('admin.directories.index', ['type' => $dir['key'], 'edit' => $item->id] + request()->only('q', 'parent', 'page')) }}" class="btn sm">{{ __('Edit') }}</a>
                                     <form method="POST" action="{{ route('admin.directories.destroy', ['type' => $dir['key'], 'id' => $item->id]) }}" style="display:inline">
@@ -165,6 +177,24 @@
                     @error($column)<span class="err-text">{{ $message }}</span>@enderror
                 </div>
             @endforeach
+
+            @if ($categoryTree)
+                <div class="fld">
+                    <label>{{ __('Categories') }}</label>
+                    <span class="hint">{{ __('The brand is offered only in the ticked categories. A main category covers all its subcategories.') }}</span>
+                    <div class="brand-cats">
+                        @foreach ($categoryTree as $main)
+                            <div>
+                                <label class="chk b"><input type="checkbox" name="categories[]" value="{{ $main->id }}" @checked(in_array($main->id, $ticked, true))> {{ $main->label() }}</label>
+                                @foreach ($main->children as $sub)
+                                    <label class="chk" style="padding-left:20px"><input type="checkbox" name="categories[]" value="{{ $sub->id }}" @checked(in_array($sub->id, $ticked, true))> {{ $sub->label() }}</label>
+                                @endforeach
+                            </div>
+                        @endforeach
+                    </div>
+                    @error('categories.*')<span class="err-text">{{ $message }}</span>@enderror
+                </div>
+            @endif
 
             @foreach ($dir['flags'] ?? [] as $column => $label)
                 <label class="check" style="margin-bottom:12px"><input type="checkbox" name="{{ $column }}" value="1" @checked(old($column, $form?->{$column}))> {{ __($label) }}</label>

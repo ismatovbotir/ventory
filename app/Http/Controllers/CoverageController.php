@@ -29,7 +29,7 @@ class CoverageController extends Controller
             'served' => DB::table('service_regions')->where('holding_id', $holding)->pluck('region_id')->all(),
             'items' => ServiceCoverage::with(['category', 'brand'])->get()->sortByDesc(fn ($c) => $c->rank()),
             'categories' => Category::equipment()->whereNull('parent_id')->with('children')->orderBy('ru')->get(),
-            'brands' => Brand::orderBy('name')->get(),
+            'brands' => Brand::withCategories(),
         ]);
     }
 
@@ -58,7 +58,7 @@ class CoverageController extends Controller
         Gate::authorize('service.partners');
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id', fn ($attr, $value, $fail) => Brand::fits((int) $value, $request->integer('category_id')) || $fail(__('This brand is not offered in this category.'))],
         ]);
 
         $exists = ServiceCoverage::where('category_id', $data['category_id'])->where('brand_id', $data['brand_id'] ?? null)->exists();

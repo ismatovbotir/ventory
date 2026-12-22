@@ -147,7 +147,7 @@
                     <div class="row2">
                         <div class="fld">
                             <label for="category_id"><span data-label="equipment" @if ($type === 'part') hidden @endif>{{ __('Category') }}</span><span data-label="part" @if ($type !== 'part') hidden @endif>{{ __('Fits category') }}</span></label>
-                            <select id="category_id" name="category_id" required>
+                            <select id="category_id" name="category_id" required data-brand-category>
                                 @foreach ($categories as $category)
                                     <optgroup label="{{ $category->label() }}">
                                         <option value="{{ $category->id }}" @selected((string) old('category_id', $form?->category_id) === (string) $category->id)>{{ $category->label() }}</option>
@@ -161,11 +161,8 @@
                         </div>
                         <div class="fld">
                             <label for="brand_id">{{ __('Brand') }}</label>
-                            <select id="brand_id" name="brand_id">
-                                <option value="">—</option>
-                                @foreach ($brands as $brand)
-                                    <option value="{{ $brand->id }}" @selected((string) old('brand_id', $form?->brand_id) === (string) $brand->id)>{{ $brand->name }}</option>
-                                @endforeach
+                            <select id="brand_id" name="brand_id" data-brand-filter>
+                                @include('partials.brand-options', ['brands' => $pickBrands, 'selected' => old('brand_id', $form?->brand_id), 'blank' => '—'])
                             </select>
                         </div>
                     </div>

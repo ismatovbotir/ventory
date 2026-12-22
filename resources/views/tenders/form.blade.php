@@ -56,7 +56,7 @@
                     @endif
                     </div>
                 </div>
-                <div class="fld"><label for="reply_by">{{ __('Reply by') }}</label><input id="reply_by" type="date" name="reply_by" value="{{ $in('reply_by') }}" min="{{ today()->toDateString() }}"></div>
+                <div class="fld"><label for="reply_by">{{ __('Reply by') }}</label><input id="reply_by" type="date" name="reply_by" value="{{ $pr ? $in('reply_by') : old('reply_by', today()->addDays(10)->toDateString()) }}" min="{{ today()->toDateString() }}"></div>
             </div>
             <div class="fld"><label for="comment">{{ __('Terms of the tender') }}</label><textarea id="comment" name="comment" rows="4" maxlength="5000" placeholder="{{ __('For example: payment terms, delivery address and dates, warranty, documents you need') }}">{{ $in('comment') }}</textarea></div>
         </div>
@@ -73,14 +73,14 @@
                 <div class="add-lines tender-add">
                     <div class="fld">
                         <label for="add-model-cat">{{ __('Category') }}</label>
-                        <select id="add-model-cat">
+                        <select id="add-model-cat" data-brand-category>
                             <option value="">—</option>
                             @foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->parent ? $c->parent->label().' › ' : '' }}{{ $c->label() }}</option>@endforeach
                         </select>
                     </div>
                     <div class="fld">
                         <label for="add-model-brand">{{ __('Brand') }}</label>
-                        <select id="add-model-brand"><option value="">{{ __('Any brand') }}</option>@foreach ($brands as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
+                        <select id="add-model-brand" data-brand-filter>@include('partials.brand-options', ['brands' => $brands, 'selected' => null, 'blank' => __('Any brand')])</select>
                     </div>
                     <div class="fld">
                         <label for="add-model-text">{{ __('Description') }} <span class="muted">({{ __('optional') }})</span></label>
@@ -162,8 +162,8 @@
 
     {{-- Row templates: a copy of the bar's selects, so a line can still be corrected. --}}
     <template id="row-lines"><tr>
-        <td><select data-n="category_id" required aria-label="{{ __('Category') }}"></select></td>
-        <td><select data-n="brand_id" aria-label="{{ __('Brand') }}"></select></td>
+        <td><select data-n="category_id" required data-brand-category aria-label="{{ __('Category') }}"></select></td>
+        <td><select data-n="brand_id" data-brand-filter aria-label="{{ __('Brand') }}"></select></td>
         <td><textarea data-n="description" rows="2" maxlength="2000" style="width:100%" aria-label="{{ __('Description') }}"></textarea></td>
         <td><input type="number" data-n="quantity" min="1" max="1000" step="1" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
         <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
@@ -239,6 +239,7 @@
                 if (bar.brand) row.querySelector('[data-n=brand_id]').innerHTML = form.querySelector(bar.brand).innerHTML;
                 row.querySelectorAll('[data-n]').forEach(el => { el.name = `${kind}[${i}][${el.dataset.n}]`; el.value = data[el.dataset.n] ?? ''; });
                 form.querySelector(`[data-rows=${kind}]`).append(row);
+                window.fitBrands?.(row);
                 count();
             };
             for (const [kind, bar] of Object.entries(bars)) {

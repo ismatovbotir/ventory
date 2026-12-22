@@ -50,6 +50,7 @@ class CatalogController extends Controller
             'editing' => $request->query('edit') ? Product::findOrFail($request->query('edit')) : null,
             'categories' => Category::equipment()->whereNull('parent_id')->with('children')->orderBy('ru')->get(),
             'brands' => Brand::orderBy('name')->get(),
+            'pickBrands' => Brand::withCategories(),
         ]);
     }
 
@@ -111,7 +112,12 @@ class CatalogController extends Controller
             'resets_counter' => ['nullable', 'boolean'],
             'name' => ['required', 'string', 'max:255', Rule::unique('products')->where('holding_id', $request->user()->holding_id)->ignore($product?->id)],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
-            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            // Only a brand the super admin ticked for the category; a model keeps the brand it already has.
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id', function ($attr, $value, $fail) use ($request, $product) {
+                if ((int) $value !== (int) $product?->brand_id && ! Brand::fits((int) $value, $request->integer('category_id'))) {
+                    $fail(__('This brand is not offered in this category.'));
+                }
+            }],
             'part_number' => ['nullable', 'string', 'max:100'],
             'gtin' => ['nullable', 'regex:/^\d{8,14}$/'],
             // Technical parameters: only suppliers describe what they sell.

@@ -74,7 +74,7 @@ class OffersTest extends TestCase
     private function request(array $suppliers): TestResponse
     {
         return $this->actingAs($this->chain)->post('/tenders', ['save' => 'send', 'reply_by' => today()->addDays(3)->toDateString(), 'suppliers' => $suppliers,
-            'lines' => [['description' => "Dell OptiPlex 7010\ni5, 16 GB, SSD 512", 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Dell')->value('id') ?? Brand::value('id'), 'quantity' => 2]],
+            'lines' => [['description' => "Dell OptiPlex 7010\ni5, 16 GB, SSD 512", 'category_id' => $this->computers, 'brand_id' => Brand::where('name', 'Atol')->value('id'), 'quantity' => 2]],
             'goods' => [['description' => 'Receipt paper 57', 'consumable_category_id' => $this->paper, 'quantity' => 100]]]);
     }
 
@@ -198,7 +198,8 @@ class OffersTest extends TestCase
         $this->get('/tenders/create')->assertOk()->assertSee('ATOL 30F')->assertSee('Terms of the tender');
         // "Create tender" on the Model catalog: the ticked models are the first rows.
         $this->get('/catalog')->assertSee('Create tender');
-        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('"description":"ATOL 30F"', false);
+        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('"description":"ATOL 30F"', false)
+            ->assertSee('value="'.today()->addDays(10)->toDateString().'"', false);
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
             'services' => [$model->id.'|repair']])->assertSessionHasErrors('service_from');
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",

@@ -18,10 +18,19 @@ return new class extends Migration
             $table->string('image')->nullable(); // logo, path on the "public" disk
             $table->timestamps();
         });
+
+        // Which equipment categories a brand makes (super admin). A main category covers its subcategories.
+        // A brand is offered only in its categories (decided 2026-12-22).
+        Schema::create('brand_category', function (Blueprint $table) {
+            $table->foreignId('brand_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('category_id')->constrained()->cascadeOnDelete();
+            $table->primary(['brand_id', 'category_id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('brand_category');
         Schema::dropIfExists('brands');
     }
 };

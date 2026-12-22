@@ -1582,5 +1582,8 @@
     "Published": "Жарияланған",
     "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Ұсыныс жасау үшін компанияңызды жеткізуші ретінде тіркеңіз. Ventory компанияны мақұлдағаннан кейін бұл тендерді қайта ашыңыз.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Компанияңыз мақұлдауды күтуде. Ventory мақұлдағаннан кейін ұсыныс жасай аласыз.",
-    "Only suppliers answer tenders.": "Тендерлерге тек жеткізушілер жауап береді."
+    "Only suppliers answer tenders.": "Тендерлерге тек жеткізушілер жауап береді.",
+    "This brand is not offered in this category.": "Бұл бренд осы санатта ұсынылмайды.",
+    "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд тек белгіленген санаттарда ұсынылады. Негізгі санат барлық ішкі санаттарын қамтиды.",
+    "not offered": "ұсынылмайды"
 }

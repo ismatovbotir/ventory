@@ -296,6 +296,34 @@ class DirectorySeeder extends Seeder
         'Dell', 'Lenovo', 'Samsung', 'TP-Link', 'MikroTik', 'Hikvision',
     ];
 
+    private const BRAND_CATEGORIES = [
+        'Zebra' => ['Label printer', 'Barcode scanner', 'Data collection terminal', 'Receipt printer'],
+        'Honeywell' => ['Barcode scanner', 'Data collection terminal', 'Label printer'],
+        'Datalogic' => ['Barcode scanner', 'Data collection terminal'],
+        'Newland' => ['Barcode scanner', 'Data collection terminal'],
+        'Mertech' => ['Barcode scanner', 'Scale', 'Data collection terminal', 'Cash drawer'],
+        'Xprinter' => ['Receipt printer', 'Label printer'],
+        'TSC' => ['Label printer'],
+        'Godex' => ['Label printer'],
+        'Argox' => ['Label printer'],
+        'CAS' => ['Scale'],
+        'Shtrih-M' => ['Cash register', 'Scale', 'Receipt printer'],
+        'Atol' => ['Cash register', 'Receipt printer', 'Barcode scanner', 'Data collection terminal', 'Cash drawer'],
+        'Sunmi' => ['Cash register', 'POS PC', 'Data collection terminal', 'Customer display', 'Bank payment terminal'],
+        'PAX' => ['Bank payment terminal'],
+        'Ingenico' => ['Bank payment terminal'],
+        'Verifone' => ['Bank payment terminal'],
+        'Epson' => ['Receipt printer', 'Printer / MFP'],
+        'HP' => ['Computers and office equipment', 'POS PC', 'Server', 'Monitor'],
+        'Canon' => ['Printer / MFP', 'Office equipment'],
+        'Dell' => ['Computer', 'Laptop', 'Server', 'Monitor'],
+        'Lenovo' => ['Computer', 'Laptop', 'Tablet', 'Server', 'Monitor', 'POS PC'],
+        'Samsung' => ['TV and displays', 'Tablet', 'Mobile phone'],
+        'TP-Link' => ['Router / switch'],
+        'MikroTik' => ['Router / switch'],
+        'Hikvision' => ['CCTV camera'],
+    ];
+
     public function run(): void
     {
         foreach (self::COUNTRIES as [$uz, $ru, $en]) {
@@ -362,8 +390,13 @@ class DirectorySeeder extends Seeder
             Unit::firstOrCreate(['en' => $en], compact('uz', 'ru'));
         }
 
+        // Each brand's categories (by English name; a main category covers its subcategories). Only for a brand
+        // with none ticked yet, so the super admin's choice is kept.
         foreach (self::BRANDS as $name) {
-            Brand::firstOrCreate(['name' => $name]);
+            $brand = Brand::firstOrCreate(['name' => $name]);
+            if (! $brand->categories()->exists()) {
+                $brand->categories()->sync(Category::whereIn('en', self::BRAND_CATEGORIES[$name] ?? [])->whereNull('consumable_type')->pluck('id'));
+            }
         }
     }
 }

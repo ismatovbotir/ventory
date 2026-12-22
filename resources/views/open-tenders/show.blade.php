@@ -1,4 +1,4 @@
-@extends('layouts.public')
+@extends('layouts.front')
 
 @section('title', __('Tender').' '.$tender->code())
 

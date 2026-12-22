@@ -53,7 +53,7 @@
         <div class="row2">
             <div class="fld">
                 <label for="category_id">{{ __('Category') }}</label>
-                <select id="category_id" name="category_id">
+                <select id="category_id" name="category_id" data-brand-category>
                     @foreach ($categories as $c)
                         <option value="{{ $c->id }}">{{ $c->label() }}</option>
                         @foreach ($c->children as $child)<option value="{{ $child->id }}">— {{ $child->label() }}</option>@endforeach
@@ -63,9 +63,8 @@
             </div>
             <div class="fld">
                 <label for="brand_id">{{ __('Brand') }}</label>
-                <select id="brand_id" name="brand_id">
-                    <option value="">{{ __('all brands') }}</option>
-                    @foreach ($brands as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
+                <select id="brand_id" name="brand_id" data-brand-filter>
+                    @include('partials.brand-options', ['brands' => $brands, 'selected' => old('brand_id'), 'blank' => __('all brands')])
                 </select>
             </div>
         </div>

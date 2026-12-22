@@ -1582,5 +1582,8 @@
     "Published": "Нашр шуд",
     "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Барои пешниҳод ширкати худро ҳамчун таъминкунанда сабт кунед. Пас аз тасдиқи ширкат аз ҷониби Ventory ин тендерро боз кушоед.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ширкати шумо интизори тасдиқ аст. Пас аз тасдиқи Ventory шумо пешниҳод дода метавонед.",
-    "Only suppliers answer tenders.": "Ба тендерҳо танҳо таъминкунандагон ҷавоб медиҳанд."
+    "Only suppliers answer tenders.": "Ба тендерҳо танҳо таъминкунандагон ҷавоб медиҳанд.",
+    "This brand is not offered in this category.": "Ин бренд дар ин категория пешниҳод намешавад.",
+    "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд танҳо дар категорияҳои қайдшуда пешниҳод мешавад. Категорияи асосӣ ҳамаи зеркатегорияҳояшро дар бар мегирад.",
+    "not offered": "пешниҳод намешавад"
 }

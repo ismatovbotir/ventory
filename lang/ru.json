@@ -1582,5 +1582,8 @@
     "Published": "Опубликован",
     "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Чтобы сделать предложение, зарегистрируйте компанию как поставщика. После одобрения компании Ventory откройте этот тендер снова.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ваша компания ждёт одобрения. После одобрения Ventory вы сможете сделать предложение.",
-    "Only suppliers answer tenders.": "На тендеры отвечают только поставщики."
+    "Only suppliers answer tenders.": "На тендеры отвечают только поставщики.",
+    "This brand is not offered in this category.": "Этот бренд не предлагается в этой категории.",
+    "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд предлагается только в отмеченных категориях. Основная категория включает все свои подкатегории.",
+    "not offered": "не предлагается"
 }

@@ -1582,5 +1582,8 @@
     "Published": "Published",
     "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Your company is waiting for approval. After Ventory approves it, you can make an offer.",
-    "Only suppliers answer tenders.": "Only suppliers answer tenders."
+    "Only suppliers answer tenders.": "Only suppliers answer tenders.",
+    "This brand is not offered in this category.": "This brand is not offered in this category.",
+    "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "The brand is offered only in the ticked categories. A main category covers all its subcategories.",
+    "not offered": "not offered"
 }

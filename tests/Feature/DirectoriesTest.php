@@ -184,6 +184,31 @@ class DirectoriesTest extends TestCase
         Storage::disk('public')->assertMissing($second);
     }
 
+    public function test_brands_are_offered_only_in_their_categories(): void
+    {
+        $this->seed(DirectorySeeder::class);
+        $cat = fn (string $en) => Category::where('en', $en)->value('id');
+        $zebra = Brand::where('name', 'Zebra')->sole();
+        $this->assertTrue(Brand::fits($zebra->id, $cat('Label printer')));
+        $this->assertTrue(Brand::fits($zebra->id, $cat('POS equipment')), 'a main category offers the brands of its subcategories');
+        $this->assertFalse(Brand::fits($zebra->id, $cat('Laptop')));
+        $this->assertTrue(Brand::fits(Brand::where('name', 'HP')->value('id'), $cat('Laptop')), 'a ticked main category covers its subcategories');
+
+        // The super admin ticks the categories.
+        $this->actingAs($this->admin());
+        $this->get("/admin/directories/brands?edit={$zebra->id}")->assertOk()->assertSee('name="categories[]" value="'.$cat('Label printer').'" checked', false);
+        $this->put("/admin/directories/brands/{$zebra->id}", ['name' => 'Zebra', 'categories' => [$cat('Laptop')]])->assertSessionHasNoErrors();
+        $this->assertSame([$cat('Laptop')], $zebra->categories()->pluck('categories.id')->all());
+        $this->post('/admin/directories/brands', ['name' => 'NoName'])->assertSessionHasNoErrors();
+        $this->get('/admin/directories/brands?q=NoName')->assertSee(__('not offered'));
+
+        // A company may pick only a fitting brand; the picker knows where each brand fits.
+        $this->actingAs(User::factory()->create());
+        $this->post('/catalog', ['name' => 'X1', 'category_id' => $cat('Scale'), 'brand_id' => $zebra->id])->assertSessionHasErrors('brand_id');
+        $this->post('/catalog', ['name' => 'X1', 'category_id' => $cat('Scale'), 'brand_id' => Brand::where('name', 'CAS')->value('id')])->assertSessionHasNoErrors();
+        $this->get('/catalog')->assertSee('data-fits="'.$cat('Laptop').','.$cat('Computers and office equipment').'"', false);
+    }
+
     public function test_icons_are_valid_and_render(): void
     {
         foreach (Icons::all() as $name => $inner) {

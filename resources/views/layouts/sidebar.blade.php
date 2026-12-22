@@ -145,17 +145,17 @@
     }
     $menu = array_filter($menu, fn ($section) => $section['entries']);
 @endphp
-{{-- Sections and groups fold (native <details>); closed ones are remembered in this browser.
-     The one with the current page always opens. --}}
+{{-- Sections and groups fold (native <details>): only the ones with the current page are open, the others
+     are collapsed. Opening a section or group closes its open neighbours (decided 2026-12-22). --}}
 <nav class="side">
     @foreach ($menu as $section)
         @if ($section['label'])
-            <details class="fold" data-fold="{{ $section['label'] }}" {{ $section['active'] ? 'data-current' : '' }} open>
+            <details class="fold" data-fold="{{ $section['label'] }}" {{ $section['active'] ? 'data-current open' : '' }}>
                 <summary class="sec">{{ __($section['label']) }}</summary>
         @endif
         @foreach ($section['entries'] as $entry)
             @if (isset($entry['items']))
-                <details class="fold" data-fold="{{ $section['label'].'/'.$entry['label'] }}" {{ $entry['active'] ? 'data-current' : '' }} open>
+                <details class="fold" data-fold="{{ $section['label'].'/'.$entry['label'] }}" {{ $entry['active'] ? 'data-current open' : '' }}>
                     <summary class="grp"><span class="ic">{{ $entry['icon'] }}</span>{{ __($entry['label']) }}</summary>
                     @foreach ($entry['items'] as $item)@include('layouts.sidebar-item', ['sub' => true])@endforeach
                 </details>
@@ -166,18 +166,11 @@
         @if ($section['label'])</details>@endif
     @endforeach
     <script>
-        // Runs before the menu is painted, so closed sections don't flash open.
-        (() => {
-            const key = 'ventory.menu.closed', read = () => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };
-            const closed = read();
-            document.querySelectorAll('.side details[data-fold]').forEach(d => {
-                if (closed.includes(d.dataset.fold) && !('current' in d.dataset)) d.open = false;
-                d.querySelector('summary').addEventListener('click', () => {
-                    const rest = read().filter(k => k !== d.dataset.fold); // d.open is still the old state here
-                    try { localStorage.setItem(key, JSON.stringify(d.open ? [...rest, d.dataset.fold] : rest)); } catch {}
-                });
-            });
-        })();
+        // One open at a time on each level: opening a section or group closes the other open ones beside it.
+        document.querySelectorAll('.side details[data-fold]').forEach(d => d.addEventListener('toggle', () => {
+            if (!d.open) return;
+            [...d.parentElement.children].forEach(o => { if (o !== d && o.matches('details[data-fold]')) o.open = false; });
+        }));
     </script>
 
 </nav>

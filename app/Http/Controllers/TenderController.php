@@ -125,7 +125,11 @@ class TenderController extends Controller
             'lines' => ['nullable', 'array', 'max:200'],
             'lines.*.description' => ['nullable', 'string', 'max:2000'],
             'lines.*.category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
-            'lines.*.brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'lines.*.brand_id' => ['nullable', 'integer', 'exists:brands,id', function ($attr, $value, $fail) use ($request) {
+                if (! Brand::fits((int) $value, (int) $request->input(str_replace('brand_id', 'category_id', $attr)))) {
+                    $fail(__('This brand is not offered in this category.'));
+                }
+            }],
             'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:1000'],
             'goods' => ['nullable', 'array', 'max:200'],
             'goods.*.description' => ['nullable', 'string', 'max:2000'],
@@ -149,7 +153,7 @@ class TenderController extends Controller
             'suppliers' => $this->offers->suppliers($request->user()),
             'categories' => Category::equipment()->with('parent')->get()->sortBy(fn ($c) => ($c->parent?->label() ?? $c->label()).'|'.($c->parent ? $c->label() : '')),
             'consumableCategories' => Category::consumableTree(),
-            'brands' => Brand::orderBy('name')->pluck('name', 'id'),
+            'brands' => Brand::withCategories(),
             'options' => app(ServiceAgreements::class)->options($request->user()->holding_id),
             // "Create tender" on the Model catalog or Consumables: the ticked items as the first rows.
             'picked' => $pr ? null : [

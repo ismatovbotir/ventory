@@ -111,3 +111,34 @@ if (document.querySelector('[data-needs-pick][form]')) {
     window.addEventListener('pageshow', showPicks); // coming back, the browser may restore the ticks
     showPicks();
 }
+
+// Brands follow the category: a brand select marked data-brand-filter shows only the options whose data-fits
+// lists the category chosen in the nearest [data-brand-category] select (set by the super admin).
+// On page load a brand already chosen is kept even if it doesn't fit; changing the category clears it.
+{
+    const categoryOf = brand => {
+        for (let el = brand.parentElement; el; el = el.parentElement) {
+            const cat = el.querySelector('[data-brand-category]');
+            if (cat) return cat;
+        }
+        return null;
+    };
+    const fit = (brand, keep = false) => {
+        const cat = categoryOf(brand)?.value ?? '';
+        for (const opt of brand.options) {
+            if (!opt.value) continue;
+            const ok = cat !== '' && (opt.dataset.fits ?? '').split(',').includes(cat);
+            opt.hidden = opt.disabled = !ok && !(keep && opt.selected);
+        }
+        if (brand.selectedOptions[0]?.disabled) brand.value = '';
+    };
+    window.fitBrands = (root = document, keep = true) => root.querySelectorAll('select[data-brand-filter]').forEach(b => fit(b, keep));
+    document.addEventListener('change', e => {
+        if (!e.target.matches('[data-brand-category]')) return;
+        for (let el = e.target.parentElement; el; el = el.parentElement) {
+            const brands = el.querySelectorAll('select[data-brand-filter]');
+            if (brands.length) { brands.forEach(b => categoryOf(b) === e.target && fit(b)); break; }
+        }
+    });
+    window.fitBrands();
+}

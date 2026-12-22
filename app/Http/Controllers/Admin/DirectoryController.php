@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Support\Directories;
 use App\Support\Icons;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +38,9 @@ class DirectoryController extends Controller
         }
 
         $query->orderBy($sort);
+        if (! empty($dir['categories'])) {
+            $query->with('categories');
+        }
         $parents = collect();
 
         if ($parent = $dir['parent']) {
@@ -56,11 +60,16 @@ class DirectoryController extends Controller
             });
         }
 
+        $editing = $request->filled('edit') ? $model::findOrFail($request->integer('edit')) : null;
+
         return view('admin.directories.index', [
             'dir' => $dir,
+            // The brand's ticked categories, for the checkboxes.
+            'ticked' => array_map('intval', (array) old('categories', ! empty($dir['categories']) && $editing ? $editing->categories->pluck('id')->all() : [])),
             'items' => $query->paginate(50)->withQueryString(),
             'parents' => $parents,
-            'editing' => $request->filled('edit') ? $model::findOrFail($request->integer('edit')) : null,
+            'categoryTree' => empty($dir['categories']) ? null : Category::equipment()->whereNull('parent_id')->with('children')->get(),
+            'editing' => $editing,
         ]);
     }
 
@@ -142,6 +151,11 @@ class DirectoryController extends Controller
             $rules['remove_image'] = ['nullable', 'boolean'];
         }
 
+        if (! empty($dir['categories'])) {
+            $rules['categories'] = ['nullable', 'array'];
+            $rules['categories.*'] = ['integer', Rule::exists('categories', 'id')->whereNull('consumable_type')];
+        }
+
         if (! empty($dir['icon'])) {
             $rules['icon'] = ['nullable', Rule::in(array_keys(Icons::all()))];
         }
@@ -159,7 +173,7 @@ class DirectoryController extends Controller
             $data[$column] = $request->boolean($column); // an unticked box sends nothing
         }
 
-        unset($data['image'], $data['remove_image']);
+        unset($data['image'], $data['remove_image'], $data['categories']);
         $item->fill($data);
 
         if ($dir['image']) {
@@ -177,5 +191,9 @@ class DirectoryController extends Controller
         }
 
         $item->save();
+
+        if (! empty($dir['categories'])) {
+            $item->categories()->sync($request->input('categories', []));
+        }
     }
 }

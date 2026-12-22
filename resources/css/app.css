@@ -351,7 +351,14 @@ tr.spot td:first-child{padding-left:30px}
 .tabs a[data-tab]{cursor:pointer}
 @media (max-width:760px){.add-lines.tender-add,.add-lines.tender-add.goods{grid-template-columns:1fr 1fr}}
 .add-lines.tender-add textarea{resize:vertical;min-height:38px}
-/* Public pages (open tenders) */
-.pub-top{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
-.pub-top .logo{font-size:18px}
-.pub-main{padding:24px}
+/* Front pages (open tenders): the welcome page's design, full width */
+.auth.front{justify-content:flex-start}
+.auth.front .front-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.auth.front .logo{margin-bottom:0}
+.front-nav{display:flex;align-items:center;gap:16px;font-size:14px}
+.front-nav a:not(.btn){color:var(--muted);text-decoration:none}
+.front-nav a.on{color:var(--text);font-weight:600}
+.auth.front .card{width:100%}
+.auth.front .btn.p{width:auto;padding:6px 12px}
+.auth.front .ph{margin-bottom:16px}
+.brand-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}

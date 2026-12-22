@@ -54,6 +54,7 @@ class Directories
                 'parent' => null,
                 'extra' => [],
                 'image' => true,
+                'categories' => true, // ticks the equipment categories it makes (brand_category)
                 'usedBy' => ['products' => 'brand_id'],
             ],
             'labels' => [
