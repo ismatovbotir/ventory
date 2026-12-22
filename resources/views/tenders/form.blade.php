@@ -2,14 +2,16 @@
 
 @section('title', __('Tender'))
 
+{{-- A tender: suppliers chosen as tags; models, consumables and services in tabs; lines added like on a receipt. --}}
 @php
     $in = fn ($key, $default = '') => old($key, $pr?->{$key} instanceof \Carbon\CarbonInterface ? $pr->{$key}->toDateString() : ($pr?->{$key} ?? $default));
     $lines = array_values(old('lines', $pr?->lines ?? $picked['lines'] ?? []));
     $goodsRows = array_values(old('goods', $pr?->goods ?? $picked['goods'] ?? []));
     $asked = old('services', collect($pr?->services ?? [])->map(fn ($s) => $s['product_id'].'|'.($s['service'] === 'repair' ? 'repair' : $s['maintenance_template_id']))->all());
-    $lines = array_pad($lines, max(3, count($lines) + 1), []);
-    $goodsRows = array_pad($goodsRows, max(2, count($goodsRows) + 1), []);
-    $picked = old('suppliers', $pr?->suppliers ?? []);
+    $chosen = old('suppliers', $pr?->suppliers ?? []);
+    // The tab to open: where an error is, else the first one with lines.
+    $tab = $errors->has('goods') || $errors->has('goods.*') ? 'goods' : ($errors->has('services') || $errors->has('service_from') ? 'services'
+        : ($lines ? 'lines' : ($goodsRows ? 'goods' : ($asked ? 'services' : 'lines'))));
 @endphp
 
 @section('content')
@@ -23,100 +25,127 @@
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
 
-    <form method="POST" action="{{ $pr ? route('tenders.update', $pr) : route('tenders.store') }}">
+    <form method="POST" action="{{ $pr ? route('tenders.update', $pr) : route('tenders.store') }}" id="tender">
         @csrf
         @if ($pr) @method('PUT') @endif
         <div class="card mb16">
             <h3>{{ __('Document') }}</h3>
             <div class="grid g3">
+                <div class="fld" style="grid-column:span 2">
+                    <label for="supplier-pick">{{ __('Suppliers') }}</label>
+                    @if ($suppliers->isEmpty())
+                        <span class="hint">{{ __('No suppliers yet. Connect to suppliers on Suppliers first.') }} <a href="{{ route('centers.index') }}">{{ __('Suppliers') }}</a></span>
+                    @else
+                        <div class="tag-pick" data-tags>
+                            @foreach ($chosen as $id)
+                                @continue(! $suppliers->has($id))
+                                <span class="tag">{{ $suppliers[$id] }}<input type="hidden" name="suppliers[]" value="{{ $id }}"><button type="button" data-untag aria-label="{{ __('Remove') }}">✕</button></span>
+                            @endforeach
+                            <select id="supplier-pick" aria-label="{{ __('Add a supplier') }}">
+                                <option value="">＋ {{ __('Add a supplier') }}</option>
+                                @foreach ($suppliers as $id => $name)<option value="{{ $id }}" @disabled(in_array($id, $chosen, true))>{{ $name }}</option>@endforeach
+                            </select>
+                        </div>
+                    @endif
+                </div>
                 <div class="fld"><label for="reply_by">{{ __('Reply by') }}</label><input id="reply_by" type="date" name="reply_by" value="{{ $in('reply_by') }}" min="{{ today()->toDateString() }}"></div>
             </div>
             <div class="fld"><label for="comment">{{ __('Terms of the tender') }}</label><textarea id="comment" name="comment" rows="4" maxlength="5000" placeholder="{{ __('For example: payment terms, delivery address and dates, warranty, documents you need') }}">{{ $in('comment') }}</textarea></div>
-            <div class="fld">
-                <label>{{ __('Suppliers') }}</label>
-                @forelse ($suppliers as $id => $name)
-                    <label class="chk"><input type="checkbox" name="suppliers[]" value="{{ $id }}" @checked(in_array($id, $picked, true))> {{ $name }}</label>
-                @empty
-                    <span class="hint">{{ __('No suppliers yet. Connect to suppliers on Suppliers first.') }} <a href="{{ route('centers.index') }}">{{ __('Suppliers') }}</a></span>
-                @endforelse
-            </div>
         </div>
 
         <div class="card mb16">
-            <h3>{{ __('Models') }}</h3>
-            <div class="tbl"><table id="pr-lines">
-                <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th>{{ __('Brand') }}</th><th style="width:110px">{{ __('Quantity') }}</th></tr></thead>
-                <tbody>
-                    @foreach ($lines as $i => $l)
-                        <tr>
-                            <td><input name="lines[{{ $i }}][name]" value="{{ $l['name'] ?? '' }}" list="pr-models" maxlength="255" placeholder="{{ __('For example: Dell OptiPlex 7010') }}" data-model style="width:100%;min-width:280px"></td>
-                            <td><select name="lines[{{ $i }}][category_id]" data-cat>
-                                <option value="">—</option>
-                                @foreach ($categories as $c)<option value="{{ $c->id }}" @selected((string) ($l['category_id'] ?? '') === (string) $c->id)>{{ $c->parent ? $c->parent->label().' › ' : '' }}{{ $c->label() }}</option>@endforeach
-                            </select></td>
-                            <td><select name="lines[{{ $i }}][brand_id]" data-brand>
-                                <option value="">{{ __('Any brand') }}</option>
-                                @foreach ($brands as $id => $name)<option value="{{ $id }}" @selected((string) ($l['brand_id'] ?? '') === (string) $id)>{{ $name }}</option>@endforeach
-                            </select></td>
-                            <td><input type="number" name="lines[{{ $i }}][quantity]" value="{{ $l['quantity'] ?? 1 }}" min="1" max="1000" step="1" style="width:90px"></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table></div>
-            <datalist id="pr-models">@foreach ($models as $m)<option value="{{ $m->name }}" data-cat="{{ $m->category_id }}" data-brand="{{ $m->brand_id }}"></option>@endforeach</datalist>
-            <button type="button" class="btn sm" data-add-row="pr-lines">＋ {{ __('Add row') }}</button>
-        </div>
+            <nav class="tabs" role="tablist">
+                <a role="tab" data-tab="lines">{{ __('Models') }} <span class="muted" data-count="lines"></span></a>
+                <a role="tab" data-tab="goods">{{ __('Consumables') }} <span class="muted" data-count="goods"></span></a>
+                <a role="tab" data-tab="services">{{ __('Services') }} <span class="muted" data-count="services"></span></a>
+            </nav>
 
-        <div class="card mb16">
-            <h3>{{ __('Consumables') }}</h3>
-            <div class="tbl"><table id="pr-goods">
-                <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th style="width:110px">{{ __('Quantity') }}</th></tr></thead>
-                <tbody>
-                    @foreach ($goodsRows as $i => $g)
-                        <tr>
-                            <td><input name="goods[{{ $i }}][name]" value="{{ $g['name'] ?? '' }}" list="pr-items" maxlength="255" placeholder="{{ __('For example: Receipt paper 57 mm') }}" data-model style="width:100%;min-width:280px"></td>
-                            <td><select name="goods[{{ $i }}][consumable_category_id]" data-cat>
-                                <option value="">—</option>
-                                @foreach ($consumableCategories as $c)
-                                    <option value="{{ $c->id }}" @selected((string) ($g['consumable_category_id'] ?? '') === (string) $c->id)>{{ $c->label() }}</option>
-                                    @foreach ($c->children as $sub)<option value="{{ $sub->id }}" @selected((string) ($g['consumable_category_id'] ?? '') === (string) $sub->id)>{{ $c->label() }} › {{ $sub->label() }}</option>@endforeach
-                                @endforeach
-                            </select></td>
-                            <td><input type="number" name="goods[{{ $i }}][quantity]" value="{{ $g['quantity'] ?? '' }}" min="0" step="any" style="width:90px"></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table></div>
-            <datalist id="pr-items">@foreach ($items as $it)<option value="{{ $it->name }}" data-cat="{{ $it->consumable_category_id }}"></option>@endforeach</datalist>
-            <button type="button" class="btn sm" data-add-row="pr-goods">＋ {{ __('Add row') }}</button>
-        </div>
-
-        <div class="card mb16">
-            <h3>{{ __('Services') }}</h3>
-            @if ($options->isEmpty())
-                <p class="small muted">{{ __('No installed devices yet: services are asked for the models installed at your branches.') }}</p>
-            @else
-                <p class="small muted">{{ __('Maintenance and repair of your installed devices. The services you choose become a service agreement with that supplier.') }}</p>
-                <div class="grid g3">
-                    <div class="fld"><label for="service_from">{{ __('From') }}</label><input id="service_from" type="date" name="service_from" value="{{ $in('service_from') }}"></div>
-                    <div class="fld"><label for="service_to">{{ __('To') }}</label><input id="service_to" type="date" name="service_to" value="{{ $in('service_to') }}"></div>
+            {{-- Models: one line per model, added from the bar on top. --}}
+            <div data-pane="lines">
+                <div class="add-lines tender-add">
+                    <div class="fld">
+                        <label for="add-model">{{ __('What you need') }}</label>
+                        <input id="add-model" list="tender-models" autocomplete="off" placeholder="{{ __('For example: Dell OptiPlex 7010') }}">
+                        <datalist id="tender-models">@foreach ($models as $m)<option value="{{ $m->name }}" data-cat="{{ $m->category_id }}" data-brand="{{ $m->brand_id }}"></option>@endforeach</datalist>
+                    </div>
+                    <div class="fld">
+                        <label for="add-model-cat">{{ __('Category') }}</label>
+                        <select id="add-model-cat">
+                            <option value="">—</option>
+                            @foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->parent ? $c->parent->label().' › ' : '' }}{{ $c->label() }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="fld">
+                        <label for="add-model-brand">{{ __('Brand') }}</label>
+                        <select id="add-model-brand"><option value="">{{ __('Any brand') }}</option>@foreach ($brands as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select>
+                    </div>
+                    <div class="fld"><label for="add-model-qty">{{ __('Quantity') }}</label><input id="add-model-qty" type="number" value="1" min="1" max="1000" step="1"></div>
+                    <button type="button" class="btn p" data-add="lines">＋ {{ __('Add line') }}</button>
                 </div>
+                <span class="err-text" data-add-error="lines" hidden>{{ __('Enter what you need and choose its category.') }}</span>
                 <div class="tbl"><table>
-                    <thead><tr><th>{{ __('Model') }}</th><th>{{ __('Installed') }}</th><th>{{ __('Services') }}</th></tr></thead>
-                    <tbody>
-                        @foreach ($options as $productId => $o)
-                            <tr>
-                                <td>{{ $o['product']->name }}</td>
-                                <td>{{ $o['quantity'] }}</td>
-                                <td>
-                                    @foreach ($o['templates'] as $t)<label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|{{ $t->id }}" @checked(in_array($productId.'|'.$t->id, $asked, true))> {{ $t->label() }}</label>@endforeach
-                                    <label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|repair" @checked(in_array($productId.'|repair', $asked, true))> {{ __('Repair') }}</label>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
+                    <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th>{{ __('Brand') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
+                    <tbody data-rows="lines"></tbody>
                 </table></div>
-            @endif
+                <p class="empty small" data-empty="lines">{{ __('No lines yet. Add them above, or tick models in Model catalog and press Create tender.') }}</p>
+            </div>
+
+            {{-- Consumables: the same, with consumable categories. --}}
+            <div data-pane="goods" hidden>
+                <div class="add-lines tender-add goods">
+                    <div class="fld">
+                        <label for="add-item">{{ __('What you need') }}</label>
+                        <input id="add-item" list="tender-items" autocomplete="off" placeholder="{{ __('For example: Receipt paper 57 mm') }}">
+                        <datalist id="tender-items">@foreach ($items as $it)<option value="{{ $it->name }}" data-cat="{{ $it->consumable_category_id }}"></option>@endforeach</datalist>
+                    </div>
+                    <div class="fld">
+                        <label for="add-item-cat">{{ __('Category') }}</label>
+                        <select id="add-item-cat">
+                            <option value="">—</option>
+                            @foreach ($consumableCategories as $c)
+                                <option value="{{ $c->id }}">{{ $c->label() }}</option>
+                                @foreach ($c->children as $sub)<option value="{{ $sub->id }}">{{ $c->label() }} › {{ $sub->label() }}</option>@endforeach
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="fld"><label for="add-item-qty">{{ __('Quantity') }}</label><input id="add-item-qty" type="number" min="0" step="any"></div>
+                    <button type="button" class="btn p" data-add="goods">＋ {{ __('Add line') }}</button>
+                </div>
+                <span class="err-text" data-add-error="goods" hidden>{{ __('Enter what you need, its category and the quantity.') }}</span>
+                <div class="tbl"><table>
+                    <thead><tr><th>{{ __('What you need') }}</th><th>{{ __('Category') }}</th><th style="width:110px">{{ __('Quantity') }}</th><th style="width:40px"></th></tr></thead>
+                    <tbody data-rows="goods"></tbody>
+                </table></div>
+                <p class="empty small" data-empty="goods">{{ __('No lines yet.') }}</p>
+            </div>
+
+            {{-- Services: maintenance and repair of the installed models, for a period. --}}
+            <div data-pane="services" hidden>
+                @if ($options->isEmpty())
+                    <p class="small muted">{{ __('No installed devices yet: services are asked for the models installed at your branches.') }}</p>
+                @else
+                    <p class="small muted">{{ __('Maintenance and repair of your installed devices. The services you choose become a service agreement with that supplier.') }}</p>
+                    <div class="grid g3">
+                        <div class="fld"><label for="service_from">{{ __('From') }}</label><input id="service_from" type="date" name="service_from" value="{{ $in('service_from') }}"></div>
+                        <div class="fld"><label for="service_to">{{ __('To') }}</label><input id="service_to" type="date" name="service_to" value="{{ $in('service_to') }}"></div>
+                    </div>
+                    <div class="tbl"><table>
+                        <thead><tr><th>{{ __('Model') }}</th><th>{{ __('Installed') }}</th><th>{{ __('Services') }}</th></tr></thead>
+                        <tbody>
+                            @foreach ($options as $productId => $o)
+                                <tr>
+                                    <td>{{ $o['product']->name }}</td>
+                                    <td>{{ $o['quantity'] }}</td>
+                                    <td>
+                                        @foreach ($o['templates'] as $t)<label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|{{ $t->id }}" @checked(in_array($productId.'|'.$t->id, $asked, true))> {{ $t->label() }}</label>@endforeach
+                                        <label class="chk"><input type="checkbox" name="services[]" value="{{ $productId }}|repair" @checked(in_array($productId.'|repair', $asked, true))> {{ __('Repair') }}</label>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table></div>
+                @endif
+            </div>
         </div>
 
         <div class="acts">
@@ -125,28 +154,110 @@
         </div>
     </form>
 
+    {{-- Row templates: a copy of the bar's selects, so a line can still be corrected. --}}
+    <template id="row-lines"><tr>
+        <td><input data-n="name" maxlength="255" required style="width:100%" aria-label="{{ __('What you need') }}"></td>
+        <td><select data-n="category_id" required aria-label="{{ __('Category') }}"></select></td>
+        <td><select data-n="brand_id" aria-label="{{ __('Brand') }}"></select></td>
+        <td><input type="number" data-n="quantity" min="1" max="1000" step="1" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
+        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+    </tr></template>
+    <template id="row-goods"><tr>
+        <td><input data-n="name" maxlength="255" required style="width:100%" aria-label="{{ __('What you need') }}"></td>
+        <td><select data-n="consumable_category_id" required aria-label="{{ __('Category') }}"></select></td>
+        <td><input type="number" data-n="quantity" min="0.001" step="any" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
+        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+    </tr></template>
+
     <script>
         (() => {
-            // Another empty row: a copy of the last one with the next index.
-            document.querySelectorAll('[data-add-row]').forEach(btn => btn.addEventListener('click', () => {
-                const body = document.querySelector('#' + btn.dataset.addRow + ' tbody');
-                const row = body.lastElementChild.cloneNode(true);
-                const n = body.children.length;
-                row.querySelectorAll('[name]').forEach(el => {
-                    el.name = el.name.replace(/\[\d+\]/, '[' + n + ']');
-                    el.value = el.type === 'number' && el.min === '1' ? '1' : '';
+            const form = document.getElementById('tender');
+
+            // Suppliers as tags: pick one from the list, ✕ takes it away.
+            const tags = form.querySelector('[data-tags]');
+            if (tags) {
+                const pick = tags.querySelector('select');
+                pick.addEventListener('change', () => {
+                    const opt = pick.selectedOptions[0];
+                    if (!opt.value) return;
+                    const tag = document.createElement('span');
+                    tag.className = 'tag';
+                    tag.append(opt.textContent);
+                    tag.insertAdjacentHTML('beforeend', `<input type="hidden" name="suppliers[]" value="${opt.value}"><button type="button" data-untag aria-label="{{ __('Remove') }}">✕</button>`);
+                    tags.insertBefore(tag, pick);
+                    opt.disabled = true;
+                    pick.value = '';
                 });
-                body.appendChild(row);
-            }));
+                tags.addEventListener('click', e => {
+                    const tag = e.target.closest('[data-untag]')?.closest('.tag');
+                    if (!tag) return;
+                    const id = tag.querySelector('input').value;
+                    [...pick.options].find(o => o.value === id).disabled = false;
+                    tag.remove();
+                });
+            }
+
+            // Tabs.
+            const show = name => {
+                form.querySelectorAll('[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === name));
+                form.querySelectorAll('[data-pane]').forEach(p => (p.hidden = p.dataset.pane !== name));
+            };
+            form.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', () => show(a.dataset.tab)));
+            show(@json($tab));
+
+            // Lines, as on a receipt: the bar on top adds one, ✕ removes it.
+            const bars = {
+                lines: { name: '#add-model', cat: '#add-model-cat', brand: '#add-model-brand', qty: '#add-model-qty', catField: 'category_id' },
+                goods: { name: '#add-item', cat: '#add-item-cat', qty: '#add-item-qty', catField: 'consumable_category_id' },
+            };
+            let next = 0;
+            const count = () => {
+                for (const kind of ['lines', 'goods']) {
+                    const n = form.querySelector(`[data-rows=${kind}]`).children.length;
+                    form.querySelector(`[data-count=${kind}]`).textContent = n ? `(${n})` : '';
+                    form.querySelector(`[data-empty=${kind}]`).hidden = n > 0;
+                }
+                const s = form.querySelectorAll('[name="services[]"]:checked').length;
+                form.querySelector('[data-count=services]').textContent = s ? `(${s})` : '';
+            };
+            const add = (kind, data) => {
+                const bar = bars[kind], row = document.getElementById('row-' + kind).content.firstElementChild.cloneNode(true), i = next++;
+                row.querySelector(`[data-n=${bar.catField}]`).innerHTML = form.querySelector(bar.cat).innerHTML;
+                if (bar.brand) row.querySelector('[data-n=brand_id]').innerHTML = form.querySelector(bar.brand).innerHTML;
+                row.querySelectorAll('[data-n]').forEach(el => { el.name = `${kind}[${i}][${el.dataset.n}]`; el.value = data[el.dataset.n] ?? ''; });
+                form.querySelector(`[data-rows=${kind}]`).append(row);
+                count();
+            };
             // A name picked from your own models or consumables fills in its category (and brand).
-            document.addEventListener('change', e => {
-                if (!e.target.matches('[data-model]')) return;
-                const opt = [...document.getElementById(e.target.getAttribute('list')).options].find(o => o.value === e.target.value);
-                if (!opt) return;
-                const row = e.target.closest('tr');
-                if (opt.dataset.cat) row.querySelector('[data-cat]').value = opt.dataset.cat;
-                if (opt.dataset.brand && row.querySelector('[data-brand]')) row.querySelector('[data-brand]').value = opt.dataset.brand;
-            });
+            for (const [kind, bar] of Object.entries(bars)) {
+                const name = form.querySelector(bar.name);
+                name.addEventListener('change', () => {
+                    const opt = [...document.getElementById(name.getAttribute('list')).options].find(o => o.value === name.value);
+                    if (!opt) return;
+                    if (opt.dataset.cat) form.querySelector(bar.cat).value = opt.dataset.cat;
+                    if (bar.brand && opt.dataset.brand) form.querySelector(bar.brand).value = opt.dataset.brand;
+                });
+                const go = () => {
+                    const data = { name: name.value.trim(), [bar.catField]: form.querySelector(bar.cat).value, quantity: form.querySelector(bar.qty).value };
+                    if (bar.brand) data.brand_id = form.querySelector(bar.brand).value;
+                    const bad = !data.name || !data[bar.catField] || !(parseFloat(data.quantity) > 0);
+                    form.querySelector(`[data-add-error=${kind}]`).hidden = !bad;
+                    if (bad) return;
+                    add(kind, data);
+                    name.value = '';
+                    if (kind === 'goods') form.querySelector(bar.qty).value = '';
+                    name.focus();
+                };
+                form.querySelector(`[data-add=${kind}]`).addEventListener('click', go);
+                // Enter in the bar adds the line instead of sending the form.
+                name.closest('.add-lines').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+            }
+            form.addEventListener('click', e => { if (e.target.closest('[data-remove]')) { e.target.closest('tr').remove(); count(); } });
+            form.addEventListener('change', e => { if (e.target.name === 'services[]') count(); });
+
+            @json($lines).forEach(l => add('lines', l));
+            @json($goodsRows).forEach(g => add('goods', g));
+            count();
         })();
     </script>
 @endsection

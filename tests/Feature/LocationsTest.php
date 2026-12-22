@@ -93,7 +93,7 @@ class LocationsTest extends TestCase
     public function test_menu_sections_and_groups_fold(): void
     {
         $this->get('/receipts')->assertOk()->assertSee('data-fold="Documents" data-current', false)
-            ->assertSee('data-fold="Documents/Receipts" data-current', false)->assertSee('data-fold="Setup"', false);
+            ->assertSee('data-fold="Documents/Receipts" data-current', false)->assertSee('data-fold="Structure"', false);
     }
 
     public function test_region_and_city_follow_the_country(): void

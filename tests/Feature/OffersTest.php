@@ -156,7 +156,7 @@ class OffersTest extends TestCase
         $this->get('/tenders/create')->assertOk()->assertSee('ATOL 30F')->assertSee('Terms of the tender');
         // "Create tender" on the Model catalog: the ticked models are the first rows.
         $this->get('/catalog')->assertSee('Create tender');
-        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('value="ATOL 30F"', false);
+        $this->get('/tenders/create?products[]='.$model->id)->assertOk()->assertSee('"name":"ATOL 30F"', false);
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",
             'services' => [$model->id.'|repair']])->assertSessionHasErrors('service_from');
         $this->post('/tenders', ['save' => 'send', 'suppliers' => [$this->hp->holding_id], 'comment' => "Payment in 10 days\nDelivery to Chilonzor",

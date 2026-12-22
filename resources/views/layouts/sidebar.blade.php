@@ -46,6 +46,9 @@
         if ($holding?->hasType('retail')) {
             array_push($nav,
                 ['stock.index', 'Devices', '▤'], // under Overview: serial stock, installed base, regions and branches
+                ['sec', 'Structure'],
+                ['locations.index', 'Locations', '▣'],
+                ['employees.index', 'Employees', '♟', 'employees.manage'],
                 ['sec', 'Equipment'],
                 ['catalog.index', 'Model catalog', '☰'],
                 ['consumables.index', 'Consumables', '◫'],
@@ -65,6 +68,7 @@
                 ['tickets.index', 'Tickets', '✉'],
                 ['service.index', 'Service requests', '⚒'],
                 ['maintenance.index', 'Maintenance', '✓'],
+                ['mtemplates.index', 'Maintenance templates', '☷'],
                 ['parts.index', 'Spare part replacements', '⛭'],
                 ['labels.index', 'Labels', '▦'],
                 ['sec', 'B2B'],
@@ -81,6 +85,8 @@
                 ['sec', 'Service'],
                 ['repairs.index', 'Repair requests', 'wrench'],
                 ['maintenance.index', 'Maintenance', 'maintenance'],
+                ['mtemplates.index', 'Maintenance templates', '☷'],
+                ['coverage.index', 'Service area and models', 'map'],
                 $agreements,
                 ['sec', 'Sales'],
                 ['offers.index', 'Tenders', 'tag', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
@@ -95,34 +101,7 @@
             array_push($nav, ['sec', 'B2B'], ['companies.index', 'Companies', 'building']);
         }
 
-        $nav[] = ['sec', 'Setup'];
-        $nav[] = ['company.edit', 'Company profile', '▣'];
-
-        if ($holding?->hasType('retail')) {
-            array_push($nav,
-                ['mtemplates.index', 'Maintenance templates', '☷'],
-                ['locations.index', 'Locations', '▣'],
-            );
-        }
-
-        if ($holding?->hasType('supplier')) {
-            array_push($nav,
-                ['mtemplates.index', 'Maintenance templates', '☷'],
-                ['coverage.index', 'Service area and models', 'map'],
-            );
-        }
-
-        if ($holding?->hasType('retail')) {
-            $nav[] = ['employees.index', 'Employees', '♟', 'employees.manage'];
-        }
-
-        array_push($nav,
-            ['users.index', 'Users and roles', '☺', 'team.manage'],
-            ['settings.index', 'Settings', '⚙'],
-            $support,
-            ['help.index', 'Instructions', 'help', 'owner'],
-        );
-
+        // Company profile, users, settings, messages to Ventory and instructions are in the profile menu (top right).
         // A page shared by two types appears once, in its first section.
         $seen = [];
         $nav = array_values(array_filter($nav, function ($item) use (&$seen) {
@@ -201,9 +180,4 @@
         })();
     </script>
 
-    <div class="sec"></div>
-    <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit" class="logout"><span class="ic">⎋</span>{{ __('Logout') }}</button>
-    </form>
 </nav>

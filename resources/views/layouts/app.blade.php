@@ -30,16 +30,10 @@
         @if (auth()->user() && ! auth()->user()->isSuperAdmin())
             <button type="button" class="btn sm ask" data-open-modal="support-modal" title="{{ __('Write to Ventory') }}" aria-label="{{ __('Write to Ventory') }}">✉ <span>{{ __('Write to Ventory') }}</span></button>
         @endif
-        @include('partials.lang-switch')
         @auth
-            @php($initials = collect(explode(' ', auth()->user()->name))->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode(''))
-            <div class="chip">
-                <div class="av">{{ mb_strtoupper($initials) }}</div>
-                <div class="who">
-                    <div class="b">{{ auth()->user()->name }}</div>
-                    <div class="small muted">{{ auth()->user()->role?->label() ?? auth()->user()->email }}</div>
-                </div>
-            </div>
+            @include('layouts.profile-menu')
+        @else
+            @include('partials.lang-switch')
         @endauth
     </header>
 
