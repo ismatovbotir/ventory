@@ -1,4 +1,8 @@
 {
+    "Catalog": "Catalog",
+    "Inventory": "Inventory",
+    "Purchasing": "Purchasing",
+    "Partners": "Partners",
     "Overview": "Overview",
     "Dashboard": "Dashboard",
     "Equipment": "Equipment",
@@ -159,7 +163,7 @@
     "Staff": "Staff",
     "Super admin": "Super admin",
     "Change": "Change",
-    "role.hint": "Administrator: everything except the company profile. Warehouse staff: stock and spare parts. Branch staff: only their branches. Technician: repairs and maintenance. Viewer: read only.",
+    "role.hint": "Administrator: everything except the company profile. Warehouse staff: stock and spare parts. Branch staff: only their branches. Technician: repairs and maintenance. Viewer: read only. Purchaser: tenders, Incoming sales and the catalog. Sales manager: offers, sale documents, service area and the catalog.",
     "Branches": "Branches",
     "Branch": "Branch",
     "No branches yet.": "No branches yet.",

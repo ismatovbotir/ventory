@@ -50,7 +50,7 @@ return [
             'steps' => [
                 '<b>Foydalanuvchilar va rollar</b> sahifasini oching. Uni egasi va administratorlar koʻradi.',
                 '<b>Xodim qoʻshish</b> formasida ism, e-pochta, telefon (ixtiyoriy) va parolni kiriting, <b>Rol</b>ni tanlang va <b>Qoʻshish</b> tugmasini bosing. Filial xodimi uchun uning <b>Filiallar</b>ini belgilang.',
-                'Rollar: administrator kompaniya profilidan tashqari hammasini qila oladi; omborchi ombor va ehtiyot qismlarni yuritadi; filial xodimi faqat oʻz filiallarini koʻradi; texnik taʼmirlash va xizmat koʻrsatadi; kuzatuvchi faqat koʻradi.',
+                'Rollar: administrator kompaniya profilidan tashqari hammasini qila oladi; omborchi ombor va ehtiyot qismlarni yuritadi; filial xodimi faqat oʻz filiallarini koʻradi; texnik taʼmirlash va xizmat koʻrsatadi; xaridlar menejeri tender oʻtkazadi, kiruvchi sotuvlarni qabul qiladi va katalogni yuritadi; savdo menejeri tenderlarga javob beradi, sotuv hujjatlarini tuzadi va xizmat hududini yuritadi; kuzatuvchi faqat koʻradi.',
                 'Xodimga e-pochta va parolni shaxsan yoki shaxsiy xabarda bering. Keyinroq u kirish sahifasidagi «Parolni unutdingizmi?» orqali parolni oʻzgartira oladi.',
                 'Rolni oʻzgartirish uchun <b>Oʻzgartirish</b> ni bosing, yangi rolni tanlang va <b>Saqlash</b> ni bosing. Xodim ketganda <b>Oʻzgartirish</b> → <b>Faolsizlantirish</b> ni bosing: u panel va ilovadan chiqariladi va boshqa kira olmaydi, tarixda ismi qoladi. <b>Faollashtirish</b> uni qaytaradi.',
             ],

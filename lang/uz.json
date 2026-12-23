@@ -1,4 +1,8 @@
 {
+    "Catalog": "Katalog",
+    "Inventory": "Ombor hisobi",
+    "Purchasing": "Xaridlar",
+    "Partners": "Hamkorlar",
     "Overview": "Umumiy",
     "Dashboard": "Boshqaruv paneli",
     "Equipment": "Uskunalar",
@@ -159,7 +163,7 @@
     "Staff": "Xodim",
     "Super admin": "Super admin",
     "Change": "Oʻzgartirish",
-    "role.hint": "Administrator: kompaniya profilidan tashqari hammasi. Omborchi: ombor va ehtiyot qismlar. Filial xodimi: faqat oʻz filiallari. Texnik: taʼmirlash va xizmat koʻrsatish. Kuzatuvchi: faqat koʻrish.",
+    "role.hint": "Administrator: kompaniya profilidan tashqari hammasi. Omborchi: ombor va ehtiyot qismlar. Filial xodimi: faqat oʻz filiallari. Texnik: taʼmirlash va xizmat koʻrsatish. Kuzatuvchi: faqat koʻrish. Xaridlar menejeri: tenderlar, kiruvchi sotuvlar va katalog. Savdo menejeri: takliflar, sotuv hujjatlari, xizmat hududi va katalog.",
     "Branches": "Filiallar",
     "Branch": "Filial",
     "No branches yet.": "Hozircha filiallar yoʻq.",

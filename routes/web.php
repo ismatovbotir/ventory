@@ -210,7 +210,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/sales/{sale}/withdraw', [SaleController::class, 'withdraw'])->name('sales.withdraw');
             Route::delete('/sales/{sale}', [SaleController::class, 'destroy'])->name('sales.destroy');
         });
-        Route::middleware('can:stock.manage')->group(function () {
+        Route::middleware('can:purchases.accept')->group(function () {
             Route::get('/purchases', [PurchaseController::class, 'index'])->name('purchases.index');
             Route::get('/purchases/{sale}', [PurchaseController::class, 'show'])->name('purchases.show');
             Route::post('/purchases/{sale}/accept', [PurchaseController::class, 'accept'])->name('purchases.accept');

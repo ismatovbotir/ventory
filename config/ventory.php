@@ -37,6 +37,8 @@ return [
         ['key' => 'warehouse', 'en' => 'Warehouse staff', 'ru' => 'Кладовщик', 'uz' => 'Omborchi'],
         ['key' => 'branch', 'en' => 'Branch staff', 'ru' => 'Сотрудник филиала', 'uz' => 'Filial xodimi'],
         ['key' => 'technician', 'en' => 'Technician', 'ru' => 'Техник', 'uz' => 'Texnik'],
+        ['key' => 'purchaser', 'en' => 'Purchaser', 'ru' => 'Закупщик', 'uz' => 'Xaridlar menejeri'],
+        ['key' => 'sales', 'en' => 'Sales manager', 'ru' => 'Менеджер по продажам', 'uz' => 'Savdo menejeri'],
         ['key' => 'viewer', 'en' => 'Viewer', 'ru' => 'Наблюдатель', 'uz' => 'Kuzatuvchi'],
     ],
 
@@ -59,13 +61,14 @@ return [
         'employees.manage' => ['admin'],        // people without a login too, and their badges
         'branches.manage' => ['admin'],         // regions and branches
         'warehouses.manage' => ['admin'],
-        'catalog.manage' => ['admin', 'warehouse'], // equipment models
+        'catalog.manage' => ['admin', 'warehouse', 'purchaser', 'sales'], // equipment models
         'stock.manage' => ['admin', 'regional', 'warehouse'], // receive, move, issue, return
         'maintenance.run' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // run tests, enter counter readings
         'maintenance.manage' => ['admin'], // company templates, switch off / copy global ones
-        'purchasing.manage' => ['admin', 'warehouse'], // chain: price requests to suppliers, comparing and accepting offers
-        'offers.manage' => ['admin', 'warehouse'], // supplier: answer price requests with offers
-        'sales.manage' => ['admin', 'warehouse'], // seller: sale documents to clients (accepting a purchase is stock.manage)
+        'purchasing.manage' => ['admin', 'warehouse', 'purchaser'], // buying: tenders to suppliers, comparing and accepting offers
+        'purchases.accept' => ['admin', 'regional', 'warehouse', 'purchaser'], // buying: Incoming sales, accept a sale into a warehouse
+        'offers.manage' => ['admin', 'warehouse', 'sales'], // selling: answer price requests with offers
+        'sales.manage' => ['admin', 'warehouse', 'sales'], // selling: sale documents to clients (accepting a purchase is purchases.accept)
         'stock.correct' => ['admin'], // correction documents: add existing devices, write off missing ones, fix data
         'handovers.manage' => ['admin', 'regional', 'warehouse'], // give, take back and pass on devices
         'handovers.confirm' => ['admin', 'regional', 'warehouse', 'branch'], // open a waiting handover for the badge scan
@@ -75,7 +78,7 @@ return [
         'installed.verify' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // on-site check
         'service.request' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // report a fault
         'service.manage' => ['admin', 'technician'], // repairs, maintenance, spare parts
-        'service.partners' => ['admin'], // connect service centers / clients, service area and models
+        'service.partners' => ['admin', 'sales'], // connect service centers / clients, service area and models
         'support.all' => ['admin'], // read the whole company's messages to the super admin (everyone may write)
         'tickets.open' => ['admin', 'regional', 'warehouse', 'branch', 'technician'], // open a ticket, comment
         'tickets.manage' => ['admin', 'regional', 'warehouse', 'technician'], // take, assign, change status, issue, send to service

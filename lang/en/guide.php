@@ -55,7 +55,7 @@ return [
             'steps' => [
                 'Open <b>Users and roles</b>. The owner and administrators see this page.',
                 'In <b>Add team member</b> enter the name, email, phone (optional) and a password, choose the <b>Role</b>, then press <b>Add</b>. For branch staff, tick their <b>Branches</b>.',
-                'Roles: an administrator can do everything except the company profile; warehouse staff handle stock and spare parts; branch staff see only their branches; a technician does repairs and maintenance; a viewer can only look.',
+                'Roles: an administrator can do everything except the company profile; warehouse staff handle stock and spare parts; branch staff see only their branches; a technician does repairs and maintenance; a purchaser runs tenders, accepts Incoming sales and keeps the catalog; a sales manager answers tenders, makes sale documents and keeps the service area; a viewer can only look.',
                 'Give the person their email and password in person or by a private message. They can change it later with “Forgot your password?” on the sign-in page.',
                 'To change a role, press <b>Change</b>, pick the new role and press <b>Save</b>. When someone leaves, press <b>Change</b> → <b>Deactivate</b>: they are signed out of the panel and the app and can\'t sign in again; their name stays in the history. <b>Activate</b> brings them back.',
             ],

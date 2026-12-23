@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Holding;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -28,6 +29,49 @@ class PanelsTest extends TestCase
                 ->assertSee('Sales and service')->assertSee('Repair requests')->assertSee('Sales documents')->assertSee('Service area and models')
                 ->assertSee('href="'.route('stock.index').'"', false);
         }
+    }
+
+    public function test_menu_is_grouped_by_job(): void
+    {
+        $html = $this->actingAs($this->ownerOf('retail', 'supplier'))->withSession(['locale' => 'en'])->get('/home')->assertOk()->getContent();
+
+        $sections = ['Overview', 'Structure', 'Catalog', 'Inventory', 'Service', 'Purchasing', 'Sales and service', 'Partners'];
+        preg_match_all('~<summary class="sec">([^<]+)</summary>~', $html, $found);
+        $this->assertSame($sections, array_map(fn ($s) => html_entity_decode(trim($s)), $found[1]));
+    }
+
+    public function test_purchaser_buys_and_sales_manager_sells(): void
+    {
+        $owner = $this->ownerOf('retail', 'supplier');
+        $purchaser = User::factory()->role(Role::PURCHASER)->create(['holding_id' => $owner->holding_id]);
+        $sales = User::factory()->role(Role::SALES)->create(['holding_id' => $owner->holding_id]);
+
+        foreach (['purchasing.manage', 'purchases.accept', 'catalog.manage'] as $ability) {
+            $this->assertTrue($purchaser->can($ability), $ability);
+        }
+        foreach (['offers.manage', 'sales.manage', 'stock.manage', 'team.manage'] as $ability) {
+            $this->assertFalse($purchaser->can($ability), $ability);
+        }
+        foreach (['offers.manage', 'sales.manage', 'service.partners', 'catalog.manage'] as $ability) {
+            $this->assertTrue($sales->can($ability), $ability);
+        }
+        foreach (['purchasing.manage', 'purchases.accept', 'stock.manage', 'team.manage'] as $ability) {
+            $this->assertFalse($sales->can($ability), $ability);
+        }
+
+        $this->actingAs($purchaser)->get('/tenders')->assertOk();
+        $this->get('/purchases')->assertOk();
+        $this->get('/offers')->assertForbidden();
+        $this->get('/sales')->assertForbidden();
+
+        $this->actingAs($sales)->get('/offers')->assertOk();
+        $this->get('/sales')->assertOk();
+        $this->get('/coverage')->assertOk();
+        $this->get('/tenders')->assertForbidden();
+        $this->get('/purchases')->assertForbidden();
+
+        // The owner and admins can give both roles on Users and roles.
+        $this->actingAs($owner)->withSession(['locale' => 'en'])->get('/users')->assertOk()->assertSee('Purchaser')->assertSee('Sales manager');
     }
 
     public function test_retail_chain_that_is_also_a_supplier_shows_shared_pages_once(): void

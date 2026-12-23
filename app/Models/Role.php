@@ -25,8 +25,12 @@ class Role extends Model
 
     public const VIEWER = 'viewer';
 
+    public const PURCHASER = 'purchaser';
+
+    public const SALES = 'sales';
+
     /** Roles the owner (or an admin) can give to company users. */
-    public const COMPANY_ROLES = [self::ADMIN, self::REGIONAL, self::WAREHOUSE, self::BRANCH, self::TECHNICIAN, self::VIEWER];
+    public const COMPANY_ROLES = [self::ADMIN, self::REGIONAL, self::WAREHOUSE, self::BRANCH, self::TECHNICIAN, self::PURCHASER, self::SALES, self::VIEWER];
 
     protected $fillable = ['key', 'uz', 'ru', 'en'];
 

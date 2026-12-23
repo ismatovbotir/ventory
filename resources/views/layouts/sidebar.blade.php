@@ -39,25 +39,23 @@
         $holding = $user?->holding;
         $nav = [['sec', 'Overview'], ['home', 'Dashboard', '◧']];
         // Sales that sellers sent to this company, with the number that wait for an answer.
-        $purchases = ['purchases.index', 'Incoming sales', '⇩', 'stock.manage', [], $user ? \App\Models\Sale::boughtBy($user)->where('status', \App\Models\Sale::SENT)->count() : 0];
+        $purchases = ['purchases.index', 'Incoming sales', '⇩', 'purchases.accept', [], $user ? \App\Models\Sale::boughtBy($user)->where('status', \App\Models\Sale::SENT)->count() : 0];
 
         $agreements = ['agreements.index', 'Service agreements', '§', 'service.partners', [], $user?->can('service.partners') && $holding ? \App\Models\ServiceAgreement::toDo($holding->id) : 0];
 
-        // One kind of company (decided 2026-12-22): every company manages its equipment, and the "Sales and service"
-        // section holds what it does for other companies (offers, sales, repairs, its service area).
+        // One kind of company (decided 2026-12-22), one menu grouped by job (decided 2026-12-23): Structure, Catalog,
+        // Inventory (documents), Service (own equipment), Purchasing (buying), Sales and service (for other companies), Partners.
         if ($holding) {
             array_push($nav,
                 ['stock.index', 'Devices', '▤'], // under Overview: serial stock, installed base, regions and branches
                 ['sec', 'Structure'],
                 ['locations.index', 'Locations', '▣'],
                 ['employees.index', 'Employees', '♟', 'employees.manage'],
-                ['sec', 'Equipment'],
+                ['sec', 'Catalog'],
                 ['catalog.index', 'Model catalog', '☰'],
                 ['consumables.index', 'Consumables', '◫'],
                 ['stock.erp', 'ERP numbers', '#'],
-                ['sec', 'Documents'],
-                ['tenders.index', 'Tenders', 'tag', 'purchasing.manage', [], $user ? \App\Models\Offer::where('buyer_holding_id', $holding->id)->where('status', \App\Models\Offer::OFFERED)->count() : 0],
-                $purchases,
+                ['sec', 'Inventory'],
                 ['group', 'Receipts', '⇣', [
                     ['receipts.index', 'Devices', '▤'],
                     ['consumable-receipts.index', 'Consumables', '◫'],
@@ -66,23 +64,26 @@
                 ['handovers.index', 'Handover', '⇆'],
                 ['stocktakes.index', 'Inventory count', '☑'],
                 ['movements.index', 'Movement log', '⇄'],
-                ['sec', 'Operations'],
+                ['labels.index', 'Labels', '▦'],
+                ['sec', 'Service'],
                 ['tickets.index', 'Tickets', '✉'],
                 ['service.index', 'Service requests', '⚒'],
                 ['maintenance.index', 'Maintenance', '✓'],
                 ['mtemplates.index', 'Maintenance templates', '☷'],
                 ['parts.index', 'Spare part replacements', '⛭'],
-                ['labels.index', 'Labels', '▦'],
-                ['sec', 'B2B'],
-                ['companies.index', 'Companies', 'building'],
+                ['sec', 'Purchasing'],
+                ['tenders.index', 'Tenders', 'tag', 'purchasing.manage', [], $user ? \App\Models\Offer::where('buyer_holding_id', $holding->id)->where('status', \App\Models\Offer::OFFERED)->count() : 0],
+                $purchases,
                 ['centers.index', 'Suppliers', '✚'],
                 $agreements,
-                ['market.index', 'Marketplace', '🛒'],
                 ['sec', 'Sales and service'],
                 ['offers.index', 'Offers', 'tag', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
                 ['sales.index', 'Sales documents', '⇧', 'sales.manage', [], \App\Models\Sale::soldBy($user)->where('status', \App\Models\Sale::REJECTED)->count()],
                 ['repairs.index', 'Repair requests', 'wrench'],
                 ['coverage.index', 'Service area and models', 'map'],
+                ['sec', 'Partners'],
+                ['companies.index', 'Companies', 'building'],
+                ['market.index', 'Marketplace', '🛒'],
             );
         }
 

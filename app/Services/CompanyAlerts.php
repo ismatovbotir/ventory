@@ -43,7 +43,7 @@ class CompanyAlerts
         'ticket' => [['retail'], 'tickets.manage'],
         'service' => [['retail'], 'service.request'],
         'repair' => [['supplier'], 'service.manage'],
-        'sale' => [['retail', 'supplier'], 'stock.manage'],
+        'sale' => [['retail', 'supplier'], 'purchases.accept'],
         'sale_answer' => [['supplier'], 'sales.manage'],
         'low_stock' => [['retail', 'supplier'], 'stock.manage'],
     ];
