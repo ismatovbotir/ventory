@@ -19,19 +19,15 @@ class PanelsTest extends TestCase
         return User::factory()->create(['holding_id' => $holding->id]);
     }
 
-    public function test_retail_chain_panel(): void
+    public function test_one_kind_of_company_has_one_menu(): void
     {
-        $this->actingAs($this->ownerOf('retail'))->withSession(['locale' => 'en'])->get('/home')->assertOk()
-            ->assertSee('Devices')->assertSee('Suppliers')->assertSee('Users and roles')
-            ->assertSee('Tenders')->assertDontSee('Repair requests')->assertDontSee('Sales documents');
-    }
-
-    public function test_supplier_panel(): void
-    {
-        $this->actingAs($this->ownerOf('supplier'))->withSession(['locale' => 'en'])->get('/home')->assertOk()
-            ->assertSee('Repair requests')->assertSee('Service area and models')->assertSee('Tenders')->assertSee('Sales documents')
-            ->assertSee('href="'.route('catalog.index').'"', false)->assertSee('href="'.route('consumables.index').'"', false)
-            ->assertDontSee('href="'.route('stock.index').'"', false);
+        // The stored types don't matter any more: every company gets inventory and "Sales and service".
+        foreach (['retail', 'supplier'] as $type) {
+            $this->actingAs($this->ownerOf($type))->withSession(['locale' => 'en'])->get('/home')->assertOk()
+                ->assertSee('Devices')->assertSee('Suppliers')->assertSee('Users and roles')->assertSee('Tenders')
+                ->assertSee('Sales and service')->assertSee('Repair requests')->assertSee('Sales documents')->assertSee('Service area and models')
+                ->assertSee('href="'.route('stock.index').'"', false);
+        }
     }
 
     public function test_retail_chain_that_is_also_a_supplier_shows_shared_pages_once(): void

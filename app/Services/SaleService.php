@@ -33,7 +33,7 @@ class SaleService
     public function clients(User $by): Collection
     {
         $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('center_holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->pluck('holding_id'))
-            ->where('status', Holding::ACTIVE)->whereJsonContains('types', 'retail')->pluck('id');
+            ->where('status', Holding::ACTIVE)->pluck('id');
 
         return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name', 'tax_id'])->unique('holding_id')->sortBy('name')
             ->mapWithKeys(fn (Company $c) => [$c->holding_id => ['id' => $c->holding_id, 'name' => $c->name, 'inn' => $c->tax_id]]);

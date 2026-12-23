@@ -20,7 +20,7 @@
                     <a href="{{ url('/home') }}">{{ __('Go to dashboard') }}</a>
                 @else
                     <a href="{{ route('login') }}">{{ __('Login') }}</a>
-                    <a href="{{ route('register', ['type' => 'supplier']) }}" class="btn sm p">{{ __('Register as a supplier') }}</a>
+                    <a href="{{ route('register', ['type' => 'supplier']) }}" class="btn sm p">{{ __('Register your company') }}</a>
                 @endauth
             </nav>
         </div>

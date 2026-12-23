@@ -382,12 +382,12 @@ class ConsumablesTest extends TestCase
         $unit = Unit::where('en', 'roll')->value('id');
         $codes = ['official_name' => 'Thermal paper, official', 'erp_code' => 'ERP-77', 'accounting_code' => '10.09', 'class_code' => '04811001001000000', 'package_code' => '1495342'];
 
-        // A client: its own two codes; the class and package codes are not offered and not saved.
+        // Every company (one kind, decided 2026-12-22) enters all codes.
         $this->get('/consumables')->assertSee('name="erp_code"', false)->assertSee('name="accounting_code"', false)
-            ->assertDontSee('name="class_code"', false)->assertDontSee('name="package_code"', false);
+            ->assertSee('name="class_code"', false)->assertSee('name="package_code"', false);
         $this->post('/consumables', $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes))->assertSessionHasNoErrors();
         $item = Consumable::where('name', 'Ribbon')->sole();
-        $this->assertSame(['ERP-77', '10.09', null, null], [$item->erp_code, $item->accounting_code, $item->class_code, $item->package_code]);
+        $this->assertSame(['ERP-77', '10.09', '04811001001000000', '1495342'], [$item->erp_code, $item->accounting_code, $item->class_code, $item->package_code]);
         $this->get('/consumables?q=erp-77')->assertSee('Ribbon')->assertDontSee(route('consumables.show', $this->paper), false);
         $this->get("/consumables/{$item->id}")->assertSee('ERP-77')->assertSee('10.09')->assertSee('Thermal paper, official');
         $this->get('/consumables?q=paper, off')->assertSee(route('consumables.show', $item), false)->assertDontSee(route('consumables.show', $this->paper), false);
@@ -395,10 +395,8 @@ class ConsumablesTest extends TestCase
         $this->post('/consumables', $this->item(['name' => 'Ribbon 2', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77']))->assertSessionHasErrors('erp_code');
         $this->put("/consumables/{$item->id}", $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit, 'erp_code' => 'ERP-77']))->assertSessionHasNoErrors();
 
-        // A supplier: all four, and the same ERP code as in another company.
-        $supplier = User::factory()->create();
-        $supplier->holding->update(['types' => ['supplier']]);
-        $this->actingAs($supplier->fresh())->get('/consumables')->assertSee('name="class_code"', false)->assertSee('name="package_code"', false);
+        // Another company: the same ERP code is fine.
+        $this->actingAs(User::factory()->create());
         $this->post('/consumables', $this->item(['name' => 'Ribbon', 'type' => 'ribbon', 'unit_id' => $unit] + $codes))->assertSessionHasNoErrors();
         $this->assertSame($codes, Consumable::where('name', 'Ribbon')->sole()->only(array_keys($codes)));
         $this->post('/consumables', $this->item(['name' => 'Bad', 'type' => 'ribbon', 'unit_id' => $unit, 'class_code' => '123', 'package_code' => 'abc']))->assertSessionHasErrors(['class_code', 'package_code']);

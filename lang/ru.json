@@ -1575,19 +1575,14 @@
     "Offers: :count": "Предложений: :count",
     "Public page": "Публичная страница",
     "Make an offer": "Сделать предложение",
-    "Register as a supplier": "Зарегистрироваться как поставщик",
-    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Розничные сети на Ventory ищут оборудование, расходные материалы и сервис. Чтобы ответить на тендер, зарегистрируйте компанию как поставщика.",
     "No open tenders right now.": "Сейчас открытых тендеров нет.",
     "Published": "Опубликован",
-    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Чтобы сделать предложение, зарегистрируйте компанию как поставщика. После одобрения компании Ventory откройте этот тендер снова.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ваша компания ждёт одобрения. После одобрения Ventory вы сможете сделать предложение.",
-    "Only suppliers answer tenders.": "На тендеры отвечают только поставщики.",
     "This brand is not offered in this category.": "Этот бренд не предлагается в этой категории.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд предлагается только в отмеченных категориях. Основная категория включает все свои подкатегории.",
     "not offered": "не предлагается",
-    "What does your company want to do in Ventory?": "Что ваша компания хочет делать в Ventory?",
-    "Manage our equipment inventory": "Вести учёт своего оборудования",
-    "Sell and service equipment": "Продавать и обслуживать оборудование",
-    "Both": "И то, и другое",
-    "Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.": "Учёт: ваши устройства, склады, филиалы, сервис и закупки. Продажи: товары, продажи, тендеры, ремонт и обслуживание для ваших клиентов."
+    "Sales and service": "Продажи и сервис",
+    "To make an offer, register your company. After Ventory approves it, open this tender again.": "Чтобы сделать предложение, зарегистрируйте компанию. После одобрения Ventory откройте этот тендер снова.",
+    "You can’t answer this tender.": "Вы не можете ответить на этот тендер.",
+    "Companies on Ventory looking for equipment, consumables and service. To answer a tender, register your company.": "Компании на Ventory ищут оборудование, расходные материалы и сервис. Чтобы ответить на тендер, зарегистрируйте компанию."
 }

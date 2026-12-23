@@ -516,7 +516,7 @@ class ServiceTest extends TestCase
         $this->put("/maintenance/templates/{$this->scaleCheck()->id}/performers", ['performer' => 'in', 'branches' => [$second->id => $a->id]])->assertSessionHasErrors('agreement');
 
         $this->actingAs($this->center)->get("/agreements/{$a->id}")->assertOk()->assertSee('Chilonzor')->assertDontSee('Renew or change');
-        $this->get('/agreements/create')->assertForbidden();
+        $this->get('/agreements/create')->assertOk(); // it may ask others for service too
         foreach ([['put', '', $base], ['delete', '', []], ['post', '/end', ['last_day' => today()->toDateString()]]] as [$method, $path, $data]) {
             $this->{$method}("/agreements/{$a->id}{$path}", ['branches' => [$this->branch->id]] + $data)->assertForbidden();
         }

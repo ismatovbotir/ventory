@@ -22,7 +22,6 @@
             <thead>
                 <tr>
                     <th>{{ __('Company') }}</th>
-                    <th>{{ __('Type') }}</th>
                     <th>{{ __('INN (STIR)') }}</th>
                     <th>{{ __('Owner') }}</th>
                     <th>{{ __('Users') }}</th>
@@ -41,7 +40,6 @@
                                 <div class="small muted">{{ $tenant->company->address }} · {{ $tenant->company->phone }}@if ($tenant->company->map_url) · <a href="{{ $tenant->company->map_url }}" target="_blank" rel="noopener noreferrer">{{ __('Open on map') }} ↗</a>@endif</div>
                             @endif
                         </td>
-                        <td>{{ $tenant->typeLabel() }}</td>
                         <td>{{ $tenant->company->tax_id ?? '—' }}</td>
                         <td class="muted">{{ $owner?->name }}<div class="small">{{ $owner?->email }}</div></td>
                         <td>{{ $tenant->users_count }}</td>

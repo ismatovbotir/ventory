@@ -1575,19 +1575,14 @@
     "Offers: :count": "Пешниҳодҳо: :count",
     "Public page": "Саҳифаи оммавӣ",
     "Make an offer": "Пешниҳод додан",
-    "Register as a supplier": "Ҳамчун таъминкунанда сабт шудан",
-    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Шабакаҳои чакана дар Ventory таҷҳизот, маводи истеъмолӣ ва хизмат меҷӯянд. Барои ҷавоб ба тендер ширкати худро ҳамчун таъминкунанда сабт кунед.",
     "No open tenders right now.": "Ҳоло тендерҳои кушода нест.",
     "Published": "Нашр шуд",
-    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Барои пешниҳод ширкати худро ҳамчун таъминкунанда сабт кунед. Пас аз тасдиқи ширкат аз ҷониби Ventory ин тендерро боз кушоед.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Ширкати шумо интизори тасдиқ аст. Пас аз тасдиқи Ventory шумо пешниҳод дода метавонед.",
-    "Only suppliers answer tenders.": "Ба тендерҳо танҳо таъминкунандагон ҷавоб медиҳанд.",
     "This brand is not offered in this category.": "Ин бренд дар ин категория пешниҳод намешавад.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Бренд танҳо дар категорияҳои қайдшуда пешниҳод мешавад. Категорияи асосӣ ҳамаи зеркатегорияҳояшро дар бар мегирад.",
     "not offered": "пешниҳод намешавад",
-    "What does your company want to do in Ventory?": "Ширкати шумо дар Ventory чӣ кор кардан мехоҳад?",
-    "Manage our equipment inventory": "Баҳисобгирии таҷҳизоти худ",
-    "Sell and service equipment": "Фурӯш ва хизматрасонии таҷҳизот",
-    "Both": "Ҳарду",
-    "Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.": "Баҳисобгирӣ: дастгоҳҳо, анборҳо, филиалҳо, хизмат ва харидҳои шумо. Фурӯш: молҳо, фурӯшҳо, тендерҳо, таъмир ва хизматрасонӣ барои мизоҷони шумо."
+    "Sales and service": "Фурӯш ва хизмат",
+    "To make an offer, register your company. After Ventory approves it, open this tender again.": "Барои пешниҳод ширкати худро сабт кунед. Пас аз тасдиқи Ventory ин тендерро боз кушоед.",
+    "You can’t answer this tender.": "Шумо ба ин тендер ҷавоб дода наметавонед.",
+    "Companies on Ventory looking for equipment, consumables and service. To answer a tender, register your company.": "Ширкатҳо дар Ventory таҷҳизот, маводи истеъмолӣ ва хизмат меҷӯянд. Барои ҷавоб ба тендер ширкати худро сабт кунед."
 }

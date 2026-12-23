@@ -10,19 +10,6 @@
         @csrf
 
         <div class="fld">
-            <label for="company_type">{{ __('What does your company want to do in Ventory?') }}</label>
-            <select id="company_type" name="company_type" required>
-                @foreach (['retail' => __('Manage our equipment inventory'), 'supplier' => __('Sell and service equipment'), 'both' => __('Both')] as $key => $label)
-                    <option value="{{ $key }}" @selected(old('company_type', request('type') === 'supplier' ? 'supplier' : 'retail') === $key)>{{ $label }}</option>
-                @endforeach
-            </select>
-            <span class="hint">{{ __('Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.') }}</span>
-            @error('company_type')
-                <span class="err-text">{{ $message }}</span>
-            @enderror
-        </div>
-
-        <div class="fld">
             <label for="locale">{{ __('Language') }}</label>
             {{-- Choosing one switches this page too; the account keeps it (any of the 5). --}}
             <select id="locale" name="locale" required data-signup-locale>
@@ -44,9 +31,9 @@
     </form>
 
     <script>
-        // Choosing a language switches this page too. Name, email and company type are kept; passwords never are.
+        // Choosing a language switches this page too. Name and email are kept; passwords never are.
         (() => {
-            const form = document.querySelector('[data-signup-locale]').form, keep = ['name', 'email', 'company_type'];
+            const form = document.querySelector('[data-signup-locale]').form, keep = ['name', 'email'];
             try {
                 const saved = JSON.parse(sessionStorage.getItem('signup') || 'null');
                 sessionStorage.removeItem('signup');

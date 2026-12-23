@@ -139,7 +139,7 @@ class ServiceAgreementController extends Controller
         $me = $request->user()->holding_id;
         $from = ($agreement ?? $replaces)?->load(['branches', 'lines', 'link.center']);
         $links = ServiceLink::where('holding_id', $me)->whereIn('status', [ServiceLink::ACTIVE, ServiceLink::PENDING])->with('center')->get();
-        $center = $request->query('center') ? Holding::visible()->ofType('supplier')->whereKeyNot($me)->find($request->query('center')) : null;
+        $center = $request->query('center') ? Holding::visible()->whereKeyNot($me)->find($request->query('center')) : null;
         $chosen = $links->firstWhere('center_holding_id', $center?->id ?? '-') ?? $links->firstWhere('id', $request->query('link'));
 
         return view('service.agreement-form', [

@@ -31,7 +31,7 @@ class OfferService
     public function suppliers(User $by): Collection
     {
         $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->whereNotNull('center_holding_id')->pluck('center_holding_id'))
-            ->where('status', Holding::ACTIVE)->whereJsonContains('types', 'supplier')->pluck('id');
+            ->where('status', Holding::ACTIVE)->pluck('id');
 
         return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name'])->unique('holding_id')->sortBy('name')
             ->mapWithKeys(fn (Company $c) => [$c->holding_id => $c->name]);

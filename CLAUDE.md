@@ -57,10 +57,11 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - The super admin can edit every interface text in all 5 languages at `/admin/translations`. Edits are stored in `translations` and override the JSON files (`App\Support\TranslationLoader` + `TranslationOverrides`, cached); "Back to the original" removes them. Placeholders (`:count`) must stay. The JSON files stay the source: add new keys there as before.
 
 ## Roles, signup and approval
+- **One kind of company** (decided 2026-12-22, `docs/decisions/2026-12-22-one-kind-of-company.md`): two kinds of account, the super admin and a company. Every company manages its equipment and may also sell, answer tenders, take repairs and sign service agreements. In code `retail` (buying side) and `supplier` (selling side) stay as names: `Holding::hasType()` is true for both, `keepsStock()` is always true, `holdings.types` is not used for decisions. Older notes below that separate retail chains and suppliers describe the two sides of one company.
 - Roles live in `roles` with a `key` (`config/ventory.php` → `roles`): `super_admin`, `owner`, and the company roles `admin`, `regional` (regional manager, linked to regions via `region_user`), `warehouse`, `branch` (branch staff, linked to branches via `branch_user`), `technician`, `viewer`. Check roles by key (`$user->hasRole(Role::OWNER, Role::ADMIN)`, `isSuperAdmin()`), never by id.
 - **Permissions:** `config/ventory.php` → `permissions` maps abilities to roles (`team.manage`, `branches.manage`, `stock.manage`, `service.manage`…). They are registered as gates in `AppServiceProvider`: use `can:stock.manage` on routes, `@can` in Blade, `$user->can()` in code. The owner may do everything in their company. Add a new ability there rather than checking role keys in controllers.
 - **Super admin** is created by `php artisan db:seed` from `.env` (`SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`). It has no tenant (`users.holding_id` is null) and nobody can sign up as one.
-- **Signup** (`/register`): name, email, password and one select "What does your company want to do in Ventory?" (`company_type`, `RegisterController::KINDS`): Manage our equipment inventory (`retail`), Sell and service equipment (`supplier`) or Both (`config/ventory.php` → `company_types`). `?type=supplier` preselects selling. It also asks the **language** (any of the 5, default the page's; saved to `users.locale`; choosing one switches the page and keeps name, email and type, never passwords). A **supplier** is the service center and the equipment seller in one (merged 2026-12-22): it repairs, maintains and sells. Types are stored as a JSON list in `holdings.types`. Check with `$holding->hasType('supplier')`, never by comparing one value. Signup creates the tenant (`holdings`, status `draft`) and its owner.
+- **Signup** (`/register`): name, email, password and the **language** (any of the 5, default the page's; saved to `users.locale`; choosing one switches the page and keeps name and email, never passwords). No company type: every holding gets both sides (`types` = retail, supplier). Signup creates the tenant (`holdings`, status `draft`) and its owner.
 - **Company status** (`holdings.status`): `draft` → `pending` (owner sent the profile on `/company`) → `active` (super admin approved) or `rejected` (owner can fix it and send it again).
 - The profile includes the region (required) and city from the system directories. On approval, `Holding::approve()` also creates the company's **central warehouse** there (once; responsible: the owner). No branch is created.
 - Until a company is `active`, its users can open only `/company`. The `approved` middleware sends them there. Put every tenant route inside the `approved` group in `routes/web.php`.
@@ -269,7 +270,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 ## Companies
 - **Logo** (`companies.logo`, Company profile, owner): PNG/JPG/WebP redrawn by `App\Support\Logo` as a PNG of at most 256 px on the public disk (`logos/`), SVG refused. Shown with `<x-logo :path size>` on the profile, the Companies list, sale documents (in the snapshot), tenders and offers (in their copies).
 - **Supplier ratings** (`supplier_reviews`, `/companies/{id}/reviews`, `App\Services\ReviewService`): a retail chain may rate a supplier only after it **accepted a sale** from it; one rating per chain (1–5 stars, comment), updated later; shown with the chain's name to every company that sees the supplier (Companies list column, tender comparison). The supplier may reply (`offers.manage`). `<x-stars :value>`.
-- `/companies`: approved companies see each other (name, types, region, contacts), never devices or stock. **Retail chains never see each other**: use `Holding::seenBy($viewer)` (visible, not itself, and for a chain only suppliers). `holdings.hidden` (Company profile, off by default) takes a company out of this list and of Find a service center (`Holding::visible()`); existing partners still work with it. Use `visible()` in every list of other companies.
+- `/companies`: approved companies see each other (name, region, contacts, ratings), never devices or stock. Every company sees every visible one: `Holding::seenBy($viewer)` (visible, not itself). `holdings.hidden` (Company profile, off by default) takes a company out of this list and of Find a service center (`Holding::visible()`); existing partners still work with it. Use `visible()` in every list of other companies.
 - **Connect** on a supplier sends a connection request (`ServiceRequestService::requestLink()`); once the supplier accepts, it can take repairs and send sales.
 
 ## Maintenance tests (module 09, built early)
@@ -286,13 +287,11 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - **Photos live in Telegram**, not on disk: `App\Services\TelegramMedia` posts them to the media group and returns the `file_id`, which is all we store (`maintenance_results.photo_id`); `maintenance.photo` streams it back. Settings in `.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_MEDIA_CHAT_ID`, `TELEGRAM_ADMIN_ID`. Without a token, local/testing fall back to the public disk (`local:` ids); production refuses the photo.
 - `MaintenanceSeeder` (run by `db:seed`) adds 2 test tools and 4 global templates (scales weekly, receipt printer head, label printer, scanner).
 
-## Panels per company type
+## Panels
 - `resources/views/layouts/sidebar.blade.php` chooses the menu:
   - **super admin**: platform and directories
   - **company not approved yet**: profile only
-  - **retail chain**: the full mock menu
-  - **supplier**: repair requests, maintenance, service agreements, sales documents, tenders, **Products** (the Model catalog page as a product list) and **Consumables** (no stock), service area; its dashboard counts repairs, agreements and sales instead of devices
-  - A company with several types gets every matching section; a page shared by two types appears once.
+  - **company**: the full menu (Overview, Structure, Equipment, Documents, Operations, B2B) plus **Sales and service** (Offers, Sales documents, Repair requests, Service area and models); its dashboard counts devices
 - Name a new module's routes to match its menu item. Before building supplier modules, check the open questions in `docs/decisions/`.
 
 ## Development login and role switcher

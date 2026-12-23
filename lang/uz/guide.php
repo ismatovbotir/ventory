@@ -8,7 +8,7 @@ return [
             'title' => '1. Nimadan boshlash kerak',
             'steps' => [
                 'Ventory saytini oching va <b>Roʻyxatdan oʻtish</b> tugmasini bosing.',
-                '<b>Kompaniyangiz Ventoryda nima qilmoqchi?</b> savoliga javob bering: <b>Oʻz uskunalarimiz inventarini yuritish</b>, <b>Uskunalarni sotish va xizmat koʻrsatish</b> yoki <b>Ikkalasi ham</b>, va tilingizni tanlang.',
+                'Tilingizni tanlang. Har bir kompaniya oʻz uskunalarini yuritadi, shuningdek <b>Sotuv va xizmat</b> boʻlimida sotishi, tenderlarga javob berishi va xizmat shartnomalarini tuzishi mumkin.',
                 'Ismingiz, e-pochtangiz va kamida 8 belgidan iborat parolni kiriting. Siz kompaniya hisobining <b>egasi</b> boʻlasiz.',
                 'Roʻyxatdan oʻtgach, <b>Kompaniya profili</b> sahifasi ochiladi.',
             ],

@@ -43,7 +43,9 @@
 
         $agreements = ['agreements.index', 'Service agreements', '§', 'service.partners', [], $user?->can('service.partners') && $holding ? \App\Models\ServiceAgreement::toDo($holding->id) : 0];
 
-        if ($holding?->hasType('retail')) {
+        // One kind of company (decided 2026-12-22): every company manages its equipment, and the "Sales and service"
+        // section holds what it does for other companies (offers, sales, repairs, its service area).
+        if ($holding) {
             array_push($nav,
                 ['stock.index', 'Devices', '▤'], // under Overview: serial stock, installed base, regions and branches
                 ['sec', 'Structure'],
@@ -76,29 +78,12 @@
                 ['centers.index', 'Suppliers', '✚'],
                 $agreements,
                 ['market.index', 'Marketplace', '🛒'],
-            );
-        }
-
-        if ($holding?->hasType('supplier')) {
-            // Supplier (service center and seller in one): repairs and maintenance for its clients, and what it sells them.
-            array_push($nav,
-                ['sec', 'Service'],
-                ['repairs.index', 'Repair requests', 'wrench'],
-                ['maintenance.index', 'Maintenance', 'maintenance'],
-                ['mtemplates.index', 'Maintenance templates', '☷'],
-                ['coverage.index', 'Service area and models', 'map'],
-                $agreements,
-                ['sec', 'Sales'],
-                ['offers.index', 'Tenders', 'tag', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
+                ['sec', 'Sales and service'],
+                ['offers.index', 'Offers', 'tag', 'offers.manage', [], \App\Models\Offer::where('holding_id', $holding->id)->where('status', \App\Models\Offer::REQUESTED)->count()],
                 ['sales.index', 'Sales documents', '⇧', 'sales.manage', [], \App\Models\Sale::soldBy($user)->where('status', \App\Models\Sale::REJECTED)->count()],
-                // What it sells: a chain's Model catalog page, shown as a product list (class and package codes).
-                ['catalog.index', $holding->hasType('retail') ? 'Model catalog' : 'Products', 'box'],
-                ['consumables.index', 'Consumables', '◫'],
+                ['repairs.index', 'Repair requests', 'wrench'],
+                ['coverage.index', 'Service area and models', 'map'],
             );
-        }
-
-        if (! $holding?->hasType('retail')) {
-            array_push($nav, ['sec', 'B2B'], ['companies.index', 'Companies', 'building']);
         }
 
         // Company profile, users, settings, messages to Ventory and instructions are in the profile menu (top right).

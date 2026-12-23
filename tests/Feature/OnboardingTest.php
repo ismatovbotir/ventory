@@ -41,7 +41,6 @@ class OnboardingTest extends TestCase
     public function test_signup_creates_draft_company_and_owner(): void
     {
         $this->post('/register', [
-            'company_type' => 'supplier',
             'locale' => 'kk',
             'name' => 'Aziz Karimov',
             'email' => 'aziz@example.com',
@@ -52,33 +51,16 @@ class OnboardingTest extends TestCase
         $user = User::where('email', 'aziz@example.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertTrue($user->isOwner());
-        $this->assertSame(['supplier'], $user->holding->types);
+        $this->assertSame(['retail', 'supplier'], $user->holding->types); // one kind of company: both sides
         $this->assertSame('kk', $user->locale);
         $this->assertSame(Holding::DRAFT, $user->holding->status);
     }
 
-    public function test_signup_rejects_unknown_company_type(): void
+    public function test_signup_needs_a_language_and_asks_no_company_type(): void
     {
-        $this->post('/register', [
-            'company_type' => 'super_admin',
-            'name' => 'X',
-            'email' => 'x@example.com',
-            'password' => 'secret123',
-            'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('company_type');
-
-        $this->post('/register', [
-            'name' => 'X',
-            'email' => 'x@example.com',
-            'password' => 'secret123',
-            'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('company_type');
-
-        // Client and seller: both types.
-        $this->post('/register', ['company_type' => 'both', 'locale' => 'uz', 'name' => 'B', 'email' => 'b@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])->assertRedirect('/company');
-        $this->assertSame(['retail', 'supplier'], User::where('email', 'b@example.com')->sole()->holding->types);
-        auth()->logout();
-        $this->get('/register')->assertOk()->assertSee('<select id="company_type"', false)->assertSee('Тоҷикӣ');
+        $this->post('/register', ['locale' => 'xx', 'name' => 'X', 'email' => 'x@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123'])
+            ->assertSessionHasErrors('locale');
+        $this->get('/register')->assertOk()->assertDontSee('company_type')->assertSee('Тоҷикӣ');
         $this->assertGuest();
     }
 

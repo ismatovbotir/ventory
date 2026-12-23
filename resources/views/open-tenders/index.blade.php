@@ -6,7 +6,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Open tenders') }}</h1>
-            <div class="sub">{{ __('Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.') }}</div>
+            <div class="sub">{{ __('Companies on Ventory looking for equipment, consumables and service. To answer a tender, register your company.') }}</div>
         </div>
     </div>
 

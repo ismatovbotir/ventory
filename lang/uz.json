@@ -1575,19 +1575,14 @@
     "Offers: :count": "Takliflar: :count",
     "Public page": "Ochiq sahifa",
     "Make an offer": "Taklif berish",
-    "Register as a supplier": "Yetkazib beruvchi sifatida roʻyxatdan oʻtish",
-    "Retail chains on Ventory looking for equipment, consumables and service. To answer a tender, register your company as a supplier.": "Ventorydagi chakana tarmoqlar uskunalar, sarf materiallari va xizmat izlamoqda. Tenderga javob berish uchun kompaniyangizni yetkazib beruvchi sifatida roʻyxatdan oʻtkazing.",
     "No open tenders right now.": "Hozircha ochiq tenderlar yoʻq.",
     "Published": "Eʼlon qilingan",
-    "To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.": "Taklif berish uchun kompaniyangizni yetkazib beruvchi sifatida roʻyxatdan oʻtkazing. Ventory kompaniyani tasdiqlagach, bu tenderni qayta oching.",
     "Your company is waiting for approval. After Ventory approves it, you can make an offer.": "Kompaniyangiz tasdiqlanishini kutmoqda. Ventory tasdiqlagach, taklif bera olasiz.",
-    "Only suppliers answer tenders.": "Tenderlarga faqat yetkazib beruvchilar javob beradi.",
     "This brand is not offered in this category.": "Bu brend ushbu toifada taklif etilmaydi.",
     "The brand is offered only in the ticked categories. A main category covers all its subcategories.": "Brend faqat belgilangan toifalarda taklif etiladi. Asosiy toifa uning barcha kichik toifalarini qamrab oladi.",
     "not offered": "taklif etilmaydi",
-    "What does your company want to do in Ventory?": "Kompaniyangiz Ventoryda nima qilmoqchi?",
-    "Manage our equipment inventory": "Oʻz uskunalarimiz inventarini yuritish",
-    "Sell and service equipment": "Uskunalarni sotish va xizmat koʻrsatish",
-    "Both": "Ikkalasi ham",
-    "Inventory: your devices, warehouses, branches, service and purchases. Selling: products, sales, tenders, repairs and maintenance for your clients.": "Inventar: qurilmalaringiz, omborlar, filiallar, xizmat va xaridlar. Sotish: mahsulotlar, sotuvlar, tenderlar, mijozlaringiz uchun taʼmir va texnik xizmat."
+    "Sales and service": "Sotuv va xizmat",
+    "To make an offer, register your company. After Ventory approves it, open this tender again.": "Taklif berish uchun kompaniyangizni roʻyxatdan oʻtkazing. Ventory tasdiqlagach, bu tenderni qayta oching.",
+    "You can’t answer this tender.": "Siz bu tenderga javob bera olmaysiz.",
+    "Companies on Ventory looking for equipment, consumables and service. To answer a tender, register your company.": "Ventorydagi kompaniyalar uskunalar, sarf materiallari va xizmat izlamoqda. Tenderga javob berish uchun kompaniyangizni roʻyxatdan oʻtkazing."
 }

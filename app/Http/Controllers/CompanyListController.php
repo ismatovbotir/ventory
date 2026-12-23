@@ -8,7 +8,6 @@ use App\Models\Region;
 use App\Models\ServiceLink;
 use App\Models\SupplierReview;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -21,7 +20,6 @@ class CompanyListController extends Controller
     public function index(Request $request): View
     {
         $filters = $request->validate([
-            'type' => ['nullable', Rule::in(array_keys(config('ventory.company_types')))],
             'region' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:100'],
         ]);
@@ -35,15 +33,13 @@ class CompanyListController extends Controller
             'companies' => Company::withoutGlobalScope('tenant')->select('companies.*')->with(['region', 'city'])
                 ->join('holdings', 'holdings.id', '=', 'companies.holding_id')
                 // A connected supplier stays here when it hides itself.
-                ->whereIn('holdings.id', Holding::where(fn ($q) => $q->where(fn ($v) => $v->seenBy($holding))->orWhereIn('id', $partners))
-                    ->when($filters['type'] ?? null, fn ($q, $t) => $q->ofType($t))->select('id'))
+                ->whereIn('holdings.id', Holding::where(fn ($q) => $q->where(fn ($v) => $v->seenBy($holding))->orWhereIn('id', $partners))->select('id'))
                 ->when($filters['region'] ?? null, fn ($q, $r) => $q->where('companies.region_id', $r))
                 ->when($filters['q'] ?? null, fn ($q, $s) => $q->where('companies.name', 'like', '%'.addcslashes($s, '%_\\').'%'))
                 ->orderBy('companies.name')->paginate(50)->withQueryString(),
             'holdings' => fn (array $ids) => Holding::whereKey($ids)->get()->keyBy('id'),
             'links' => $links,
             'ratings' => SupplierReview::summary(Holding::where(fn ($q) => $q->seenBy($holding))->orWhereIn('id', $partners)->pluck('id')),
-            'types' => array_values(array_diff(array_keys(config('ventory.company_types')), $holding->hasType('retail') ? ['retail'] : [])),
             'regions' => Region::orderBy('ru')->get(),
         ]);
     }

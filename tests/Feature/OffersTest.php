@@ -152,13 +152,13 @@ class OffersTest extends TestCase
         // The public page: anyone reads it, without the chain's name.
         auth()->logout();
         $this->get('/open-tenders')->assertOk()->assertSee('TN-000001')->assertDontSee('SavdoMart');
-        $this->get("/open-tenders/{$tender->id}")->assertOk()->assertSee('Barcode scanners, 2D')->assertDontSee('SavdoMart')->assertSee('Register as a supplier');
+        $this->get("/open-tenders/{$tender->id}")->assertOk()->assertSee('Barcode scanners, 2D')->assertDontSee('SavdoMart')->assertSee('Register your company');
         $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect('/login');
-        $this->get('/register?type=supplier')->assertOk()->assertSee('value="supplier" selected', false);
 
-        // A stranger supplier (not connected) answers; a chain can't.
+        // A stranger (not connected) answers; any company may, but not on its own tender.
         $stranger = $this->company(['supplier'], 'Stranger');
-        $this->actingAs($this->company(['retail'], 'Rival'))->get("/open-tenders/{$tender->id}")->assertSee('Only suppliers answer tenders.');
+        $this->actingAs($this->company(['retail'], 'Rival'))->get("/open-tenders/{$tender->id}")->assertSee('Make an offer');
+        $this->actingAs($this->chain)->get("/open-tenders/{$tender->id}")->assertDontSee('Make an offer');
         $this->actingAs($stranger)->get('/offers')->assertOk()->assertSee('TN-000001');
         $this->post("/open-tenders/{$tender->id}/answer")->assertRedirect();
         $offer = $this->offerOf($stranger);
@@ -240,8 +240,8 @@ class OffersTest extends TestCase
         $this->assertSame(['declined', 'not_chosen'], [$this->offerOf($this->dell)->status, $this->offerOf($this->hp)->status]);
         $this->actingAs($this->hp)->put('/offers/'.$this->offerOf($this->hp)->id, ['save' => 'send'])->assertSessionHasErrors('offer');
 
-        // Suppliers don't make requests; chains don't answer them.
-        $this->actingAs($this->hp)->get('/tenders')->assertForbidden();
-        $this->actingAs($this->chain)->get('/offers')->assertForbidden();
+        // One kind of company: every company both runs tenders and answers others'.
+        $this->actingAs($this->chain)->get('/offers')->assertOk();
+        $this->actingAs($this->hp)->get('/tenders')->assertOk();
     }
 }

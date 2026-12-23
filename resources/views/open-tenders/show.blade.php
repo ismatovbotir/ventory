@@ -13,18 +13,18 @@
                 <form method="POST" action="{{ route('open-tenders.answer', $tender) }}">@csrf<button type="submit" class="btn p">{{ __('Make an offer') }}</button></form>
             @elseif ($who === 'guest')
                 <a class="btn" href="{{ route('login') }}">{{ __('Login') }}</a>
-                <a class="btn p" href="{{ route('register', ['type' => 'supplier']) }}">{{ __('Register as a supplier') }}</a>
+                <a class="btn p" href="{{ route('register', ['type' => 'supplier']) }}">{{ __('Register your company') }}</a>
             @endif
             <a class="btn" href="{{ route('open-tenders.index') }}">← {{ __('Open tenders') }}</a>
         </div>
     </div>
 
     @if ($who === 'guest')
-        <div class="flash">{{ __('To make an offer, register your company as a supplier. After Ventory approves the company, open this tender again.') }}</div>
+        <div class="flash">{{ __('To make an offer, register your company. After Ventory approves it, open this tender again.') }}</div>
     @elseif ($who === 'pending')
         <div class="flash">{{ __('Your company is waiting for approval. After Ventory approves it, you can make an offer.') }}</div>
     @elseif ($who === 'other')
-        <div class="flash">{{ __('Only suppliers answer tenders.') }}</div>
+        <div class="flash">{{ __('You can’t answer this tender.') }}</div>
     @endif
 
     @if ($tender->comment)<div class="card mb16"><h3>{{ __('Terms of the tender') }}</h3><div style="white-space:pre-line">{{ $tender->comment }}</div></div>@endif
