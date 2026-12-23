@@ -245,7 +245,7 @@ class TelegramTest extends TestCase
         $this->actingAs($this->seller)->get('/company')->assertOk()->assertSee('Answers to your sales')->assertSee('Low stock')->assertSee('New tickets');
 
         $this->put('/company/telegram', ['alerts' => ['low_stock' => ['group'], 'ticket' => ['owner']]])->assertRedirect();
-        $this->assertSame(['maintenance' => [], 'agreement' => [], 'ticket' => ['owner'], 'service' => [], 'repair' => [], 'sale' => [], 'sale_answer' => [], 'low_stock' => ['group']], $this->seller->holding->fresh()->telegram_alerts);
+        $this->assertSame(['maintenance' => [], 'agreement' => [], 'ticket' => ['owner'], 'service' => [], 'repair' => [], 'sale' => [], 'sale_answer' => [], 'low_stock' => ['group'], 'tender' => [], 'offer' => []], $this->seller->holding->fresh()->telegram_alerts);
         $this->put('/company/telegram', ['alerts' => ['low_stock' => ['everyone']]])->assertSessionHasErrors('alerts.low_stock.0');
 
         $admin = User::factory()->role(Role::ADMIN)->create(['holding_id' => $this->client->holding_id]);

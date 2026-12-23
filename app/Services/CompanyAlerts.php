@@ -6,6 +6,7 @@ use App\Jobs\SendCompanyAlert;
 use App\Models\Asset;
 use App\Models\Consumable;
 use App\Models\Holding;
+use App\Models\Offer;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\ServiceAgreement;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Support\Tenant;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -46,6 +48,8 @@ class CompanyAlerts
         'sale' => [['retail', 'supplier'], 'purchases.accept'],
         'sale_answer' => [['supplier'], 'sales.manage'],
         'low_stock' => [['retail', 'supplier'], 'stock.manage'],
+        'tender' => [['retail', 'supplier'], 'offers.manage'], // selling side: invited to a tender, offer chosen or not
+        'offer' => [['retail', 'supplier'], 'purchasing.manage'], // buying side: an offer sent, changed or declined
     ];
 
     public function __construct(private MaintenanceService $maintenance, private MaintenancePerformers $performers) {}
@@ -119,6 +123,7 @@ class CompanyAlerts
             'service', 'repair' => $this->serviceText($type, $holding, $subjectId, $state, $locale),
             'sale', 'sale_answer' => $this->saleText($type, $holding, $subjectId, $state, $locale),
             'low_stock' => $this->stockText($holding, $subjectId, $locale),
+            'tender', 'offer' => $this->offerText($type, $holding, $subjectId, $state, $locale),
         });
 
         return $lines ? implode("\n", array_filter($lines)) : null;
@@ -231,6 +236,26 @@ class CompanyAlerts
             __('alert.sale_answer.'.$sale->status, [], $locale).' '.$sale->code(),
             __('Client', [], $locale).': '.$sale->buyerName(),
             route('sales.show', $sale),
+        ];
+    }
+
+    /** $state: the offer's status and version, so a changed or answered offer is not announced twice. */
+    private function offerText(string $type, Holding $holding, ?string $id, string $state, string $locale): ?array
+    {
+        $offer = Offer::withoutGlobalScopes()->where($type === 'tender' ? 'holding_id' : 'buyer_holding_id', $holding->id)->find($id);
+        if (! $offer || $offer->status.':'.$offer->version !== $state) {
+            return null;
+        }
+
+        return $type === 'tender' ? [
+            __('alert.tender.'.$offer->status, [], $locale).' '.$offer->code(),
+            __('Tender', [], $locale).': '.($offer->request['code'] ?? '').' · '.__('Client', [], $locale).': '.$offer->buyerName(),
+            $offer->status === Offer::REQUESTED && ! empty($offer->request['reply_by']) ? __('Reply by', [], $locale).': '.Carbon::parse($offer->request['reply_by'])->format('d.m.Y') : null,
+            route('offers.show', $offer),
+        ] : [
+            __('alert.offer.'.$offer->status, [], $locale).' '.($offer->request['code'] ?? ''),
+            __('Supplier', [], $locale).': '.$offer->supplierName(),
+            route('tenders.show', $offer->tender_id),
         ];
     }
 

@@ -122,7 +122,8 @@ class OfferService
                 $this->fail('suppliers', __('Choose at least one supplier.'));
             }
             foreach ($suppliers as $supplier) {
-                $this->offerFor($request, $supplier);
+                $offer = $this->offerFor($request, $supplier);
+                CompanyAlerts::send('tender', $supplier, $offer, $this->state($offer), $by);
             }
             $request->update(['status' => Tender::SENT, 'sent_at' => now(), 'suppliers' => $suppliers->values()->all()]);
 
@@ -265,6 +266,9 @@ class OfferService
                 ]];
             }
             $offer->update($fields);
+            if ($send) {
+                CompanyAlerts::send('offer', $offer->buyer_holding_id, $offer, $this->state($offer), $by);
+            }
 
             return $offer;
         });
@@ -280,6 +284,7 @@ class OfferService
                 $this->fail('offer', __('The client has already answered this offer.'));
             }
             $offer->update(['status' => Offer::DECLINED, 'user_id' => $by->id, 'version' => $offer->version + 1]);
+            CompanyAlerts::send('offer', $offer->buyer_holding_id, $offer, $this->state($offer), $by);
 
             return $offer;
         });
@@ -320,6 +325,7 @@ class OfferService
                 $all = ! array_diff($offer->offeredKeys(), $keys);
                 $offer->update(['status' => Offer::ACCEPTED, 'decided_by' => $by->id, 'decided_at' => now(),
                     'chosen' => collect($keys)->mapWithKeys(fn ($k) => [$k => $offer->priceFor($k, $all)])->all()]);
+                CompanyAlerts::send('tender', $offer->holding_id, $offer, $this->state($offer), $by);
                 $this->connect($offer, $by);
                 $this->agreement($offer, $request, $by);
             }
@@ -413,11 +419,18 @@ class OfferService
         return ['price_all' => round((float) $row['price_all'], 2), 'price_part' => $part];
     }
 
+    /** What a Telegram message about this offer checks before it goes out (CompanyAlerts::offerText()). */
+    private function state(Offer $offer): string
+    {
+        return $offer->status.':'.$offer->version;
+    }
+
     private function closeOthers(Collection $offers, User $by): void
     {
         foreach ($offers as $offer) {
             if ($offer->isOpen()) {
                 $offer->update(['status' => Offer::NOT_CHOSEN, 'decided_by' => $by->id, 'decided_at' => now()]);
+                CompanyAlerts::send('tender', $offer->holding_id, $offer, $this->state($offer), $by);
             }
         }
     }

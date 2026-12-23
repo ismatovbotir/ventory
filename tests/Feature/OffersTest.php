@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendCompanyAlert;
 use App\Models\Asset;
 use App\Models\Branch;
 use App\Models\Brand;
@@ -19,10 +20,12 @@ use App\Models\Tender;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\CompanyAlerts;
 use App\Services\StockService;
 use App\Support\Tenant;
 use Database\Seeders\DirectorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -140,6 +143,46 @@ class OffersTest extends TestCase
         $this->actingAs($this->hp)->post("/offers/{$offer->id}/sale")->assertRedirect();
         $this->assertEquals([['consumable_id' => $roll->id, 'quantity' => 100, 'price' => 6]], Sale::where('holding_id', $this->hp->holding_id)->sole()->goods);
         $this->put("/offers/{$offer->id}", ['save' => 'send', 'lines' => []])->assertSessionHasErrors('offer');
+    }
+
+    public function test_telegram_tells_both_sides_about_tenders_and_offers(): void
+    {
+        config(['services.telegram.bot_token' => 'TOKEN']);
+        Queue::fake();
+        foreach ([$this->chain, $this->hp, $this->dell] as $i => $owner) {
+            $owner->forceFill(['telegram_chat_id' => (string) ($i + 1), 'locale' => 'en'])->save();
+        }
+        $jobs = fn (string $type) => Queue::pushed(SendCompanyAlert::class)->where('type', $type)->values();
+        $text = fn (SendCompanyAlert $job) => app(CompanyAlerts::class)->text($job->type, Holding::find($job->holdingId), User::find($job->to), $job->subjectId, $job->state, 'en');
+
+        // Sending the tender invites each supplier.
+        $this->request([$this->hp->holding_id, $this->dell->holding_id])->assertSessionHasNoErrors();
+        $invites = $jobs('tender');
+        $this->assertEqualsCanonicalizing([$this->hp->id, $this->dell->id], $invites->pluck('to')->all());
+        $this->assertStringContainsString('New tender for you OF-000001', $text($invites[0]));
+        $this->assertStringContainsString('TN-000001', $text($invites[0]));
+        $this->assertStringContainsString('SavdoMart', $text($invites[0]));
+
+        // HP offers: the chain hears it, without prices.
+        $pr = Tender::sole();
+        $offer = $this->offerOf($this->hp);
+        $this->actingAs($this->hp);
+        $roll = Consumable::create(['name' => 'Paper 57×30', 'type' => 'receipt', 'unit_id' => Unit::value('id'), 'width_mm' => 57, 'length_m' => 30]);
+        $this->put("/offers/{$offer->id}", ['goods' => [$pr->goods[0]['key'] => ['consumable_id' => $roll->id, 'price_all' => 777]]])->assertSessionHasNoErrors();
+        $sent = $jobs('offer')->sole();
+        $this->assertSame($this->chain->id, $sent->to);
+        $message = $text($sent);
+        $this->assertStringContainsString('New offer on your tender TN-000001', $message);
+        $this->assertStringContainsString('HP Store', $message);
+        $this->assertStringNotContainsString('777', $message);
+
+        // Dell declines; the chain picks HP: HP chosen, Dell already out, nothing for the old invitation.
+        $this->actingAs($this->dell)->post('/offers/'.$this->offerOf($this->dell)->id.'/decline')->assertSessionHasNoErrors();
+        $this->assertStringContainsString('The supplier declined your tender', $text($jobs('offer')->last()));
+        $this->actingAs($this->chain)->post("/tenders/{$pr->id}/accept", ['pick' => ['g:'.$pr->goods[0]['key'] => $offer->id], 'versions' => [$offer->id => 1]])->assertSessionHasNoErrors();
+        $this->assertStringContainsString('Your offer was chosen', $text($jobs('tender')->last()));
+        $this->assertNull($text($invites->firstWhere('to', $this->hp->id)), 'An old message is not sent once the offer has moved on.');
+        $this->assertCount(3, $jobs('tender'));
     }
 
     public function test_an_open_tender_is_published_and_any_supplier_may_answer(): void
