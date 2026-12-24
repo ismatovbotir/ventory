@@ -73,6 +73,7 @@
     </form>
 
     @if ($holding->isActive())
+        @include('company.capabilities')
         @include('company.telegram')
     @endif
 @endsection

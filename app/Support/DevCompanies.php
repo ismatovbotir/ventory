@@ -58,6 +58,7 @@ class DevCompanies
         ],
         'service' => [
             'types' => ['supplier'],
+            'approved' => ['services' => 'active'], // the super admin approved its service
             'holding' => 'TexServis',
             'company' => ['name' => 'TexServis MChJ', 'tax_id' => '300000002', 'phone' => '+998 71 200 00 10', 'email' => 'info@texservis.test', 'district' => 'Yunusobod tumani, 4-mavze', 'brand' => 'TexServis', 'map_url' => 'https://yandex.uz/maps/?pt=69.2870,41.3650&z=17', 'location' => ['lat' => 41.3650, 'lng' => 69.2870]],
             'owner' => ['name' => 'Bekzod Usmonov', 'email' => 'service@ventory.local', 'phone' => '+998 90 000 00 11'],
@@ -66,6 +67,7 @@ class DevCompanies
         ],
         'seller' => [
             'types' => ['supplier'],
+            'approved' => ['sells' => 'active'], // the super admin approved its selling
             'holding' => 'POS Market',
             'company' => ['name' => 'POS Market MChJ', 'tax_id' => '300000003', 'phone' => '+998 71 200 00 20', 'email' => 'info@posmarket.test', 'district' => 'Mirzo Ulugʻbek tumani, Buyuk Ipak yoʻli 10', 'brand' => 'POS Market', 'map_url' => 'https://yandex.uz/maps/?pt=69.3350,41.3260&z=17', 'location' => ['lat' => 41.3260, 'lng' => 69.3350]],
             'owner' => ['name' => 'Aziza Karimova', 'email' => 'seller@ventory.local', 'phone' => '+998 90 000 00 21'],
@@ -92,7 +94,7 @@ class DevCompanies
                 'types' => $data['types'],
                 'status' => Holding::ACTIVE,
                 'approved_at' => now(),
-            ]);
+            ] + ($data['approved'] ?? []));
 
         $owner = self::user($data['owner'], Role::OWNER, $holding);
         self::user($data['staff'], $data['staff']['role'], $holding);

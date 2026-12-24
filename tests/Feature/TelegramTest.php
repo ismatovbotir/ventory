@@ -62,7 +62,7 @@ class TelegramTest extends TestCase
 
     private function company(string $type, string $inn, string $name): User
     {
-        $holding = Holding::create(['name' => $name, 'types' => [$type], 'status' => Holding::ACTIVE]);
+        $holding = Holding::create(['name' => $name, 'types' => [$type], 'status' => Holding::ACTIVE, 'sells' => Holding::ACTIVE, 'services' => Holding::ACTIVE]);
         $user = User::factory()->create(['holding_id' => $holding->id, 'locale' => 'en']);
         Tenant::asSystem(fn () => Company::create(['holding_id' => $holding->id, 'user_id' => $user->id, 'name' => $name, 'tax_id' => $inn]));
 

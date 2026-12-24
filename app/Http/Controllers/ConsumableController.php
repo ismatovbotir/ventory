@@ -184,9 +184,9 @@ class ConsumableController extends Controller
     }
 
     /** The first item shown on the Marketplace starts the company's free period. */
-    private function market(Request $request, bool $listed): void
+    private function market(Request $request, ?bool $listed): void
     {
-        if ($listed) {
+        if ($listed && $request->user()->holding->sells()) {
             app(Marketplace::class)->listed($request->user()->holding);
         }
     }
@@ -229,6 +229,9 @@ class ConsumableController extends Controller
         }
 
         $data['on_market'] = (bool) ($data['on_market'] ?? false);
+        if (! $request->user()->holding->sells()) {
+            unset($data['on_market']); // only an approved seller lists items (Company profile → We sell)
+        }
 
         return $data;
     }

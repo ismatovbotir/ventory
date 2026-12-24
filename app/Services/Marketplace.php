@@ -61,7 +61,7 @@ class Marketplace
     {
         $freeFrom = today()->subMonthsNoOverflow(self::freeMonths())->addDay()->toDateString();
 
-        return Holding::where('status', Holding::ACTIVE)->visible()
+        return Holding::where('status', Holding::ACTIVE)->visible()->approvedFor('sells')
             ->where(fn ($q) => $q->where('market_from', '>=', $freeFrom)->orWhere('market_paid_until', '>=', today()->toDateString()));
     }
 

@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TranslationController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CompanyCapabilitiesController;
 use App\Http\Controllers\CompanyListController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CompanyTelegramController;
@@ -114,6 +115,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
         Route::post('/tenants/{holding}/approve', [TenantController::class, 'approve'])->name('tenants.approve');
         Route::post('/tenants/{holding}/reject', [TenantController::class, 'reject'])->name('tenants.reject');
+        Route::post('/tenants/{holding}/{kind}/approve', [TenantController::class, 'approveCapability'])->whereIn('kind', ['sells', 'services'])->name('tenants.capability.approve');
+        Route::post('/tenants/{holding}/{kind}/reject', [TenantController::class, 'rejectCapability'])->whereIn('kind', ['sells', 'services'])->name('tenants.capability.reject');
 
         Route::get('/support', [AdminSupport::class, 'index'])->name('support.index');
         Route::get('/support/{support}', [AdminSupport::class, 'show'])->name('support.show');
@@ -155,6 +158,7 @@ Route::middleware('auth')->group(function () {
         // Telegram: everyone connects their own; the owner sets the group and who gets which message.
         Route::post('/telegram/connect', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('telegram.connect');
         Route::post('/telegram/disconnect', [TelegramController::class, 'disconnect'])->name('telegram.disconnect');
+        Route::put('/company/capabilities', [CompanyCapabilitiesController::class, 'update'])->name('company.capabilities');
         Route::put('/company/telegram', [CompanyTelegramController::class, 'update'])->middleware('throttle:20,1')->name('company.telegram');
         Route::post('/company/telegram/group', [CompanyTelegramController::class, 'group'])->middleware('throttle:10,1')->name('company.telegram.group');
 

@@ -12,6 +12,9 @@
         </div>
         <div class="acts"><a class="btn" href="{{ route('coverage.index') }}">{{ __('Service area and models') }}</a></div>
     </div>
+    @unless ($services)
+        @include('company.ask-note', ['kind' => 'services'])
+    @endunless
 
     @if ($pending->isNotEmpty())
         <div class="card mb16">

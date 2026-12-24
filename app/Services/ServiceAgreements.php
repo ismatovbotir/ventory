@@ -105,6 +105,8 @@ class ServiceAgreements
     public function offer(ServiceAgreement $agreement, int $version, array $data, User $by): Collection
     {
         $this->assertCenter($agreement, $by);
+        // A center on Ventory offers only once approved to give service (Company profile → We provide service).
+        abort_if($agreement->center_holding_id && ! $by->holding?->services(), 403);
 
         return DB::transaction(function () use ($agreement, $version, $data, $by) {
             $agreement = $this->seen($agreement, $version, [ServiceAgreement::REQUESTED, ServiceAgreement::OFFERED, ServiceAgreement::REJECTED]);

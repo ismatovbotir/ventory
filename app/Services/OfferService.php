@@ -31,7 +31,7 @@ class OfferService
     public function suppliers(User $by): Collection
     {
         $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->whereNotNull('center_holding_id')->pluck('center_holding_id'))
-            ->where('status', Holding::ACTIVE)->pluck('id')
+            ->where('status', Holding::ACTIVE)->approvedFor('sells')->pluck('id')
             ->merge(app(Marketplace::class)->sellers()->whereKeyNot($by->holding_id)->pluck('id'))->unique();
 
         return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name'])->unique('holding_id')->sortBy('name')
@@ -458,7 +458,7 @@ class OfferService
 
     private function assertSupplier(User $by): void
     {
-        abort_unless((bool) $by->holding?->hasType('supplier'), 403);
+        abort_unless((bool) $by->holding?->sells(), 403); // approved to sell (Company profile → We sell)
     }
 
     private function fail(string $field, string $message): never

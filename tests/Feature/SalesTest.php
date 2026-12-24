@@ -63,7 +63,7 @@ class SalesTest extends TestCase
 
     private function company(array $types, string $inn, string $name, string $status = Holding::ACTIVE): User
     {
-        $holding = Holding::create(['name' => $name, 'types' => $types, 'status' => $status]);
+        $holding = Holding::create(['name' => $name, 'types' => $types, 'status' => $status, 'sells' => Holding::ACTIVE, 'services' => Holding::ACTIVE]);
         $user = User::factory()->create(['holding_id' => $holding->id]);
         Tenant::asSystem(fn () => Company::create(['holding_id' => $holding->id, 'user_id' => $user->id, 'name' => $name, 'tax_id' => $inn, 'phone' => '+998901234567']));
 

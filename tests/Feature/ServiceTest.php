@@ -65,7 +65,7 @@ class ServiceTest extends TestCase
         Storage::fake('public');
         $this->seed([DirectorySeeder::class, MaintenanceSeeder::class]);
 
-        $this->centerHolding = Holding::create(['name' => 'TexServis', 'types' => ['supplier'], 'status' => Holding::ACTIVE, 'approved_at' => now()]);
+        $this->centerHolding = Holding::create(['name' => 'TexServis', 'types' => ['supplier'], 'status' => Holding::ACTIVE, 'sells' => Holding::ACTIVE, 'services' => Holding::ACTIVE, 'approved_at' => now()]);
         $this->center = User::factory()->create(['holding_id' => $this->centerHolding->id]);
         DB::table('service_regions')->insert(['holding_id' => $this->centerHolding->id, 'region_id' => Region::value('id')]);
 
@@ -163,7 +163,7 @@ class ServiceTest extends TestCase
         $item = $this->declare($this->center, 'Cash register', 'Atol');
 
         // Another center, checked as basic for all cash registers.
-        $other = User::factory()->create(['holding_id' => Holding::create(['name' => 'KassaFix', 'types' => ['supplier'], 'status' => Holding::ACTIVE])->id]);
+        $other = User::factory()->create(['holding_id' => Holding::create(['name' => 'KassaFix', 'types' => ['supplier'], 'status' => Holding::ACTIVE, 'sells' => Holding::ACTIVE, 'services' => Holding::ACTIVE])->id]);
         $basic = $this->declare($other, 'Cash register');
 
         $admin = User::factory()->superAdmin()->create();

@@ -316,7 +316,7 @@ class SaleService
 
     private function assertSeller(User $by): void
     {
-        abort_unless((bool) $by->holding?->hasType('supplier'), 403);
+        abort_unless((bool) $by->holding?->sells(), 403); // approved to sell (Company profile → We sell)
     }
 
     private function own(Sale $sale, User $by): Sale

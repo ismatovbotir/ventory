@@ -61,7 +61,7 @@ class ServiceRequestService
                     'coverage' => $best, 'items' => $items, 'rank' => $best->rank(),
                 ];
             })
-            ->filter(fn ($row) => $row['center']?->hasType('supplier'))
+            ->filter(fn ($row) => $row['center']?->services())
             ->sortByDesc('rank')
             ->values();
     }
@@ -69,7 +69,7 @@ class ServiceRequestService
     /** The chain asks a center on Ventory to work with it. */
     public function requestLink(Holding $center, User $by): ServiceLink
     {
-        abort_unless($by->holding->keepsStock() && $center->hasType('supplier') && $center->isActive() && ! $center->hidden && $center->id !== $by->holding_id, 422);
+        abort_unless($by->holding->keepsStock() && $center->supplies() && $center->isActive() && ! $center->hidden && $center->id !== $by->holding_id, 422);
 
         $existing = ServiceLink::where('holding_id', $by->holding_id)->where('center_holding_id', $center->id)->first();
         if ($existing && in_array($existing->status, [ServiceLink::PENDING, ServiceLink::ACTIVE], true)) {
@@ -121,6 +121,10 @@ class ServiceRequestService
         abort_unless($link->isChain($by->holding_id) && $asset->holding_id === $by->holding_id, 404);
         if ($link->status !== ServiceLink::ACTIVE) {
             throw ValidationException::withMessages(['service_link_id' => __('This supplier is not connected.')]);
+        }
+        // A supplier on Ventory takes repairs only once approved to give service (Company profile → We provide service).
+        if ($link->center_holding_id && ! Holding::find($link->center_holding_id)?->services()) {
+            throw ValidationException::withMessages(['service_link_id' => __('This supplier does not take repairs on Ventory.')]);
         }
         if (! in_array($asset->status, StockService::SERVICEABLE, true)) {
             throw ValidationException::withMessages(['serial' => __('This device cannot be sent for repair now.')]);

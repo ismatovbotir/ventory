@@ -101,9 +101,9 @@ class CatalogController extends Controller
     }
 
     /** The first item shown on the Marketplace starts the company's free period. */
-    private function market(Request $request, bool $listed): void
+    private function market(Request $request, ?bool $listed): void
     {
-        if ($listed) {
+        if ($listed && $request->user()->holding->sells()) {
             app(Marketplace::class)->listed($request->user()->holding);
         }
     }
@@ -137,6 +137,9 @@ class CatalogController extends Controller
         ] + Product::codeRules($request->user(), $product));
         $data += ['type' => $product?->type ?? Product::EQUIPMENT, 'resets_counter' => false];
         $data['on_market'] = (bool) ($data['on_market'] ?? false);
+        if (! $request->user()->holding->sells()) {
+            unset($data['on_market']); // only an approved seller lists items (Company profile → We sell)
+        }
 
         // Part fields are kept only for spare parts.
         return $data['type'] === Product::PART ? $data

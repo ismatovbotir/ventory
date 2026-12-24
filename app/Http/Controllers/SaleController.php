@@ -19,7 +19,9 @@ class SaleController extends Controller
 
     public function index(Request $request): View
     {
-        $this->seller($request);
+        if (! $request->user()->holding?->sells()) {
+            return view('company.ask', ['kind' => 'sells', 'title' => __('Sales documents')]);
+        }
         $filters = $request->validate(['status' => ['nullable', Rule::in(Sale::STATUSES)]]);
 
         return view('sales.index', [
@@ -133,6 +135,6 @@ class SaleController extends Controller
 
     private function seller(Request $request): void
     {
-        abort_unless((bool) $request->user()->holding?->hasType('supplier'), 403);
+        abort_unless((bool) $request->user()->holding?->sells(), 403);
     }
 }

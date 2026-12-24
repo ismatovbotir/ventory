@@ -7,7 +7,8 @@
         // Super admin navigation (mock: "super" panel).
         $nav = [
             ['sec', 'Platform'],
-            ['admin.tenants.index', 'Clients (tenants)', 'building'],
+            // Counter: companies waiting for review, and requests to sell or give service.
+            ['admin.tenants.index', 'Clients (tenants)', 'building', null, [], \App\Models\Holding::where('status', \App\Models\Holding::PENDING)->count() + \App\Services\Capabilities::waiting()],
             ['admin.support.index', 'Support requests', '✉', null, [], \App\Models\SupportRequest::where('status', \App\Models\SupportRequest::NEW)->count()],
             ['admin.centers.index', 'Suppliers', 'wrench'],
             ['admin.market.index', 'Marketplace', '🛒'],

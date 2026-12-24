@@ -18,7 +18,7 @@ class ReviewService
     {
         $me = $by->holding;
 
-        return $supplier->hasType('supplier') && ($supplier->id === $me->id || Holding::seenBy($me)->whereKey($supplier->id)->exists()
+        return $supplier->supplies() && ($supplier->id === $me->id || Holding::seenBy($me)->whereKey($supplier->id)->exists()
             || ServiceLink::where('holding_id', $me->id)->where('center_holding_id', $supplier->id)->exists());
     }
 

@@ -20,7 +20,9 @@ class OfferController extends Controller
 
     public function index(Request $request): View
     {
-        $this->supplier($request);
+        if (! $request->user()->holding?->sells()) {
+            return view('company.ask', ['kind' => 'sells', 'title' => __('Offers')]);
+        }
         $filters = $request->validate(['status' => ['nullable', Rule::in(Offer::STATUSES)]]);
 
         return view('offers.index', [
@@ -96,6 +98,6 @@ class OfferController extends Controller
 
     private function supplier(Request $request): void
     {
-        abort_unless((bool) $request->user()->holding?->hasType('supplier'), 403);
+        abort_unless((bool) $request->user()->holding?->sells(), 403);
     }
 }

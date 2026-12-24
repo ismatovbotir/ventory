@@ -39,8 +39,9 @@ class OpenTenderController extends Controller
             // guest | supplier (may answer) | pending (supplier not approved yet) | other (a chain, or no right)
             'who' => match (true) {
                 ! $user => 'guest',
-                $user->holding?->hasType('supplier') && ! $user->holding->isActive() => 'pending',
-                $user->holding?->hasType('supplier') && $user->can('offers.manage') && $user->holding_id !== $tender->holding_id => 'supplier',
+                $user->holding && ! $user->holding->isActive() => 'pending',
+                $user->holding && ! $user->holding->sells() => 'not_seller',
+                $user->can('offers.manage') && $user->holding_id !== $tender->holding_id => 'supplier',
                 default => 'other',
             },
         ]);

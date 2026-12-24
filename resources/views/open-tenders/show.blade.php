@@ -23,6 +23,8 @@
         <div class="flash">{{ __('To make an offer, register your company. After Ventory approves it, open this tender again.') }}</div>
     @elseif ($who === 'pending')
         <div class="flash">{{ __('Your company is waiting for approval. After Ventory approves it, you can make an offer.') }}</div>
+    @elseif ($who === 'not_seller')
+        <div class="flash">{{ __('Only companies approved to sell make offers. Tick "We sell" on Company profile, and Ventory approves it.') }}</div>
     @elseif ($who === 'other')
         <div class="flash">{{ __('You can’t answer this tender.') }}</div>
     @endif

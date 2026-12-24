@@ -20,7 +20,8 @@ class UserFactory extends Factory
     protected static ?string $password;
 
     /**
-     * Define the model's default state: the owner of an approved retail company.
+     * Define the model's default state: the owner of an approved company, also approved to sell and to give
+     * service (tests of the approval itself use notApprovedToSupply()).
      *
      * @return array<string, mixed>
      */
@@ -33,6 +34,8 @@ class UserFactory extends Factory
                 'types' => ['retail'],
                 'status' => Holding::ACTIVE,
                 'approved_at' => now(),
+                'sells' => Holding::ACTIVE,
+                'services' => Holding::ACTIVE,
             ])->id,
             'name' => fake()->name(),
             'phone' => null,
@@ -59,6 +62,14 @@ class UserFactory extends Factory
     public function superAdmin(): static
     {
         return $this->state(fn () => ['role_id' => Role::idFor(Role::SUPER_ADMIN), 'holding_id' => null]);
+    }
+
+    /** Owner of an approved company that has not been approved to sell or to give service. */
+    public function notApprovedToSupply(): static
+    {
+        return $this->state(fn () => [
+            'holding_id' => Holding::create(['name' => fake()->company(), 'types' => ['retail'], 'status' => Holding::ACTIVE, 'approved_at' => now()])->id,
+        ]);
     }
 
     /** Owner of a company with the given status (draft, pending, rejected…). */

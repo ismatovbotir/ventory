@@ -179,7 +179,7 @@ return [
         'sales' => [
             'title' => '18. Sotuv va xaridlar',
             'steps' => [
-                'Taʼminotchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Har bir kompaniya sota oladi.',
+                'Taʼminotchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Sotish uchun avval Ventory <b>Kompaniya profili</b>dagi <b>Sotamiz</b>ni tasdiqlaydi («20. Sotish va servis»ga qarang).',
                 'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing; har bir modelni <b>Texnik parametrlar</b> maydonida tasvirlang, mijozlaringiz uni sotuvda koʻradi. Qurilmalarni qabul qilmaysiz: seriya raqamlarini sotuvning oʻzida kiriting. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz</b>ni tanlang: roʻyxatda faqat sizga ulangan kompaniyalar bor (<b>Kompaniyalar</b> sahifasida <b>Ulanish</b>, keyin siz qabul qilasiz).',
                 'Model va sonini qoʻshing, har bir qatorda <b>Seriya raqamlari</b>ni bosib, ularni skanerlang. Sarf materiallarini soni bilan qoʻshing. <b>Mijozga yuborish</b>ni bosing; mijoz javob bermaguncha <b>Sotuvni qaytarib olish</b> uni yana qoralama qiladi.',
                 'Tenderlar: <b>Tenderlar</b>da <b>Yangi tender</b>ni bosing (yoki <b>Modellar katalogi</b> yoki <b>Sarf materiallari</b>da pozitsiyalarni belgilab <b>Tender yaratish</b>ni bosing). Kerakli modellar va sarf materiallarini yozing, oʻrnatilgan qurilmalar uchun <b>Xizmatlar</b>ni (texnik xizmat, taʼmir) muddati bilan belgilang, <b>Tender shartlari</b>ni yozing, taʼminotchilarni belgilang va <b>Taʼminotchilarga yuborish</b>ni bosing. Har bir taʼminotchi oʻzining <b>Tenderlar</b> boʻlimida oʻz mahsulotlari va QQS bilan ikki narx bilan javob beradi: u taklif qilgan barcha qatorlarni olsangiz — biri, ayrimlarini olsangiz — ikkinchisi; soʻralganidan boshqa model <b>oʻrinbosar</b> deb belgilanadi. Tenderni ochib takliflarni yonma-yon solishtiring, har bir qatorda bitta taʼminotchi ostida <b>Tanlash</b>ni va <b>Tanlangan qatorlarni qabul qilish</b>ni bosing. Tanlangan xizmatlar darhol servis shartnomasiga aylanadi; tovarlar uchun taʼminotchi <b>Sotuv yaratish</b>ni bosadi, seriya raqamlarini kiritadi va sizga yuboradi. Sotuv qabul qilingach, taʼminotchini <b>Kompaniyalar</b>da (<b>Reyting</b>) baholashingiz mumkin: 1–5 yulduz va boshqa xaridorlar koʻradigan izoh. Saytdagi <b>Ochiq tenderlar</b> sahifasida kompaniya nomisiz eʼlon qilish uchun <b>Istalgan yetkazib beruvchi (ochiq tender)</b> ni tanlang: istalgan tasdiqlangan yetkazib beruvchi javob bera oladi, siz tanlagani sizga ulanadi.',
@@ -196,6 +196,15 @@ return [
                 'Xarid: <b>Marketpleys</b>ni oching (<b>Hamkorlar</b> boʻlimida), <b>Uskunalar</b> yoki <b>Sarf materiallari</b> va kategoriyani tanlang yoki qidiring. <b>Narx soʻrash</b>ni bosing: shu mahsulot va shu sotuvchi tanlangan tender ochiladi; miqdorni kiriting va <b>Taʼminotchilarga yuborish</b>ni bosing.',
             ],
             'tip' => 'Narxlarni solishtirish uchun shu tenderga boshqa taʼminotchilarni ham qoʻshishingiz mumkin.',
+        ],
+        'supply' => [
+            'title' => '20. Sotish va servis',
+            'steps' => [
+                'Har bir kompaniya oʻz uskunalarini boshqaradi va xarid qiladi. Boshqa kompaniyalar uchun ishlash uchun <b>Kompaniya profili</b>ni oching va <b>Boshqa kompaniyalar uchun nima qilamiz</b> ostida <b>Sotamiz</b>, <b>Servis xizmati koʻrsatamiz</b> yoki ikkalasini belgilang, soʻng <b>Saqlash</b>ni bosing.',
+                'Har bir belgi Ventory’ga soʻrov boʻlib boradi va <b>Tasdiq kutilmoqda</b> deb koʻrinadi. Ventory tasdiqlagach (<b>Tasdiqlangan</b>): <b>Sotamiz</b> bilan <b>Marketpleys</b>ga mahsulot qoʻyasiz, <b>Takliflar</b>da tenderlarga javob berasiz va <b>Sotuv hujjatlari</b>ni yuborasiz; <b>Servis xizmati koʻrsatamiz</b> bilan <b>Taʼmirlash arizalari</b>ni olasiz va servis shartnomalarini taklif qilasiz. Tasdiqlangan kompaniyalarni boshqalar <b>Taʼminotchilar</b>da topadi.',
+                'Ventory soʻrovni rad etsa, sababi belgi ostida koʻrinadi: tuzating va qayta soʻrash uchun yana belgilang. Darhol toʻxtatish uchun belgini olib tashlang; Marketpleysdagi mahsulotlaringiz yashiriladi.',
+            ],
+            'tip' => 'Tasdiqlanguncha ham xarid qilasiz: tenderlar, Kiruvchi sotuvlar va Marketpleys avvalgidek ishlaydi.',
         ],
     ],
 ];

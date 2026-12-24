@@ -17,7 +17,10 @@
         </div>
     </div>
 
-    {{-- This company's own listing. --}}
+    {{-- This company's own listing (only an approved seller lists; Company profile → We sell). --}}
+    @unless (auth()->user()->holding->sells())
+        @include('company.ask-note', ['kind' => 'sells'])
+    @else
     <div class="card" style="margin-bottom:14px">
         @if (! $mine['until'])
             {{ __('Your company sells too? Tick Show on Marketplace on a model in Model catalog or on a consumable.') }}
@@ -33,6 +36,7 @@
             <span class="muted">{{ __('Then :fee UZS per month. To pay, write to Ventory.', ['fee' => number_format(\App\Services\Marketplace::fee(), 0, '.', ' ')]) }}</span>
         @endif
     </div>
+    @endunless
 
     <nav class="tabs">
         <a href="{{ route('market.index', array_filter(['region' => $filters['region'] ?? null, 'q' => $filters['q'] ?? null])) }}" class="{{ $goods ? '' : 'on' }}">{{ __('Equipment') }}</a>

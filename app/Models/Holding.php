@@ -10,10 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A tenant: a retail chain, a service center, an equipment seller, or a
- * mix (for example a seller that also repairs). `types` holds one or more of
- * the keys in config/ventory.php → company_types. It can use the panel only
- * after the super admin approves it.
+ * A tenant: one kind of company (decided 2026-12-22) that manages its equipment and buys. It can use the panel
+ * only after the super admin approves it. Selling and service for other companies are asked for separately on
+ * Company profile and approved by the super admin too (`sells`, `services`; App\Services\Capabilities).
  */
 class Holding extends Model
 {
@@ -31,7 +30,10 @@ class Holding extends Model
     /** Declined by the super admin; the owner can fix the profile and send it again. */
     public const REJECTED = 'rejected';
 
-    protected $fillable = ['name', 'types', 'status', 'approved_at', 'handover_badge', 'hidden', 'telegram_group_id', 'telegram_alerts', 'market_from', 'market_paid_until'];
+    /** What a company may do for others: Company profile asks, the super admin approves. */
+    public const CAPABILITIES = ['sells', 'services'];
+
+    protected $fillable = ['sells', 'sells_note', 'services', 'services_note', 'name', 'types', 'status', 'approved_at', 'handover_badge', 'hidden', 'telegram_group_id', 'telegram_alerts', 'market_from', 'market_paid_until'];
 
     protected $attributes = ['handover_badge' => false, 'hidden' => false];
 
@@ -101,6 +103,31 @@ class Holding extends Model
                 Branch::withoutGlobalScope('tenant')->where('holding_id', $this->id)->whereNull('warehouse_id')->update(['warehouse_id' => $central->id]);
             }
         });
+    }
+
+    /** Approved to sell: Marketplace, tenders and offers, sale documents. */
+    public function sells(): bool
+    {
+        return $this->sells === self::ACTIVE;
+    }
+
+    /** Approved to repair and maintain other companies' equipment. */
+    public function services(): bool
+    {
+        return $this->services === self::ACTIVE;
+    }
+
+    /** A supplier for other companies: it sells or gives service (Suppliers, connections, ratings). */
+    public function supplies(): bool
+    {
+        return $this->sells() || $this->services();
+    }
+
+    /** Companies approved for a capability (sells, services). */
+    public function scopeApprovedFor(Builder $query, string $capability): void
+    {
+        abort_unless(in_array($capability, self::CAPABILITIES, true), 500);
+        $query->where($capability, self::ACTIVE);
     }
 
     public function hasType(string $type): bool

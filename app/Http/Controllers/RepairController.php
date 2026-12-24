@@ -22,6 +22,7 @@ class RepairController extends Controller
         $tab = $request->query('tab') === 'all' ? 'all' : 'open';
 
         return view('service.repairs', [
+            'services' => (bool) $request->user()->holding?->services(),
             'tab' => $tab,
             'requests' => Tenant::asSystem(fn () => ServiceRequest::where('center_holding_id', $center)
                 ->whereNot('status', ServiceRequest::CREATED) // not sent yet: the chain's draft
