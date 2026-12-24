@@ -23,13 +23,14 @@ class DevLogin
     }
 
     /** The switcher: one entry per player, signed in as that company's owner. */
-    public const PLAYERS = ['super_admin' => 'Super admin', 'retail.owner' => 'retail', 'seller.owner' => 'supplier'];
+    /** One kind of company (decided 2026-12-22): the super admin and two companies that buy, sell and keep stock alike. */
+    public const PLAYERS = ['super_admin', 'retail.owner', 'seller.owner'];
 
-    /** Switcher entries: persona => label ("Retail chain · SavdoMart"). */
+    /** Switcher entries: persona => label ("Company · SavdoMart"). */
     public static function players(): array
     {
-        return collect(self::PLAYERS)->mapWithKeys(fn ($type, $persona) => [$persona => $persona === 'super_admin' ? __('Super admin')
-            : __(config('ventory.company_types.'.$type)).' · '.DevCompanies::COMPANIES[explode('.', $persona)[0]]['holding']])->all();
+        return collect(self::PLAYERS)->mapWithKeys(fn ($persona) => [$persona => $persona === 'super_admin' ? __('Super admin')
+            : __('Company').' · '.DevCompanies::COMPANIES[explode('.', $persona)[0]]['holding']])->all();
     }
 
     /**

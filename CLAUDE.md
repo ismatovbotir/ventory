@@ -306,7 +306,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
   - **SavdoMart**, retail chain: `owner@` and `staff@ventory.local` (warehouse staff)
   - **TexServis**, supplier: `service@` and `service-staff@ventory.local` (technician)
   - **POS Market**, supplier: `seller@` and `seller-staff@ventory.local` (administrator); SavdoMart is connected to both
-- The top-bar switcher shows one entry per player (`DevLogin::players()`): Super admin, Retail chain · SavdoMart, Supplier · POS Market (owners). Every other persona (`service.owner` = TexServis, `*.staff`) still signs in by key (`DevLogin::personas()`), e.g. in tests.
+- The top-bar switcher shows one entry per player (`DevLogin::players()`): Super admin, Company · SavdoMart, Company · POS Market (owners; every company has the same menu). Every other persona (`service.owner` = TexServis, `*.staff`) still signs in by key (`DevLogin::personas()`), e.g. in tests.
 - With `APP_ENV=local`, you are signed in automatically, so there's no login screen (`App\Http\Middleware\DevAutoLogin`, `App\Support\DevLogin`).
 - If `roles` is empty, it creates the roles from `config/ventory.php` → `roles`. Dev users belong to an approved "Dev holding" (the super admin has none), and the default dev user is the owner.
 - Set `DEV_AUTO_LOGIN=false` in `.env` to test the real login.

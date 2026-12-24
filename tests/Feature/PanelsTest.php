@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Each company type gets its own side menu. */
+/** The super admin has its own menu; every company has the same one, narrowed only by a user's role. */
 class PanelsTest extends TestCase
 {
     use RefreshDatabase;
@@ -29,6 +29,14 @@ class PanelsTest extends TestCase
                 ->assertSee('Sales and service')->assertSee('Repair requests')->assertSee('Sales documents')->assertSee('Service area and models')
                 ->assertSee('href="'.route('stock.index').'"', false);
         }
+
+        // Exactly the same links, whatever was stored as the company's type.
+        $links = fn (User $u) => preg_match_all('~<nav[^>]*>.*?</nav>~s', $this->actingAs($u)->withSession(['locale' => 'en'])->get('/home')->getContent(), $nav)
+            ? (preg_match_all('~href="([^"]+)"~', implode('', $nav[0]), $m) ? $m[1] : []) : [];
+        $retail = $links($this->ownerOf('retail'));
+        $this->assertNotEmpty($retail);
+        $this->assertSame($retail, $links($this->ownerOf('supplier')));
+        $this->assertSame($retail, $links($this->ownerOf('retail', 'supplier')));
     }
 
     public function test_menu_is_grouped_by_job(): void

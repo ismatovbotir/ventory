@@ -56,7 +56,7 @@ class DevLoginTest extends TestCase
 
         // The switcher shows one entry per player; other personas still sign in (TexServis, staff).
         app()->setLocale('en');
-        $this->assertSame(['super_admin' => 'Super admin', 'retail.owner' => 'Retail chain · SavdoMart', 'seller.owner' => 'Supplier · POS Market'], DevLogin::players());
+        $this->assertSame(['super_admin' => 'Super admin', 'retail.owner' => 'Company · SavdoMart', 'seller.owner' => 'Company · POS Market'], DevLogin::players());
         $this->get('/admin/tenants')->assertSee('value="seller.owner"', false)->assertDontSee('value="seller.staff"', false);
 
         // Unknown personas fall back to the retail owner.

@@ -34,9 +34,8 @@
             ['help.index', 'Instructions', 'help', 'owner'],
         ];
     } else {
-        // Tenant panel, built from the company's types (a company can have several,
-        // e.g. an equipment seller that also repairs). Retail items follow the mock.
-        // Items with a route that does not exist yet are shown as "soon".
+        // Company panel: the same menu for every company (one kind of company, decided 2026-12-22);
+        // only a user's role hides items. Items with a route that does not exist yet are shown as "soon".
         $holding = $user?->holding;
         $nav = [['sec', 'Overview'], ['home', 'Dashboard', '◧']];
         // Sales that sellers sent to this company, with the number that wait for an answer.
@@ -89,7 +88,7 @@
         }
 
         // Company profile, users, settings, messages to Ventory and instructions are in the profile menu (top right).
-        // A page shared by two types appears once, in its first section.
+        // A page listed twice appears once, in its first section.
         $seen = [];
         $nav = array_values(array_filter($nav, function ($item) use (&$seen) {
             if ($item[0] === 'sec') {

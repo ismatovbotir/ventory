@@ -6,7 +6,7 @@
     <div class="ph">
         <div>
             <h1>{{ __('Tender') }} <span class="mono">{{ $tender->code() }}</span></h1>
-            <div class="sub">{{ __('Retail chain') }}@if ($region) · {{ $region }}@endif · {{ __('Published') }} {{ $tender->sent_at?->format('d.m.Y') }}@if ($tender->reply_by) · {{ __('Reply by') }} {{ $tender->reply_by->format('d.m.Y') }}@endif</div>
+            <div class="sub">{{ __('Company') }}@if ($region) · {{ $region }}@endif · {{ __('Published') }} {{ $tender->sent_at?->format('d.m.Y') }}@if ($tender->reply_by) · {{ __('Reply by') }} {{ $tender->reply_by->format('d.m.Y') }}@endif</div>
         </div>
         <div class="acts">
             @if ($who === 'supplier')
