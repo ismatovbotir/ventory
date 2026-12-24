@@ -10,7 +10,7 @@
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('centers.index') }}">{{ __('Suppliers') }}</a>
-            @can('service.request')<a class="btn p" href="{{ route('service.create') }}">＋ {{ __('New request') }}</a>@endcan
+            @can('service.request')<a class="btn p" href="{{ route('service.create') }}"><x-icon name="plus" size="15" /> {{ __('New request') }}</a>@endcan
         </div>
     </div>
 

@@ -44,7 +44,8 @@ return [
         'panel' => [
             'title' => '4. Your panel',
             'steps' => [
-                'The <b>Dashboard</b> shows your devices, where they are placed, movements, buildings and legal companies, only for your company.',
+                'The <b>Dashboard</b> starts with <b>Needs attention</b>: overdue tests, faulty devices, low stock, sales and tenders that wait for your answer. Press a line to open the page where you deal with it. The number cards open the matching list of devices.',
+                'The search box on top finds things from any page: type a serial or inventory number to open the device, a document number such as RC-000012 to open the document, or a name to list models, consumables, locations and employees. While you type it also offers the menu pages. Press <b>/</b> to put the cursor there.',
                 'Menu items shown faded are <b>Coming soon</b>: they open as Ventory grows.',
                 'You can change the company details at any time in <b>Company profile</b>. Add your <b>Logo</b> there (PNG or JPG): it is made small and shown on your documents and offers. After approval, changes are saved straight away. On the same page, <b>Telegram messages</b> sets who gets which message: the owner (default), the team group or the responsible staff. Everyone first presses <b>Connect Telegram</b> there.',
             ],

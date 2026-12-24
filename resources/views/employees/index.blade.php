@@ -9,8 +9,8 @@
             <div class="sub">{{ __('Who is responsible for devices and areas. A login is not needed.') }}</div>
         </div>
         <div class="acts">
-            <button type="submit" form="badges" class="btn" data-needs-pick disabled title="{{ __('Tick at least one employee') }}">▦ {{ __('Print badges') }} <span data-picked></span></button>
-            <button type="button" class="btn p" data-open-modal="employee-modal">＋ {{ __('Add employee') }}</button>
+            <button type="submit" form="badges" class="btn" data-needs-pick disabled title="{{ __('Tick at least one employee') }}"><x-icon name="qr-code" size="15" /> {{ __('Print badges') }} <span data-picked></span></button>
+            <button type="button" class="btn p" data-open-modal="employee-modal"><x-icon name="plus" size="15" /> {{ __('Add employee') }}</button>
         </div>
     </div>
 
@@ -79,7 +79,7 @@
         @include('partials.field', ['name' => 'badge_code', 'label' => __('Badge code'), 'value' => old('badge_code', $editing?->badge_code), 'optional' => true, 'autocomplete' => 'off',
             'hint' => __('Made by the system. If your company already has badges with a barcode, scan it here.')])
         @if ($editing)
-            <button type="submit" class="btn sm" form="renew-badge">↻ {{ __('New badge code') }}</button> <span class="small muted">{{ __('For a lost badge: the old one stops working.') }}</span>
+            <button type="submit" class="btn sm" form="renew-badge"><x-icon name="undo" size="15" /> {{ __('New badge code') }}</button> <span class="small muted">{{ __('For a lost badge: the old one stops working.') }}</span>
         @endif
     </x-form-modal>
     @if ($editing)<form id="renew-badge" method="POST" action="{{ route('employees.badge', $editing) }}">@csrf</form>@endif

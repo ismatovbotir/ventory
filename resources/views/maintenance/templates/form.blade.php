@@ -20,7 +20,7 @@
             <h1>{{ $template->exists ? __('Edit template') : __('New template') }}</h1>
             <div class="sub">{{ $global ? __('Global template: offered to every company') : __('Your company’s own template') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ $back }}">← {{ __('Back') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ $back }}"><x-icon name="arrow-left" size="15" /> {{ __('Back') }}</a></div>
     </div>
 
     @if ($errors->any())

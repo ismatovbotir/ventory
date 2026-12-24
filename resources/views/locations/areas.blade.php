@@ -8,8 +8,8 @@
 <div class="between mb8">
     <h3>{{ __('Areas and spots') }}</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn sm" href="{{ route('locations.codes', $branch) }}">▦ {{ __('Print QR codes') }}</a>
-        @if ($canEdit)<button type="button" class="btn sm" data-open-modal="area-modal">＋ {{ __('Add area') }}</button>@endif
+        <a class="btn sm" href="{{ route('locations.codes', $branch) }}"><x-icon name="qr-code" size="15" /> {{ __('Print QR codes') }}</a>
+        @if ($canEdit)<button type="button" class="btn sm" data-open-modal="area-modal"><x-icon name="plus" size="15" /> {{ __('Add area') }}</button>@endif
     </div>
 </div>
 @if ($errSpot->any() && ! $editingSpot)<div class="flash err">{{ $errSpot->first() }}</div>@endif
@@ -48,7 +48,7 @@
                                 @csrf
                                 <input type="hidden" name="area_id" value="{{ $area->id }}">
                                 <input name="name" placeholder="{{ __('e.g. Lane 3') }}" aria-label="{{ __('New spot') }}: {{ $area->name }}" required maxlength="100" style="width:180px;padding:5px 9px">
-                                <button type="submit" class="btn sm">＋ {{ __('Add spot') }}</button>
+                                <button type="submit" class="btn sm"><x-icon name="plus" size="15" /> {{ __('Add spot') }}</button>
                             </form>
                         </td>
                     </tr>

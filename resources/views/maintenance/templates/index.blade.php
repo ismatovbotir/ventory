@@ -11,7 +11,7 @@
             <div class="sub">{{ __('What is tested on which equipment and how often') }}</div>
         </div>
         @if ($canManage)
-            <div class="acts"><a class="btn p" href="{{ route('mtemplates.create') }}">＋ {{ __('New template') }}</a></div>
+            <div class="acts"><a class="btn p" href="{{ route('mtemplates.create') }}"><x-icon name="plus" size="15" /> {{ __('New template') }}</a></div>
         @endif
     </div>
 

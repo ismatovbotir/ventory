@@ -18,7 +18,7 @@
             <h1>{{ __('handover.'.$type) }}</h1>
             <div class="sub">{{ __('handover.hint.'.$type) }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('handovers.index') }}">← {{ __('Handover') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('handovers.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Handover') }}</a></div>
     </div>
 
     <nav class="tabs">
@@ -100,7 +100,7 @@
                 tr.innerHTML = `<td></td><td><input type="hidden" data-n="asset_id" value="${esc(d.id)}"><b>${esc(d.model)}</b> <span class="mono small">${esc(d.serial ?? '')}</span><div class="small muted mono">${esc(d.inventory)}</div></td>`
                     + `<td>${esc(d.place)}</td><td>${esc(d.person ?? '—')}</td>`
                     + (isReturn ? `<td><input type="checkbox" data-n="faulty" value="1" ${d.faulty ? 'checked' : ''} aria-label="${esc(T.faulty)}: ${esc(d.serial ?? d.inventory)}"></td>` : '')
-                    + `<td><button type="button" class="btn sm" data-rm aria-label="${esc(T.remove)}">✕</button></td>`;
+                    + `<td><button type="button" class="btn sm" data-rm aria-label="${esc(T.remove)}"><x-icon name="x" size="15" /></button></td>`;
             };
             @json($lines).forEach(add); renumber();
             rows.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('tr').remove(); renumber(); } });

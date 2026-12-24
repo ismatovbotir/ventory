@@ -17,7 +17,7 @@
             <h1>{{ $replaces ? __('New terms for agreement № :number', ['number' => $replaces->number]) : __('Request to a supplier') }}</h1>
             <div class="sub">{{ __('Tick the services you need. The supplier sees the model names and quantities, not your devices, and sets a price for each service.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('agreements.index') }}">← {{ __('Service agreements') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('agreements.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Service agreements') }}</a></div>
     </div>
     @foreach (['agreement', 'center', 'items', 'items.0'] as $key) @error($key)<div class="flash err" role="alert">{{ $message }}</div>@enderror @endforeach
 

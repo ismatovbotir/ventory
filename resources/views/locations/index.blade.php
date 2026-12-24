@@ -16,7 +16,7 @@
             <h1>{{ __('Locations') }}</h1>
             <div class="sub">{{ __('Warehouses and branches; every branch is served by a warehouse') }}</div>
         </div>
-        @if ($canManage)<div class="acts"><button type="button" class="btn p" data-open-modal="location-modal">＋ {{ __('Add location') }}</button></div>@endif
+        @if ($canManage)<div class="acts"><button type="button" class="btn p" data-open-modal="location-modal"><x-icon name="plus" size="15" /> {{ __('Add location') }}</button></div>@endif
     </div>
 
     <form method="GET" class="filters">

@@ -12,9 +12,9 @@
         <div class="mh">
             <h3 id="{{ $id }}-title">{{ $title }}</h3>
             @if ($editing)
-                <a class="btn sm" href="{{ $back }}" aria-label="{{ __('Close') }}">✕</a>
+                <a class="btn sm" href="{{ $back }}" aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></a>
             @else
-                <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button>
+                <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button>
             @endif
         </div>
         <div class="mb">{{ $slot }}</div>

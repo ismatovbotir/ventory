@@ -19,7 +19,7 @@
         </div>
         <div class="acts">
             <span class="badge {{ \App\Models\ServiceRequest::BADGES[$sr->status] }}">{{ $sr->statusLabel() }}</span>
-            <a class="btn" href="{{ $isChain ? route('service.index') : route('repairs.index') }}">← {{ __('Back') }}</a>
+            <a class="btn" href="{{ $isChain ? route('service.index') : route('repairs.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Back') }}</a>
         </div>
     </div>
 

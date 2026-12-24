@@ -70,7 +70,7 @@
                     ${serialsOnly ? '' : `<input type="hidden" name="lines[${i}][inventory]" value="${esc(u.inventory)}">${esc(u.inventory)}`}</td>
                 <td class="mono"><input type="hidden" name="lines[${i}][serial]" value="${esc(u.serial)}" data-serial><span data-serial-text>${esc(u.serial) || '—'}</span>
                     ${u.problem ? ` <span class="badge b-red" data-problem>${esc(u.problem)}</span>` : ''}</td>
-                <td><button type="button" class="btn sm" data-clear-serial aria-label="${esc(T.clear)}" title="${esc(T.clear)}" ${u.serial ? '' : 'hidden'}>✕</button></td>
+                <td><button type="button" class="btn sm" data-clear-serial aria-label="${esc(T.clear)}" title="${esc(T.clear)}" ${u.serial ? '' : 'hidden'}><x-icon name="x" size="15" /></button></td>
             </tr>`;
         };
         const newUnit = (g) => { const id = ulid(); return { product_id: g.product_id, id: id.toLowerCase(), inventory: id, serial: '', price: g.price, problem: '',
@@ -91,11 +91,11 @@
                 <td><input type="number" min="0" step="0.01" value="${esc(price)}" data-group-price aria-label="${esc(name)}"></td>
                 <td class="mono" data-sum></td>
                 <td><button type="button" class="btn sm" data-open-modal="${id}">${esc(T.ids)} <span data-ids></span></button> <span class="small" data-info></span></td>
-                <td><button type="button" class="btn sm" data-remove-group aria-label="${esc(T.remove)}">✕</button></td>
+                <td><button type="button" class="btn sm" data-remove-group aria-label="${esc(T.remove)}"><x-icon name="x" size="15" /></button></td>
             </tr>`);
             modals.insertAdjacentHTML('beforeend', `<div class="ov" id="${id}" data-modal hidden>
                 <div class="modal" role="dialog" aria-modal="true" style="width:1000px">
-                    <div class="mh"><h3>${esc(T.title.replace(':model', name))}</h3><button type="button" class="btn sm" data-close-modal aria-label="${esc(T.close)}">✕</button></div>
+                    <div class="mh"><h3>${esc(T.title.replace(':model', name))}</h3><button type="button" class="btn sm" data-close-modal aria-label="${esc(T.close)}"><x-icon name="x" size="15" /></button></div>
                     <div class="mb"><p class="small muted" style="margin-top:0">${esc(T.hint)}</p>
                         <div class="fld" style="margin-bottom:12px"><input type="text" class="mono" maxlength="100" autocomplete="off" placeholder="${esc(T.scan)}" aria-label="${esc(T.scan)}" data-scan>
                             <span class="small" data-scan-msg></span></div>

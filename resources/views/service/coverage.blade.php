@@ -13,7 +13,7 @@
         @if ($canEdit)
             <div class="acts">
                 <button type="button" class="btn" data-open-modal="profile-modal">{{ __('Hours and regions') }}</button>
-                <button type="button" class="btn p" data-open-modal="coverage-modal">＋ {{ __('Add equipment') }}</button>
+                <button type="button" class="btn p" data-open-modal="coverage-modal"><x-icon name="plus" size="15" /> {{ __('Add equipment') }}</button>
             </div>
         @endif
     </div>
@@ -36,7 +36,7 @@
                                 <td>{{ $item->label() }}@if ($item->note)<div class="small muted">{{ $item->note }}</div>@endif</td>
                                 <td>@include('service.level', ['coverage' => $item])</td>
                                 <td style="text-align:right">
-                                    @if ($canEdit)<form method="POST" action="{{ route('coverage.destroy', $item) }}">@csrf @method('DELETE')<button type="submit" class="btn sm">×</button></form>@endif
+                                    @if ($canEdit)<form method="POST" action="{{ route('coverage.destroy', $item) }}">@csrf @method('DELETE')<button type="submit" class="btn sm"><x-icon name="x" size="15" /></button></form>@endif
                                 </td>
                             </tr>
                         @empty

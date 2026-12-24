@@ -79,15 +79,15 @@
                                     <td><input type="number" name="lines[{{ $i }}][quantity]" value="{{ $line['quantity'] ?? '' }}" min="0.001" step="any" required aria-label="{{ __('Quantity') }}" data-q></td>
                                     <td><input type="number" name="lines[{{ $i }}][price]" value="{{ $line['price'] ?? '' }}" min="0" step="0.01" aria-label="{{ __('Price per unit') }}" data-p></td>
                                     <td class="mono" data-sum>—</td>
-                                    <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+                                    <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}"><x-icon name="x" size="15" /></button></td>
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr><td colspan="4"><button type="button" class="btn sm" id="c-add">＋ {{ __('Add line') }}</button></td><td class="b mono" id="c-total"></td><td></td></tr></tfoot>
+                        <tfoot><tr><td colspan="4"><button type="button" class="btn sm" id="c-add"><x-icon name="plus" size="15" /> {{ __('Add line') }}</button></td><td class="b mono" id="c-total"></td><td></td></tr></tfoot>
                     </table>
                 </div>
                 <p class="small muted">{{ __('Post needs the supplier INN and invoice number; without them save a draft.') }}</p>
-                <div style="display:flex;gap:8px;margin-top:12px">
+                <div class="savebar">
                     <button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>
                     <button type="submit" name="save" value="post" class="btn p">{{ __('Post') }}</button>
                 </div>

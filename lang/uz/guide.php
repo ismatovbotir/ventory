@@ -39,7 +39,8 @@ return [
         'panel' => [
             'title' => '4. Sizning panelingiz',
             'steps' => [
-                '<b>Boshqaruv paneli</b> qurilmalaringizni, ular qayerda oʻrnatilganini, koʻchirishlar, binolar va yuridik shaxslarni koʻrsatadi — faqat sizning kompaniyangiz boʻyicha.',
+                '<b>Boshqaruv paneli</b> <b>Eʼtibor talab qiladi</b> roʻyxati bilan boshlanadi: muddati oʻtgan testlar, nosoz qurilmalar, kam qolgan zaxira, javobingizni kutayotgan sotuvlar va tenderlar. Qatorni bossangiz, uni hal qiladigan sahifa ochiladi. Raqamli kartochkalar mos qurilmalar roʻyxatini ochadi.',
+                'Yuqoridagi qidiruv maydoni istalgan sahifadan topadi: qurilmani ochish uchun seriya yoki inventar raqamini, hujjatni ochish uchun RC-000012 kabi hujjat raqamini, modellar, sarf materiallari, joylashuvlar va xodimlar roʻyxati uchun nomni yozing. Yozayotganingizda u menyu sahifalarini ham taklif qiladi. Kursorni u yerga qoʻyish uchun <b>/</b> ni bosing.',
                 'Xira menyu bandlari — <b>Tez orada</b>: ular Ventory rivojlanishi bilan ochiladi.',
                 'Kompaniya maʼlumotlarini istalgan vaqtda <b>Kompaniya profili</b>da oʻzgartirish mumkin. U yerda <b>Logotip</b>ni ham yuklang (PNG yoki JPG): u kichraytirilib hujjatlar va takliflaringizda koʻrsatiladi. Tasdiqlangandan keyin oʻzgarishlar darhol saqlanadi. Shu sahifadagi <b>Telegram xabarlari</b> boʻlimida kim qaysi xabarni olishini tanlang: ega (standart), jamoa guruhi yoki masʼul xodimlar. Har kim avval u yerda <b>Telegramni ulash</b> tugmasini bosadi.',
             ],

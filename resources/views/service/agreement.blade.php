@@ -18,7 +18,7 @@
             <div class="sub">{{ $mine ? __('Supplier').': '.$a->centerName() : __('Client').': '.$a->holding?->name }}</div>
         </div>
         <div class="acts">
-            <a class="btn" href="{{ route('agreements.index') }}">← {{ __('Service agreements') }}</a>
+            <a class="btn" href="{{ route('agreements.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Service agreements') }}</a>
             @if ($mine && $a->canEditRequest())<a class="btn" href="{{ route('agreements.edit', $a) }}">{{ __('Change the request') }}</a>@endif
             @if ($mine && $a->state === 'accepted' && $status !== 'disconnected')<a class="btn" href="{{ route('agreements.create', ['replaces' => $a->id]) }}">{{ __('Renew or change') }}</a>@endif
             @if ($a->state === 'offered' && ! $mine && ! $revising)<a class="btn" href="{{ route('agreements.show', [$a, 'revise' => 1]) }}">{{ __('Correct the offer') }}</a>@endif

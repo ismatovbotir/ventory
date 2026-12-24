@@ -12,11 +12,12 @@
             @if ($sale->status === 'draft')<form method="POST" action="{{ route('sales.destroy', $sale) }}">@csrf @method('DELETE')<button type="submit" class="btn">{{ __('Delete draft') }}</button></form>@endif
             @if ($sale->isEditable())<a class="btn" href="{{ route('sales.edit', $sale) }}">{{ __('Edit') }}</a>@endif
             @if ($sale->status === 'draft')<form method="POST" action="{{ route('sales.send', $sale) }}">@csrf<button type="submit" class="btn p">{{ __('Send to the client') }}</button></form>@endif
-            @if ($sale->isSent())<form method="POST" action="{{ route('sales.withdraw', $sale) }}">@csrf<button type="submit" class="btn">↺ {{ __('Take back the sale') }}</button></form>@endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('sales.index') }}">← {{ __('Sales documents') }}</a>
+            @if ($sale->isSent())<form method="POST" action="{{ route('sales.withdraw', $sale) }}">@csrf<button type="submit" class="btn"><x-icon name="undo" size="15" /> {{ __('Take back the sale') }}</button></form>@endif
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('sales.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Sales documents') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['draft' => __('sale.draft'), 'sent' => __('sale.sent'), 'accepted' => __('sale.accepted')]" :current="$sale->status" :end="__('sale.'.$sale->status)" />
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
     @if ($sale->status === 'rejected')

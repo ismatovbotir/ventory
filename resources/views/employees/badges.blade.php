@@ -9,8 +9,8 @@
             <div class="sub">{{ __('Credit card size. Cut them out or print on plastic cards; scan either code to confirm a handover.') }}</div>
         </div>
         <div class="acts">
-            @if ($employees->isNotEmpty())<button type="button" class="btn p" onclick="window.print()">⎙ {{ __('Print') }}</button>@endif
-            <a class="btn" href="{{ route('employees.index') }}">← {{ __('Employees') }}</a>
+            @if ($employees->isNotEmpty())<button type="button" class="btn p" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>@endif
+            <a class="btn" href="{{ route('employees.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Employees') }}</a>
         </div>
     </div>
 

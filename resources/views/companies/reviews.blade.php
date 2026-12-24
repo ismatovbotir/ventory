@@ -12,7 +12,7 @@
                 @if ($summary)<x-stars :value="$summary['avg']" /> <span class="b">{{ $summary['avg'] }}</span> · {{ __('Ratings') }}: {{ $summary['count'] }}@else{{ __('No ratings yet.') }}@endif
             </div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('companies.index') }}">← {{ __('Companies') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('companies.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Companies') }}</a></div>
     </div>
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach

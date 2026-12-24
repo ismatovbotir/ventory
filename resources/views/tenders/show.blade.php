@@ -38,9 +38,10 @@
             @elseif ($pr->status === 'sent')
                 <form method="POST" action="{{ route('tenders.close', $pr) }}">@csrf<button type="submit" class="btn">{{ __('Close without buying') }}</button></form>
             @endif
-            <a class="btn" href="{{ route('tenders.index') }}">← {{ __('Tenders') }}</a>
+            <a class="btn" href="{{ route('tenders.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Tenders') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['draft' => __('tender.draft'), 'sent' => __('tender.sent'), 'closed' => __('tender.closed')]" :current="$pr->status" />
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
     @if ($pr->comment)<div class="card mb16"><h3>{{ __('Terms of the tender') }}</h3><div style="white-space:pre-line">{{ $pr->comment }}</div></div>@endif
@@ -139,7 +140,7 @@
         </div>
         @if ($picking)
             <p class="small muted">{{ __('Each supplier gave two prices with VAT: one if you take all the lines it offered, a “part” price if you take only some. Your choice counts the price that applies.') }}</p>
-            <button type="submit" class="btn p">✓ {{ __('Accept the chosen lines') }}</button>
+            <button type="submit" class="btn p"><x-icon name="check" size="15" /> {{ __('Accept the chosen lines') }}</button>
         @endif
     </form>
 

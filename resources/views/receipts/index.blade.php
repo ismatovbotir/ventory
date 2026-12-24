@@ -13,9 +13,9 @@
         <div class="acts">
             {{-- Labels for the devices of the ticked (posted) receipts. --}}
             @if (Route::has('labels.index'))
-                <button type="submit" form="receipts-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one receipt') }}">▦ {{ __('Print labels') }} <span data-picked></span></button>
+                <button type="submit" form="receipts-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one receipt') }}"><x-icon name="qr-code" size="15" /> {{ __('Print labels') }} <span data-picked></span></button>
             @endif
-            @if ($canManage)<a class="btn p" href="{{ route('stock.create') }}">＋ {{ __('Receive devices') }}</a>@endif
+            @if ($canManage)<a class="btn p" href="{{ route('stock.create') }}"><x-icon name="plus" size="15" /> {{ __('Receive devices') }}</a>@endif
         </div>
     </div>
 

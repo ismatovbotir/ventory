@@ -30,7 +30,7 @@
             <option value="a4" @selected($layout === 'a4')>{{ __('A4 sheet') }}</option>
         </select>
         <label class="small">{{ __('Copies') }} <input type="number" name="copies" value="{{ $copies }}" min="1" max="10" style="width:60px" onchange="this.form.submit()"></label>
-        @if ($assets->isNotEmpty())<button type="button" class="btn p" onclick="window.print()">⎙ {{ __('Print :count labels', ['count' => $assets->count() * $copies]) }}</button>@endif
+        @if ($assets->isNotEmpty())<button type="button" class="btn p" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print :count labels', ['count' => $assets->count() * $copies]) }}</button>@endif
     </form>
 
     @if ($assets->isEmpty())

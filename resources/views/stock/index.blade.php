@@ -20,8 +20,8 @@
         <div class="acts">
             @if ($canBranches)<a class="btn" href="{{ route('locations.index', ['add' => 'branch']) }}">＋ {{ __('Add branch') }}</a>@endif
             @if ($canManage)
-                <a class="btn" href="{{ route('stock.import') }}">⇪ {{ __('Import') }}</a>
-                <a class="btn p" href="{{ route('stock.create') }}">＋ {{ __('Receive devices') }}</a>
+                <a class="btn" href="{{ route('stock.import') }}"><x-icon name="upload" size="15" /> {{ __('Import') }}</a>
+                <a class="btn p" href="{{ route('stock.create') }}"><x-icon name="plus" size="15" /> {{ __('Receive devices') }}</a>
             @endif
         </div>
     </div>
@@ -118,7 +118,7 @@
             </form>
 
             <div class="tbl">
-                <table>
+                <table class="nw">
                     <thead>
                         <tr>
                             @if ($canManage || $canVerify)<th style="width:32px"></th>@endif
@@ -155,12 +155,12 @@
                     @if ($canManage)
                         @include('stock.move-fields', ['allowed' => $actions, 'prefix' => 'bulk'])
                         <button type="submit" class="btn p">{{ __('Apply') }}</button>
-                        @can('handovers.manage')<button type="submit" class="btn" formaction="{{ route('handovers.create') }}" formmethod="get" formnovalidate>⇆ {{ __('Hand over') }}</button>@endcan
-                        <button type="submit" class="btn" formaction="{{ route('labels.index') }}" formmethod="get" formnovalidate>▦ {{ __('Print labels') }}</button>
+                        @can('handovers.manage')<button type="submit" class="btn" formaction="{{ route('handovers.create') }}" formmethod="get" formnovalidate><x-icon name="handover" size="15" /> {{ __('Hand over') }}</button>@endcan
+                        <button type="submit" class="btn" formaction="{{ route('labels.index') }}" formmethod="get" formnovalidate><x-icon name="qr-code" size="15" /> {{ __('Print labels') }}</button>
                     @endif
                     @if ($canVerify)
                         <div class="fld"><label for="verify-comment">{{ __('On-site check') }}</label><input id="verify-comment" name="comment" maxlength="1000" placeholder="{{ __('Comment') }}"></div>
-                        <button type="submit" class="btn" formaction="{{ route('stock.verify') }}" formnovalidate>✓ {{ __('Verify selected') }}</button>
+                        <button type="submit" class="btn" formaction="{{ route('stock.verify') }}" formnovalidate><x-icon name="check" size="15" /> {{ __('Verify selected') }}</button>
                     @endif
                 </form>
             @endif

@@ -18,7 +18,7 @@
             <h1>{{ $sale ? __('Sale').' '.$sale->code() : __('New sale') }}</h1>
             <div class="sub">{{ __('The client gets this document in Ventory and accepts or rejects it.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('sales.index') }}">← {{ __('Sales documents') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('sales.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Sales documents') }}</a></div>
     </div>
 
     @if ($sale?->status === 'rejected')<div class="flash err">{{ __('The client rejected this sale') }}: {{ $sale->reject_reason }}</div>@endif
@@ -59,7 +59,7 @@
                     </div>
                     <div class="fld"><label for="add-qty">{{ __('Quantity') }}</label><input id="add-qty" type="number" value="1" min="1" max="1000" step="1"></div>
                     <div class="fld"><label for="add-price">{{ __('Price per device') }}</label><input id="add-price" type="number" min="0" step="0.01" placeholder="{{ __('sum') }}"></div>
-                    <button type="button" class="btn p" id="add-lines">＋ {{ __('Add lines') }}</button>
+                    <button type="button" class="btn p" id="add-lines"><x-icon name="plus" size="15" /> {{ __('Add lines') }}</button>
                 </div>
                 <p class="small muted">{{ __('Press Serial numbers on a line and scan them. Every device needs one before you send the sale.') }}</p>
                 @include('partials.device-lines', ['lines' => $lines, 'names' => $names, 'serialsOnly' => true])
@@ -79,13 +79,13 @@
                         <td><input type="number" data-n="quantity" min="0.001" step="any" required aria-label="{{ __('Quantity') }}"></td>
                         <td><input type="number" data-n="price" min="0" step="0.01" aria-label="{{ __('Price per unit') }}"></td>
                         <td class="mono" data-sum>—</td>
-                        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+                        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}"><x-icon name="x" size="15" /></button></td>
                     </tr></template>
-                    <button type="button" class="btn sm" id="goods-add" style="margin-top:8px">＋ {{ __('Add line') }}</button>
+                    <button type="button" class="btn sm" id="goods-add" style="margin-top:8px"><x-icon name="plus" size="15" /> {{ __('Add line') }}</button>
                 @endif
             </div>
 
-            <div style="display:flex;gap:8px">
+            <div class="savebar">
                 <button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>
                 <button type="submit" name="save" value="send" class="btn p">{{ __('Send to the client') }}</button>
             </div>

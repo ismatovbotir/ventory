@@ -9,7 +9,7 @@
             <div class="sub">{{ __('Scan the devices of one warehouse or branch and compare them with the records') }}</div>
         </div>
         @can('stocktake.count')
-            <div class="acts"><button type="button" class="btn p" data-open-modal="count-modal">＋ {{ __('Start a count') }}</button></div>
+            <div class="acts"><button type="button" class="btn p" data-open-modal="count-modal"><x-icon name="plus" size="15" /> {{ __('Start a count') }}</button></div>
         @endcan
     </div>
 

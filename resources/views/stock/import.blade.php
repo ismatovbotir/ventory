@@ -9,7 +9,7 @@
             <div class="sub">{{ __('Receive many devices from a CSV or Excel file. You will see every row before anything is saved.') }}</div>
         </div>
         <div class="acts">
-            <a class="btn" href="{{ route('stock.import.template') }}">↓ {{ __('Download template') }}</a>
+            <a class="btn" href="{{ route('stock.import.template') }}"><x-icon name="download" size="15" /> {{ __('Download template') }}</a>
         </div>
     </div>
 

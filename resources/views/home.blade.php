@@ -9,37 +9,44 @@
             <div class="sub">{{ __('Summary across your whole network') }}</div>
         </div>
         <div class="acts">
-            @if ($supplier ?? false)
-                @can('sales.manage')<a class="btn p" href="{{ route('sales.create') }}">＋ {{ __('New sale') }}</a>@endcan
-            @else
-                <a class="btn" title="{{ __('Coming soon') }}">⚒ {{ __('New service request') }}</a>
-                @can('stock.manage')
-                    <a class="btn p" href="{{ route('stock.create') }}">＋ {{ __('Receive devices') }}</a>
-                @endcan
-            @endif
+            @can('service.request')<a class="btn" href="{{ route('service.create') }}"><x-icon name="wrench" size="15" /> {{ __('New service request') }}</a>@endcan
+            @can('stock.manage')
+                <a class="btn p" href="{{ route('stock.create') }}"><x-icon name="plus" size="15" /> {{ __('Receive devices') }}</a>
+            @endcan
         </div>
     </div>
 
     <div class="grid g5 mb16">
         @foreach ($kpis as $kpi)
-            <div class="card kpi">
+            <a class="card kpi" href="{{ $kpi['url'] }}">
                 <div class="l">{{ $kpi['label'] }}</div>
-                <div class="v">{{ number_format($kpi['value'], 0, '.', ' ') }}</div>
-            </div>
+                <div class="v {{ ($kpi['tone'] ?? null) === 'red' ? 'red' : '' }}">{{ number_format($kpi['value'], 0, '.', ' ') }}</div>
+            </a>
         @endforeach
     </div>
 
     <div class="grid g2 mb16">
+        {{-- What needs attention today: each line opens the page to act on it. --}}
         <div class="card">
-            <h3>{{ __('Alerts') }}</h3>
-            @forelse ($alerts as $alert)
-                <div class="barrow"><span class="badge b-amb">!</span> {{ $alert }}</div>
-            @empty
-                <div class="muted">{{ __('No alerts. Everything is in order.') }}</div>
-            @endforelse
+            <div class="between" style="margin-bottom:6px">
+                <h3 style="margin:0">{{ __('Needs attention') }}</h3>
+                @if ($todo)<span class="badge b-gry">{{ count($todo) }}</span>@endif
+            </div>
+            @if ($todo)
+                <div class="todo">
+                    @foreach ($todo as $line)
+                        <a href="{{ $line['url'] }}" class="t-{{ $line['tone'] }}">
+                            <span class="n">{{ $line['count'] }}</span>
+                            <span>{{ $line['text'] }}</span>
+                            <span class="go"><x-icon name="chevron-right" size="14" /></span>
+                        </a>
+                    @endforeach
+                </div>
+            @else
+                <div class="todo-ok"><x-icon name="check-circle" size="18" /> {{ __('No alerts. Everything is in order.') }}</div>
+            @endif
         </div>
 
-        @unless ($supplier ?? false)
         <div class="card">
             <h3>{{ __('Devices by status') }}</h3>
             @php($max = max(1, $byStatus->max() ?? 0))
@@ -53,12 +60,11 @@
                 <div class="muted">{{ __('No devices yet.') }}</div>
             @endforelse
         </div>
-        @endunless
     </div>
 
-    @unless ($supplier ?? false)
-    <div class="ph" style="margin-bottom:10px">
+    <div class="between" style="margin-bottom:8px">
         <h3 style="margin:0">{{ __('Recent movements') }}</h3>
+        @if (Route::has('movements.index'))<a class="small" href="{{ route('movements.index') }}">{{ __('Movement log') }} →</a>@endif
     </div>
     <div class="tbl">
         <table>
@@ -88,5 +94,4 @@
             </tbody>
         </table>
     </div>
-    @endunless
 @endsection

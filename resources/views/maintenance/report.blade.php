@@ -13,7 +13,7 @@
             @if (! $report->passed && $report->holding_id === auth()->user()->holding_id)
                 @can('parts.replace')<a class="btn p" href="{{ route('parts.create', [$report->asset, 'report' => $report->id]) }}">⛭ {{ __('Replace part') }}</a>@endcan
             @endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
             <a class="btn" href="{{ route('stock.show', $report->asset) }}">← {{ __('Device') }}</a>
         </div>
     </div>

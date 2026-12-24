@@ -10,7 +10,7 @@
             <h1>{{ __('Suppliers') }}</h1>
             <div class="sub">{{ __('Find a supplier for your equipment and connect: it repairs, maintains and sells to you') }}</div>
         </div>
-        @if ($canLink)<div class="acts"><button type="button" class="btn p" data-open-modal="outside-modal">＋ {{ __('Supplier outside Ventory') }}</button></div>@endif
+        @if ($canLink)<div class="acts"><button type="button" class="btn p" data-open-modal="outside-modal"><x-icon name="plus" size="15" /> {{ __('Supplier outside Ventory') }}</button></div>@endif
     </div>
 
     <h3>{{ __('Your suppliers') }}</h3>

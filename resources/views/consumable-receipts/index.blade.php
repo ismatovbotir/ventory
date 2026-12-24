@@ -10,7 +10,7 @@
             <h1>{{ __('Consumable receipts') }}</h1>
             <div class="sub">{{ __('Deliveries of labels, receipt paper and ribbons into warehouses') }}</div>
         </div>
-        @if ($canManage)<div class="acts"><a class="btn p" href="{{ route('consumable-receipts.create') }}">＋ {{ __('Receive consumables') }}</a></div>@endif
+        @if ($canManage)<div class="acts"><a class="btn p" href="{{ route('consumable-receipts.create') }}"><x-icon name="plus" size="15" /> {{ __('Receive consumables') }}</a></div>@endif
     </div>
 
     <form method="GET" class="filters">

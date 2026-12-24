@@ -38,6 +38,7 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServiceAgreementController;
 use App\Http\Controllers\ServiceCenterController;
 use App\Http\Controllers\ServiceRequestController;
@@ -158,6 +159,7 @@ Route::middleware('auth')->group(function () {
         // Telegram: everyone connects their own; the owner sets the group and who gets which message.
         Route::post('/telegram/connect', [TelegramController::class, 'connect'])->middleware('throttle:10,1')->name('telegram.connect');
         Route::post('/telegram/disconnect', [TelegramController::class, 'disconnect'])->name('telegram.disconnect');
+        Route::get('/search', [SearchController::class, 'index'])->name('search');
         Route::put('/company/capabilities', [CompanyCapabilitiesController::class, 'update'])->name('company.capabilities');
         Route::put('/company/telegram', [CompanyTelegramController::class, 'update'])->middleware('throttle:20,1')->name('company.telegram');
         Route::post('/company/telegram/group', [CompanyTelegramController::class, 'group'])->middleware('throttle:10,1')->name('company.telegram.group');

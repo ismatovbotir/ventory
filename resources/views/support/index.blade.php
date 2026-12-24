@@ -8,7 +8,7 @@
             <h1>{{ __('Messages to Ventory') }}</h1>
             <div class="sub">{{ __('Your questions to the Ventory administrator and the answers') }}</div>
         </div>
-        <div class="acts"><button type="button" class="btn p" data-open-modal="support-modal">✉ {{ __('Write to Ventory') }}</button></div>
+        <div class="acts"><button type="button" class="btn p" data-open-modal="support-modal"><x-icon name="mail" size="15" /> {{ __('Write to Ventory') }}</button></div>
     </div>
 
     <div class="tbl">

@@ -21,7 +21,7 @@
             <h1>{{ $pr ? __('Tender').' '.$pr->code() : __('New tender') }}</h1>
             <div class="sub">{{ __('Each supplier offers its own models and prices. A different model than asked is marked as a substitute.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('tenders.index') }}">← {{ __('Tenders') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('tenders.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Tenders') }}</a></div>
     </div>
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
@@ -87,7 +87,7 @@
                         <textarea id="add-model-text" rows="2" maxlength="2000" placeholder="{{ __('Model, technical parameters, what it is for: for example Dell OptiPlex 7010, i5, 16 GB, SSD 512') }}"></textarea>
                     </div>
                     <div class="fld"><label for="add-model-qty">{{ __('Quantity') }}</label><input id="add-model-qty" type="number" value="1" min="1" max="1000" step="1"></div>
-                    <button type="button" class="btn p" data-add="lines">＋ {{ __('Add line') }}</button>
+                    <button type="button" class="btn p" data-add="lines"><x-icon name="plus" size="15" /> {{ __('Add line') }}</button>
                 </div>
                 <span class="err-text" data-add-error="lines" hidden>{{ __('Choose the category and enter the quantity.') }}</span>
                 <div class="tbl"><table>
@@ -115,7 +115,7 @@
                         <textarea id="add-item-text" rows="2" maxlength="2000" placeholder="{{ __('Size, material, what it is for: for example thermal paper 57 mm × 30 m') }}"></textarea>
                     </div>
                     <div class="fld"><label for="add-item-qty">{{ __('Quantity') }}</label><input id="add-item-qty" type="number" min="0" step="any"></div>
-                    <button type="button" class="btn p" data-add="goods">＋ {{ __('Add line') }}</button>
+                    <button type="button" class="btn p" data-add="goods"><x-icon name="plus" size="15" /> {{ __('Add line') }}</button>
                 </div>
                 <span class="err-text" data-add-error="goods" hidden>{{ __('Choose the category and enter the quantity.') }}</span>
                 <div class="tbl"><table>
@@ -154,7 +154,7 @@
             </div>
         </div>
 
-        <div class="acts">
+        <div class="savebar">
             <button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>
             <button type="submit" name="save" value="send" class="btn p">{{ __('Send to the suppliers') }}</button>
         </div>
@@ -166,13 +166,13 @@
         <td><select data-n="brand_id" data-brand-filter aria-label="{{ __('Brand') }}"></select></td>
         <td><textarea data-n="description" rows="2" maxlength="2000" style="width:100%" aria-label="{{ __('Description') }}"></textarea></td>
         <td><input type="number" data-n="quantity" min="1" max="1000" step="1" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
-        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}"><x-icon name="x" size="15" /></button></td>
     </tr></template>
     <template id="row-goods"><tr>
         <td><select data-n="consumable_category_id" required aria-label="{{ __('Category') }}"></select></td>
         <td><textarea data-n="description" rows="2" maxlength="2000" style="width:100%" aria-label="{{ __('Description') }}"></textarea></td>
         <td><input type="number" data-n="quantity" min="0.001" step="any" required style="width:90px" aria-label="{{ __('Quantity') }}"></td>
-        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}">✕</button></td>
+        <td><button type="button" class="btn sm" data-remove aria-label="{{ __('Remove line') }}"><x-icon name="x" size="15" /></button></td>
     </tr></template>
 
     <script>

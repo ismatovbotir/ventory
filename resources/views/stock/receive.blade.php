@@ -23,7 +23,7 @@
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('receipts.index') }}">{{ __('Receipts') }}</a>
-            <a class="btn" href="{{ route('stock.import') }}">⇪ {{ __('Import') }}</a>
+            <a class="btn" href="{{ route('stock.import') }}"><x-icon name="upload" size="15" /> {{ __('Import') }}</a>
         </div>
     </div>
 
@@ -98,7 +98,7 @@
                         <label for="add-price">{{ __('Price per device') }}</label>
                         <input id="add-price" type="number" min="0" step="0.01" placeholder="{{ __('sum') }}">
                     </div>
-                    <button type="button" class="btn p" id="add-lines">＋ {{ __('Add lines') }}</button>
+                    <button type="button" class="btn p" id="add-lines"><x-icon name="plus" size="15" /> {{ __('Add lines') }}</button>
                 </div>
                 <p class="small muted" style="margin:0">{{ __('Each device gets a system inventory number (ULID). Press IDs on a line to type serial numbers or your ERP numbers.') }}</p>
             </div>
@@ -114,7 +114,7 @@
                 @error('lines.*')<p class="err-text">{{ $message }}</p>@enderror
                 @include('partials.device-lines', ['lines' => $lines, 'names' => $names])
 
-                <div class="acts" style="display:flex;gap:8px;margin-top:12px">
+                <div class="savebar">
                     {{-- Check: show problems. Save draft: keep it without devices. Post: put the devices in stock (locked afterwards). --}}
                     <button type="submit" name="save" value="check" class="btn">{{ __('Check') }}</button>
                     <button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>

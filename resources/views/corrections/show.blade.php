@@ -17,13 +17,14 @@
                     <a class="btn" href="{{ route('corrections.edit', $doc) }}">{{ __('Edit') }}</a>
                     <form method="POST" action="{{ route('corrections.post', $doc) }}">@csrf<button type="submit" class="btn p">{{ __('Post') }}</button></form>
                 @else
-                    <form method="POST" action="{{ route('corrections.unpost', $doc) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while none of its devices was moved or used.') }}">↺ {{ __('Return to draft') }}</button></form>
+                    <form method="POST" action="{{ route('corrections.unpost', $doc) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while none of its devices was moved or used.') }}"><x-icon name="undo" size="15" /> {{ __('Return to draft') }}</button></form>
                 @endif
             @endcan
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('corrections.index') }}">← {{ __('Corrections') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('corrections.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Corrections') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['draft' => __('receipt.draft'), 'posted' => __('receipt.posted')]" :current="$doc->status" />
     @error('lines')<div class="card mb16 err-text">{{ $message }}</div>@enderror
 
     <div class="tbl mb16">

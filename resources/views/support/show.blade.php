@@ -18,7 +18,7 @@
             @if ($admin && $doc->status !== 'closed')
                 <form method="POST" action="{{ route('admin.support.close', $doc) }}">@csrf<button type="submit" class="btn">{{ __('Close request') }}</button></form>
             @endif
-            <a class="btn" href="{{ $admin ? route('admin.support.index') : route('support.index') }}">← {{ $admin ? __('Support requests') : __('Messages to Ventory') }}</a>
+            <a class="btn" href="{{ $admin ? route('admin.support.index') : route('support.index') }}"><x-icon name="arrow-left" size="15" /> {{ $admin ? __('Support requests') : __('Messages to Ventory') }}</a>
         </div>
     </div>
 

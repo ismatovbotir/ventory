@@ -15,14 +15,15 @@
                     <a class="btn" href="{{ route('consumable-receipts.edit', $receipt) }}">{{ __('Edit') }}</a>
                     <form method="POST" action="{{ route('consumable-receipts.post', $receipt) }}">@csrf<button type="submit" class="btn p">{{ __('Post') }}</button></form>
                 @elseif (! $receipt->sale)
-                    <form method="POST" action="{{ route('consumable-receipts.unpost', $receipt) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while the delivered quantities are still in that warehouse.') }}">↺ {{ __('Return to draft') }}</button></form>
+                    <form method="POST" action="{{ route('consumable-receipts.unpost', $receipt) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while the delivered quantities are still in that warehouse.') }}"><x-icon name="undo" size="15" /> {{ __('Return to draft') }}</button></form>
                 @endif
             @endcan
             @if ($receipt->sale && auth()->user()->can('stock.manage'))<a class="btn" href="{{ route('purchases.show', $receipt->sale) }}">{{ __('Incoming sale') }} {{ $receipt->sale->code() }}</a>@endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('consumable-receipts.index') }}">← {{ __('Consumable receipts') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('consumable-receipts.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Consumable receipts') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['draft' => __('receipt.draft'), 'posted' => __('receipt.posted')]" :current="$receipt->status" />
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
     @if ($receipt->isDraft())<p class="small muted no-print">{{ __('A draft: the quantities are not in stock until you post it.') }}</p>@endif

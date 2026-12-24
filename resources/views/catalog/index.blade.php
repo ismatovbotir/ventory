@@ -16,11 +16,11 @@
             <div class="sub">{{ $devices ? __('Equipment models your company uses, and how many units of each') : __('Products you sell. Serial numbers are entered in the sale document.') }}</div>
         </div>
         <div class="acts">
-            @if ($canManage)<button type="button" class="btn" data-open-modal="model-modal">＋ {{ __('Add model') }}</button>@endif
+            @if ($canManage)<button type="button" class="btn" data-open-modal="model-modal"><x-icon name="plus" size="15" /> {{ __('Add model') }}</button>@endif
             @if ($devices)
-            @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}">▦ {{ __('Print labels') }}</button>@endcan
-            @can('purchasing.manage')<button type="submit" form="catalog-pick" formaction="{{ route('tenders.create') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}">⚖ {{ __('Create tender') }}</button>@endcan
-            @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('stock.create') }}" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one model') }}">＋ {{ __('Receive devices') }} <span data-picked></span></button>@endcan
+            @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('labels.index') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}"><x-icon name="qr-code" size="15" /> {{ __('Print labels') }}</button>@endcan
+            @can('purchasing.manage')<button type="submit" form="catalog-pick" formaction="{{ route('tenders.create') }}" class="btn" data-needs-pick disabled title="{{ __('Tick at least one model') }}"><x-icon name="scale" size="15" /> {{ __('Create tender') }}</button>@endcan
+            @can('stock.manage')<button type="submit" form="catalog-pick" formaction="{{ route('stock.create') }}" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one model') }}"><x-icon name="plus" size="15" /> {{ __('Receive devices') }} <span data-picked></span></button>@endcan
             @endif
         </div>
     </div>
@@ -104,14 +104,14 @@
     @if ($devices)
     <div class="ov" id="devices-modal" hidden data-modal>
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="devices-title" style="width:900px">
-            <div class="mh"><h3 id="devices-title"></h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
+            <div class="mh"><h3 id="devices-title"></h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button></div>
             <div class="mb" id="devices-body" aria-live="polite"></div>
             <div class="mf">
                 <a class="btn" id="devices-all" style="margin-right:auto">{{ __('All devices') }} →</a>
                 <button type="button" class="btn" data-close-modal>{{ __('Close') }}</button>
                 @can('stock.manage')
                     <form id="devices-pick" method="GET" action="{{ route('labels.index') }}"></form>
-                    <button type="submit" form="devices-pick" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one device') }}">▦ {{ __('Print labels') }} <span data-picked></span></button>
+                    <button type="submit" form="devices-pick" class="btn p" data-needs-pick disabled title="{{ __('Tick at least one device') }}"><x-icon name="qr-code" size="15" /> {{ __('Print labels') }} <span data-picked></span></button>
                 @endcan
             </div>
         </div>
@@ -126,9 +126,9 @@
                 <div class="mh">
                     <h3 id="model-modal-title">{{ $form ? __('Edit model') : __('Add model') }}</h3>
                     @if ($form)
-                        <a class="btn sm" href="{{ route('catalog.index') }}" aria-label="{{ __('Close') }}">✕</a>
+                        <a class="btn sm" href="{{ route('catalog.index') }}" aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></a>
                     @else
-                        <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button>
+                        <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button>
                     @endif
                 </div>
                 <div class="mb">

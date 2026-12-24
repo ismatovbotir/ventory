@@ -7,11 +7,11 @@
     $items = $user->isSuperAdmin() ? [] : array_filter([
         ['company.edit', 'Company profile', 'building', 'owner'],
         ['users.index', 'Users and roles', 'user', 'team.manage'],
-        ['settings.index', 'Settings', '⚙', null],
-        ['support.index', 'Messages to Ventory', '✉', null, $unread],
+        ['settings.index', 'Settings', 'settings', null],
+        ['support.index', 'Messages to Ventory', 'mail', null, $unread],
         ['help.index', 'Instructions', 'help', 'owner'],
     ], fn ($i) => empty($i[3]) || (Gate::has($i[3]) ? $user->can($i[3]) : $user->hasRole($i[3])));
-    $icons = \App\Support\Icons::all();
+    $icons = \App\Support\Icons::all() + \App\Support\UiIcons::all();
 @endphp
 <div class="pmenu" data-pmenu>
     <button type="button" class="chip pmenu-btn" aria-haspopup="true" aria-expanded="false" aria-controls="pmenu-list">
@@ -44,7 +44,7 @@
         </div>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit"><span class="ic">⎋</span>{{ __('Logout') }}</button>
+            <button type="submit"><span class="ic"><x-icon name="logout" size="16" /></span>{{ __('Logout') }}</button>
         </form>
     </div>
 </div>

@@ -15,7 +15,7 @@
             <h1>{{ __('correction.'.$type) }}@if ($doc) {{ $doc->code() }} <span class="badge b-amb">{{ __('receipt.draft') }}</span>@endif</h1>
             <div class="sub">{{ $opening ? __('The devices you already have: each line is placed at a warehouse or a branch.') : __('Devices that are missing or no longer usable: each with a reason.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('corrections.index') }}">← {{ __('Corrections') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('corrections.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Corrections') }}</a></div>
     </div>
 
     @if ($opening && ! $doc)
@@ -60,7 +60,7 @@
                     <div class="fld"><label for="add-place">{{ __('Place') }}</label>
                         <select id="add-place"><option value=""></option>@foreach ($places as $group => $list)<optgroup label="{{ $group }}">@foreach ($list as $v => $n)<option value="{{ $v }}">{{ $n }}</option>@endforeach</optgroup>@endforeach</select></div>
                     <div class="fld"><label for="add-price">{{ __('Price per device') }}</label><input id="add-price" type="number" min="0" step="0.01" placeholder="{{ __('sum') }}"></div>
-                    <button type="button" class="btn p" id="add-lines">＋ {{ __('Add lines') }}</button>
+                    <button type="button" class="btn p" id="add-lines"><x-icon name="plus" size="15" /> {{ __('Add lines') }}</button>
                 </div>
                 <p class="small muted" style="margin:0 0 12px">{{ __('At a branch the device counts as installed; at a warehouse tick Faulty if it does not work. Press IDs on a line to type serial numbers or your ERP numbers.') }}</p>
                 <h3>{{ __('Lines') }} <span class="small muted" id="line-count"></span></h3>
@@ -90,7 +90,7 @@
                             tr.innerHTML = `<td></td><td><input type="hidden" data-n="asset_id" value="${esc(d.id)}"><b>${esc(d.model)}</b> <span class="mono small">${esc(d.serial ?? '')}</span>`
                                 + `<div class="small muted mono">${esc(d.inventory)} · ${esc(d.status)}</div></td><td>${esc(d.place ?? '—')}</td>`
                                 + `<td><input data-n="reason" value="${esc(r.reason)}" maxlength="500" placeholder="${esc(T.reason)}"></td>`
-                                + `<td><button type="button" class="btn sm" data-rm aria-label="${esc(T.remove)}">✕</button></td>`; };
+                                + `<td><button type="button" class="btn sm" data-rm aria-label="${esc(T.remove)}"><x-icon name="x" size="15" /></button></td>`; };
                         @json($init).forEach(row); renumber();
                         tb.addEventListener('click', e => { if (e.target.closest('[data-rm]')) { e.target.closest('tr').remove(); renumber(); } });
                         inp.addEventListener('keydown', async e => {
@@ -105,7 +105,7 @@
                 </script>
             @endif
 
-            <div class="acts" style="display:flex;gap:8px;margin-top:12px">
+            <div class="savebar">
                 <button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>
                 <button type="submit" name="save" value="post" class="btn p">{{ __('Post') }}</button>
             </div>

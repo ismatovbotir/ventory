@@ -9,9 +9,9 @@
             <div class="sub">{{ $branch->name }} · {{ __('Stick them at the place. Scanned with a phone, a code opens what is there and who is responsible; on Handover it chooses the place.') }}</div>
         </div>
         <div class="acts">
-            <button type="button" class="btn p" onclick="window.print()">⎙ {{ __('Print') }}</button>
+            <button type="button" class="btn p" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
             @if ($single)<a class="btn" href="{{ route('locations.codes', $branch) }}">{{ __('All') }}</a>@endif
-            <a class="btn" href="{{ route('locations.show', $branch) }}">← {{ $branch->name }}</a>
+            <a class="btn" href="{{ route('locations.show', $branch) }}"><x-icon name="arrow-left" size="15" /> {{ $branch->name }}</a>
         </div>
     </div>
 

@@ -33,7 +33,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const ov = [...document.querySelectorAll('[data-modal]')].find((m) => !m.hidden);
+    const ov = [...document.querySelectorAll('[data-modal]')].reverse().find((m) => !m.hidden); // the top one (a confirm over a form)
     if (ov) closeModal(ov);
 });
 document.querySelectorAll('[data-modal]:not([hidden])').forEach((ov) => ov.querySelector('input:not([type=hidden]), select')?.focus());
@@ -141,4 +141,96 @@ if (document.querySelector('[data-needs-pick][form]')) {
         }
     });
     window.fitBrands();
+}
+
+// "Saved" toast: goes away by itself, or on ✕.
+document.querySelectorAll('[data-toast]').forEach((toast) => {
+    const hide = () => toast.remove();
+    const timer = setTimeout(hide, 6000);
+    toast.addEventListener('mouseenter', () => clearTimeout(timer));
+    toast.querySelector('[data-toast-close]')?.addEventListener('click', hide);
+});
+
+// Search box in the top bar: "/" or Ctrl/Cmd+K puts the cursor there. While typing it offers the menu pages
+// that match (↑ ↓ and Enter open one); Enter without a choice searches the company's data on the server.
+{
+    const form = document.querySelector('[data-gsearch]');
+    if (form) {
+        const input = form.querySelector('input'), list = form.querySelector('.gsearch-list');
+        const pages = [...document.querySelectorAll('.side a[href]')].map((a) => {
+            const copy = a.cloneNode(true);
+            copy.querySelector('.cnt')?.remove();
+            const group = a.classList.contains('sub') ? a.closest('details')?.querySelector('summary')?.textContent.trim() : '';
+            return { label: (group ? `${group} › ` : '') + copy.textContent.trim(), href: a.href };
+        });
+        let picked = -1;
+        const rows = () => [...list.querySelectorAll('a')];
+        const mark = () => rows().forEach((r, i) => r.classList.toggle('on', i === picked));
+        const render = () => {
+            const q = input.value.trim().toLowerCase();
+            picked = -1;
+            const found = q ? pages.filter((p) => p.label.toLowerCase().includes(q)).slice(0, 7) : [];
+            list.replaceChildren(...found.map((p) => {
+                const a = document.createElement('a');
+                a.href = p.href;
+                a.textContent = p.label;
+                return a;
+            }));
+            list.hidden = !found.length;
+        };
+        input.addEventListener('input', render);
+        input.addEventListener('focus', render);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { list.hidden = true; input.blur(); return; }
+            if (list.hidden || !['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+            if (e.key === 'Enter') {
+                if (picked >= 0) { e.preventDefault(); window.location.href = rows()[picked].href; }
+                return;
+            }
+            e.preventDefault();
+            const n = rows().length;
+            picked = e.key === 'ArrowDown' ? (picked + 1) % n : (picked <= 0 ? n - 1 : picked - 1);
+            mark();
+        });
+        document.addEventListener('click', (e) => { if (!form.contains(e.target)) list.hidden = true; });
+        document.addEventListener('keydown', (e) => {
+            const typing = e.target.closest('input, textarea, select, [contenteditable]');
+            if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+                e.preventDefault();
+                input.focus();
+                input.select();
+            }
+        });
+    }
+}
+
+// Confirm before deleting (any form with _method=DELETE) or before a form marked data-confirm="question":
+// the layout's #confirm-modal asks; "yes" sends the form with the button that was pressed.
+{
+    const ov = document.getElementById('confirm-modal');
+    let waiting = null;
+    if (ov) {
+        document.addEventListener('submit', (e) => {
+            const form = e.target;
+            if (form.dataset.confirmed === '1') return;
+            const deletes = form.querySelector('input[name="_method"][value="DELETE" i]');
+            if (!deletes && form.dataset.confirm === undefined) return;
+            e.preventDefault();
+            waiting = { form, submitter: e.submitter };
+            ov.querySelector('[data-confirm-text]').textContent = form.dataset.confirm || ov.dataset.deleteText;
+            const yes = ov.querySelector('[data-confirm-yes]');
+            yes.textContent = deletes ? ov.dataset.deleteLabel : ov.dataset.yesLabel;
+            yes.classList.toggle('danger', !!deletes);
+            ov.hidden = false;
+            yes.focus();
+        }, true);
+        ov.querySelector('[data-confirm-yes]').addEventListener('click', () => {
+            if (!waiting) return;
+            const { form, submitter } = waiting;
+            waiting = null;
+            ov.hidden = true;
+            form.dataset.confirmed = '1';
+            form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+        });
+    }
 }

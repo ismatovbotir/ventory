@@ -14,7 +14,7 @@
             <h1>{{ $title }}</h1>
             <div class="sub">{{ $buying ? __('Sales that suppliers sent to your company. Accept one, and its devices and consumables are in your warehouse.') : __('Sell to a client on Ventory: enter the serial numbers and send the document. The client accepts or rejects it.') }}</div>
         </div>
-        @unless ($buying)<div class="acts"><a class="btn p" href="{{ route('sales.create') }}">＋ {{ __('New sale') }}</a></div>@endunless
+        @unless ($buying)<div class="acts"><a class="btn p" href="{{ route('sales.create') }}"><x-icon name="plus" size="15" /> {{ __('New sale') }}</a></div>@endunless
     </div>
 
     @if ($buying && \App\Services\TelegramBot::configured())

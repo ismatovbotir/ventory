@@ -10,7 +10,7 @@
             <div class="sub">{{ __('The client asks for services, the supplier answers with an agreement and prices, the client accepts.') }}</div>
         </div>
         @if (auth()->user()->holding->hasType('retail'))
-            <div class="acts"><a class="btn p" href="{{ route('agreements.create') }}">＋ {{ __('Request to a supplier') }}</a></div>
+            <div class="acts"><a class="btn p" href="{{ route('agreements.create') }}"><x-icon name="plus" size="15" /> {{ __('Request to a supplier') }}</a></div>
         @endif
     </div>
 

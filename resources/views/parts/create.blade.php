@@ -8,7 +8,7 @@
             <h1>{{ __('Replace part') }}</h1>
             <div class="sub">{{ $asset->product->name }} · <span class="mono">{{ $asset->serial ?? $asset->inventory_number }}</span></div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('stock.show', $asset) }}">← {{ __('Device') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('stock.show', $asset) }}"><x-icon name="arrow-left" size="15" /> {{ __('Device') }}</a></div>
     </div>
 
     <form method="POST" action="{{ route('parts.store', $asset) }}" class="card">

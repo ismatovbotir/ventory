@@ -17,15 +17,16 @@
                 @can('stocktake.count')<form method="POST" action="{{ route('stocktakes.submit', $doc) }}">@csrf<button type="submit" class="btn">{{ __('Send for review') }}</button></form>@endcan
             @endif
             @if ($doc->status === 'review')
-                @can('stocktake.finish')<form method="POST" action="{{ route('stocktakes.reopen', $doc) }}">@csrf<button type="submit" class="btn">↺ {{ __('Return to counting') }}</button></form>@endcan
+                @can('stocktake.finish')<form method="POST" action="{{ route('stocktakes.reopen', $doc) }}">@csrf<button type="submit" class="btn"><x-icon name="undo" size="15" /> {{ __('Return to counting') }}</button></form>@endcan
             @endif
             @if (! $doc->isFinished())
                 @can('stocktake.finish')<form method="POST" action="{{ route('stocktakes.finish', $doc) }}" id="finish-form">@csrf<input type="hidden" name="reviewed" value="1"><button type="submit" class="btn p">{{ __('Finish count') }}</button></form>@endcan
             @endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('stocktakes.index') }}">← {{ __('Inventory count') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('stocktakes.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Inventory count') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['counting' => __('stocktake.counting'), 'review' => __('stocktake.review'), 'finished' => __('stocktake.finished')]" :current="$doc->status" />
     @foreach (['finish', 'assets'] as $field)@error($field)<div class="flash err">{{ $message }}</div>@enderror @endforeach
 
     @if ($doc->correction)

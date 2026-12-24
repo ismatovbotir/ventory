@@ -52,9 +52,9 @@
                         @if ($canScan)
                             <td class="no-print" style="text-align:right">
                                 @if ($item->scanned_at)
-                                    <form method="POST" action="{{ route('stocktakes.undo', [$doc, $item]) }}" data-scan>@csrf @method('DELETE')<button type="submit" class="btn sm" title="{{ __('Take back') }}" aria-label="{{ __('Take back') }}">✕</button></form>
+                                    <form method="POST" action="{{ route('stocktakes.undo', [$doc, $item]) }}" data-scan>@csrf @method('DELETE')<button type="submit" class="btn sm" title="{{ __('Take back') }}" aria-label="{{ __('Take back') }}"><x-icon name="x" size="15" /></button></form>
                                 @elseif ($key === 'missing')
-                                    <form method="POST" action="{{ route('stocktakes.scan', $doc) }}" data-scan>@csrf<input type="hidden" name="item" value="{{ $item->id }}"><button type="submit" class="btn sm">✓ {{ __('Seen') }}</button></form>
+                                    <form method="POST" action="{{ route('stocktakes.scan', $doc) }}" data-scan>@csrf<input type="hidden" name="item" value="{{ $item->id }}"><button type="submit" class="btn sm"><x-icon name="check" size="15" /> {{ __('Seen') }}</button></form>
                                 @endif
                             </td>
                         @endif

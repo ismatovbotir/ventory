@@ -11,8 +11,8 @@
         <div class="acts no-print">
             @if ($sale->stockReceipt)<a class="btn" href="{{ route('receipts.show', $sale->stockReceipt) }}">{{ __('Receipt document') }}</a>@endif
             @if ($sale->consumableReceipt)<a class="btn" href="{{ route('consumable-receipts.show', $sale->consumableReceipt) }}">{{ __('Consumable receipt') }}</a>@endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('purchases.index') }}">← {{ __('Incoming sales') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('purchases.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Incoming sales') }}</a>
         </div>
     </div>
 

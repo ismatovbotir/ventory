@@ -92,7 +92,7 @@ class Icons
     /** A complete SVG document for one icon. */
     public static function svg(string $name, int $size = 24, string $extra = ''): string
     {
-        $inner = self::all()[$name] ?? self::all()['box'];
+        $inner = self::all()[$name] ?? UiIcons::all()[$name] ?? self::all()['box']; // interface icons are a separate set
 
         return '<svg xmlns="http://www.w3.org/2000/svg" width="'.$size.'" height="'.$size.'" '.self::ATTRIBUTES.($extra ? ' '.$extra : '').'>'.$inner.'</svg>';
     }

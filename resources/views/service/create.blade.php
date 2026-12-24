@@ -8,7 +8,7 @@
             <h1>{{ __('New request') }}</h1>
             <div class="sub">{{ __('Send a device to a supplier') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('service.index') }}">← {{ __('Back') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('service.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Back') }}</a></div>
     </div>
 
     @if ($links->isEmpty())

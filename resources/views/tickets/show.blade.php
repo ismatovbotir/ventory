@@ -11,7 +11,7 @@
                 @if ($ticket->priority === 'high')<span class="badge b-red">{{ __('priority.high') }}</span>@endif</h1>
             <div class="sub">{{ __('ticket.type.'.$ticket->type) }} · <x-place-link :location="$ticket->branch" />@if ($ticket->warehouse) → <x-place-link :location="$ticket->warehouse" />@endif · {{ $ticket->created_at->format('d.m.Y H:i') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('tickets.index') }}">← {{ __('Tickets') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('tickets.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Tickets') }}</a></div>
     </div>
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
@@ -89,7 +89,7 @@
                 <div class="card mb16">
                     <h3>{{ __('Responsible') }}</h3>
                     @if ($ticket->assignee_id !== auth()->id() || $ticket->status === 'new')
-                        <form method="POST" action="{{ route('tickets.take', $ticket) }}" class="mb16">@csrf<button type="submit" class="btn p" style="width:100%">✋ {{ __('Take responsibility') }}</button></form>
+                        <form method="POST" action="{{ route('tickets.take', $ticket) }}" class="mb16">@csrf<button type="submit" class="btn p" style="width:100%"><x-icon name="user" size="15" /> {{ __('Take responsibility') }}</button></form>
                     @endif
                     <form method="POST" action="{{ route('tickets.assign', $ticket) }}" style="display:flex;gap:6px">
                         @csrf
@@ -154,7 +154,7 @@
                                     @foreach ($links as $l)<option value="{{ $l->id }}">{{ $l->centerName() }}</option>@endforeach
                                 </select>
                                 <label class="small" style="display:block;margin-bottom:8px"><input type="checkbox" name="is_warranty" value="1"> {{ __('Warranty repair') }}</label>
-                                <button type="submit" class="btn" style="width:100%">⚒ {{ __('Send to a supplier') }}</button>
+                                <button type="submit" class="btn" style="width:100%"><x-icon name="wrench" size="15" /> {{ __('Send to a supplier') }}</button>
                             </form>
                         @endif
                     </div>

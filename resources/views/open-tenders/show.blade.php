@@ -15,7 +15,7 @@
                 <a class="btn" href="{{ route('login') }}">{{ __('Login') }}</a>
                 <a class="btn p" href="{{ route('register', ['type' => 'supplier']) }}">{{ __('Register your company') }}</a>
             @endif
-            <a class="btn" href="{{ route('open-tenders.index') }}">← {{ __('Open tenders') }}</a>
+            <a class="btn" href="{{ route('open-tenders.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Open tenders') }}</a>
         </div>
     </div>
 

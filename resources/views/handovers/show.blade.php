@@ -16,10 +16,11 @@
             @if ($doc->isWaiting())
                 @can('handovers.manage')<form method="POST" action="{{ route('handovers.cancel', $doc) }}">@csrf<button type="submit" class="btn">{{ __('Cancel handover') }}</button></form>@endcan
             @endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('handovers.index') }}">← {{ __('Handover') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('handovers.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Handover') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['waiting' => __('handover.waiting'), 'confirmed' => __('handover.confirmed')]" :current="$doc->status" :end="__('handover.'.$doc->status)" />
 
     @if ($doc->isWaiting())
         <div class="card mb16 no-print">

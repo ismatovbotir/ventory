@@ -16,14 +16,15 @@
                     <form method="POST" action="{{ route('receipts.post', $receipt) }}">@csrf<button type="submit" class="btn p">{{ __('Post') }}</button></form>
                 @elseif (! $receipt->sale)
                     {{-- Only while its devices are untouched; later changes are new documents (Correction). --}}
-                    <form method="POST" action="{{ route('receipts.unpost', $receipt) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while none of its devices was moved or used.') }}">↺ {{ __('Return to draft') }}</button></form>
+                    <form method="POST" action="{{ route('receipts.unpost', $receipt) }}">@csrf<button type="submit" class="btn" title="{{ __('Possible only while none of its devices was moved or used.') }}"><x-icon name="undo" size="15" /> {{ __('Return to draft') }}</button></form>
                 @endif
             @endcan
             @if ($receipt->sale && auth()->user()->can('stock.manage'))<a class="btn" href="{{ route('purchases.show', $receipt->sale) }}">{{ __('Incoming sale') }} {{ $receipt->sale->code() }}</a>@endif
-            <button type="button" class="btn" onclick="window.print()">⎙ {{ __('Print') }}</button>
-            <a class="btn" href="{{ route('receipts.index') }}">← {{ __('Receipts') }}</a>
+            <button type="button" class="btn" onclick="window.print()"><x-icon name="printer" size="15" /> {{ __('Print') }}</button>
+            <a class="btn" href="{{ route('receipts.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Receipts') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['draft' => __('receipt.draft'), 'posted' => __('receipt.posted')]" :current="$receipt->status" />
 
     <div class="card mb16">
         <div class="kv" style="margin:0">

@@ -8,7 +8,7 @@
             <h1>{{ $template->label() }}</h1>
             <div class="sub"><span class="mono">{{ $asset->serial }}</span> · {{ $asset->product->name }} · {{ $asset->placeName() }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('stock.show', $asset) }}">← {{ __('Back') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('stock.show', $asset) }}"><x-icon name="arrow-left" size="15" /> {{ __('Back') }}</a></div>
     </div>
 
     @if ($errors->has('photos'))

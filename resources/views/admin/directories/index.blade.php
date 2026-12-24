@@ -19,7 +19,7 @@
             <h1>{{ __($dir['title']) }}</h1>
             <div class="sub">{{ __('System directory, shared by all companies') }}</div>
         </div>
-        <div class="acts"><button type="button" class="btn p" data-open-modal="dir-modal">＋ {{ __('Add') }}</button></div>
+        <div class="acts"><button type="button" class="btn p" data-open-modal="dir-modal"><x-icon name="plus" size="15" /> {{ __('Add') }}</button></div>
     </div>
 
     <div>
@@ -138,7 +138,7 @@
             @endif
             <div class="mh">
                 <h3 id="dir-modal-title">{{ $form ? __('Edit') : __('Add') }} · {{ __($dir['title']) }}</h3>
-                <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button>
+                <button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button>
             </div>
             <div class="mb">
 

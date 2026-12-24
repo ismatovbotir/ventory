@@ -12,7 +12,7 @@
             @if ($item->official_name)<div class="sub">{{ __('Official name') }}: {{ $item->official_name }}</div>@endif
             @if ($item->codes())<div class="sub">@foreach ($item->codes() as $label => $code){{ $label }}: <span class="mono">{{ $code }}</span>@if (! $loop->last) · @endif @endforeach</div>@endif
         </div>
-        <div class="acts"><a class="btn" href="{{ route('consumables.index') }}">← {{ __('Consumables') }}</a></div>
+        <div class="acts"><a class="btn" href="{{ route('consumables.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Consumables') }}</a></div>
     </div>
 
     @if ($item->hasLabelView())

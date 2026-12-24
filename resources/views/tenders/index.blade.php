@@ -8,7 +8,7 @@
             <h1>{{ __('Tenders') }}</h1>
             <div class="sub">{{ __('Invite your suppliers to a tender, compare their offers and choose a supplier for each line.') }}</div>
         </div>
-        <div class="acts"><a class="btn p" href="{{ route('tenders.create') }}">＋ {{ __('New tender') }}</a></div>
+        <div class="acts"><a class="btn p" href="{{ route('tenders.create') }}"><x-icon name="plus" size="15" /> {{ __('New tender') }}</a></div>
     </div>
 
     <form method="GET" class="filters">

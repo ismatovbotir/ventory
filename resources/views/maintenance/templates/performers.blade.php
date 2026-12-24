@@ -15,8 +15,8 @@
             <div class="sub">{{ $template->intervalLabel() }}</div>
         </div>
         <div class="acts">
-            <a class="btn" href="{{ route('mtemplates.index') }}">← {{ __('Maintenance templates') }}</a>
-            @can('service.partners')<a class="btn" href="{{ route('agreements.create') }}">＋ {{ __('Request to a supplier') }}</a>@endcan
+            <a class="btn" href="{{ route('mtemplates.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Maintenance templates') }}</a>
+            @can('service.partners')<a class="btn" href="{{ route('agreements.create') }}"><x-icon name="plus" size="15" /> {{ __('Request to a supplier') }}</a>@endcan
         </div>
     </div>
     @error('agreement')<div class="flash err" role="alert">{{ $message }}</div>@enderror

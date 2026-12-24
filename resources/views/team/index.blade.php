@@ -10,7 +10,7 @@
             <h1>{{ __('Users and roles') }}</h1>
             <div class="sub">{{ __('Your team in :company', ['company' => $me->holding->name]) }}</div>
         </div>
-        <div class="acts"><button type="button" class="btn p" data-open-modal="member-modal">＋ {{ __('Add team member') }}</button></div>
+        <div class="acts"><button type="button" class="btn p" data-open-modal="member-modal"><x-icon name="plus" size="15" /> {{ __('Add team member') }}</button></div>
     </div>
 
     <div>

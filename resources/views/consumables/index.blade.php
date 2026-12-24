@@ -22,11 +22,11 @@
             <div class="sub">{{ $stock ? __('Labels, price tags, receipt paper and ribbons, counted in quantities') : __('Consumables you sell. Quantities are entered in the sale document.') }}</div>
         </div>
         <div class="acts">
-            @if ($canEdit)<button type="button" class="btn" data-open-modal="item-modal">＋ {{ __('Add item') }}</button>@endif
-            @if ($stock && auth()->user()->can('purchasing.manage'))<a class="btn" id="tender-btn" href="{{ route('tenders.create') }}">⚖ {{ __('Create tender') }}</a>@endif
-            @if ($canMove)<a class="btn p" id="receive-btn" href="{{ route('consumable-receipts.create') }}">⇣ {{ __('Receive consumables') }} <span data-picked-any></span></a>@endif
+            @if ($canEdit)<button type="button" class="btn" data-open-modal="item-modal"><x-icon name="plus" size="15" /> {{ __('Add item') }}</button>@endif
+            @if ($stock && auth()->user()->can('purchasing.manage'))<a class="btn" id="tender-btn" href="{{ route('tenders.create') }}"><x-icon name="scale" size="15" /> {{ __('Create tender') }}</a>@endif
+            @if ($canMove)<a class="btn p" id="receive-btn" href="{{ route('consumable-receipts.create') }}"><x-icon name="download" size="15" /> {{ __('Receive consumables') }} <span data-picked-any></span></a>@endif
             @if ($canMove && $counted->isNotEmpty() && $warehouses->isNotEmpty())
-                <button type="button" class="btn" id="move-btn" data-needs-pick disabled title="{{ __('Tick one item') }}">⇄ {{ __('Move or issue') }} <span data-picked></span></button>
+                <button type="button" class="btn" id="move-btn" data-needs-pick disabled title="{{ __('Tick one item') }}"><x-icon name="handover" size="15" /> {{ __('Move or issue') }} <span data-picked></span></button>
             @endif
         </div>
     </div>
@@ -107,7 +107,7 @@
             <form method="POST" action="{{ route('consumables.move') }}" class="modal cmove-form" role="dialog" aria-modal="true" aria-labelledby="move-title">
                 @csrf
                 <input type="hidden" name="_form" value="move">
-                <div class="mh"><h3 id="move-title">{{ __('Move or issue') }}</h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
+                <div class="mh"><h3 id="move-title">{{ __('Move or issue') }}</h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button></div>
                 <div class="mb">
                     <div class="row2">
                         <div class="fld">
@@ -172,7 +172,7 @@
                 @csrf
                 @if ($form) @method('PUT') @endif
                 <input type="hidden" name="_form" value="item">
-                <div class="mh"><h3 id="item-title">{{ $form ? __('Edit item') : __('Add item') }}</h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}">✕</button></div>
+                <div class="mh"><h3 id="item-title">{{ $form ? __('Edit item') : __('Add item') }}</h3><button type="button" class="btn sm" data-close-modal aria-label="{{ __('Close') }}"><x-icon name="x" size="15" /></button></div>
                 <div class="mb">
                     @include('partials.field', ['name' => 'name', 'label' => __('Name'), 'value' => old('name', $form?->name)])
                     {{-- The category (master list) decides the type, and so the size fields; the hidden type follows it. --}}

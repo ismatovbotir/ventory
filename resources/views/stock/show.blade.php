@@ -17,7 +17,7 @@
             @can('stock.manage')
                 <a class="btn" href="{{ route('labels.index', ['assets' => [$asset->id]]) }}">▦ {{ __('Print label') }}</a>
                 @if ($asset->label_token)
-                    <form method="POST" action="{{ route('labels.renew', $asset) }}" style="display:inline">@csrf<button type="submit" class="btn" title="{{ __('The old label stops working; print a new one.') }}">↻ {{ __('New QR code') }}</button></form>
+                    <form method="POST" action="{{ route('labels.renew', $asset) }}" style="display:inline">@csrf<button type="submit" class="btn" title="{{ __('The old label stops working; print a new one.') }}"><x-icon name="undo" size="15" /> {{ __('New QR code') }}</button></form>
                 @endif
             @endcan
             @can('handovers.manage')
@@ -27,9 +27,9 @@
                 @if (! in_array($asset->status, ['written_off', 'returned'], true))<a class="btn" href="{{ route('tickets.index', ['new' => 1, 'asset' => $asset->inventory_number]) }}">✉ {{ __('Report a problem') }}</a>@endif
             @endcan
             @can('parts.replace')
-                @if (! in_array($asset->status, ['written_off', 'returned'], true))<a class="btn" href="{{ route('parts.create', $asset) }}">⛭ {{ __('Replace part') }}</a>@endif
+                @if (! in_array($asset->status, ['written_off', 'returned'], true))<a class="btn" href="{{ route('parts.create', $asset) }}"><x-icon name="spare-part" size="15" /> {{ __('Replace part') }}</a>@endif
             @endcan
-            <a class="btn" href="{{ route('stock.index') }}">← {{ __('Serial stock') }}</a>
+            <a class="btn" href="{{ route('stock.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Serial stock') }}</a>
         </div>
     </div>
 
@@ -125,7 +125,7 @@
                     <input type="hidden" name="assets[]" value="{{ $asset->id }}">
                     <h3>{{ __('On-site check') }}</h3>
                     <p class="small muted">{{ __('Press when you see the device in its place.') }}</p>
-                    <button type="submit" class="btn p">✓ {{ __('Verify') }}</button>
+                    <button type="submit" class="btn p"><x-icon name="check" size="15" /> {{ __('Verify') }}</button>
                 </form>
             @endcan
         @endif

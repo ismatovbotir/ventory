@@ -92,8 +92,9 @@ class LocationsTest extends TestCase
 
     public function test_menu_sections_and_groups_fold(): void
     {
-        $this->get('/receipts')->assertOk()->assertSee('data-fold="Inventory" data-current', false)
-            ->assertSee('data-fold="Inventory/Receipts" data-current open', false)->assertSee('data-fold="Structure" >', false);
+        // Every section is open; the one with the current page is marked, so it can't stay folded.
+        $this->get('/receipts')->assertOk()->assertSee('data-fold="Inventory" data-current open', false)
+            ->assertSee('data-fold="Inventory/Receipts" data-current open', false)->assertSee('data-fold="Structure"  open', false);
     }
 
     public function test_region_and_city_follow_the_country(): void

@@ -24,12 +24,13 @@
                 @if ($offer->sale)
                     <a class="btn p" href="{{ route('sales.show', $offer->sale) }}">{{ __('Sale') }} {{ $offer->sale->code() }}</a>
                 @else
-                    @can('sales.manage')<form method="POST" action="{{ route('offers.sale', $offer) }}">@csrf<button type="submit" class="btn p">⇧ {{ __('Make a sale') }}</button></form>@endcan
+                    @can('sales.manage')<form method="POST" action="{{ route('offers.sale', $offer) }}">@csrf<button type="submit" class="btn p"><x-icon name="upload" size="15" /> {{ __('Make a sale') }}</button></form>@endcan
                 @endif
             @endif
-            <a class="btn" href="{{ route('offers.index') }}">← {{ __('Offers') }}</a>
+            <a class="btn" href="{{ route('offers.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Offers') }}</a>
         </div>
     </div>
+    <x-doc-steps :steps="['requested' => __('offer.requested'), 'offered' => __('offer.offered'), 'accepted' => __('offer.accepted')]" :current="$offer->status" :end="__('offer.'.$offer->status)" />
 
     @foreach ($errors->all() as $message)<div class="flash err">{{ $message }}</div>@endforeach
     @if (filled($req['comment']))<div class="card mb16"><h3>{{ __('Terms of the tender') }}</h3><div style="white-space:pre-line">{{ $req['comment'] }}</div></div>@endif
@@ -107,7 +108,7 @@
         </div>
 
         @if ($open)
-            <div class="acts">
+            <div class="savebar">
                 @if ($offer->status === 'requested')<button type="submit" name="save" value="draft" class="btn">{{ __('Save draft') }}</button>@endif
                 <button type="submit" name="save" value="send" class="btn p">{{ __('Send the offer') }}</button>
             </div>

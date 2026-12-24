@@ -11,7 +11,7 @@
             <div class="sub">{{ __('Requests from branches: device problems, consumables and new equipment') }}</div>
         </div>
         @can('tickets.open')
-            <div class="acts"><button type="button" class="btn p" data-open-modal="ticket-modal">＋ {{ __('New ticket') }}</button></div>
+            <div class="acts"><button type="button" class="btn p" data-open-modal="ticket-modal"><x-icon name="plus" size="15" /> {{ __('New ticket') }}</button></div>
         @endcan
     </div>
 

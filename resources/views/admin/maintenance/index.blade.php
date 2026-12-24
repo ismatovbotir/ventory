@@ -10,7 +10,7 @@
         </div>
         <div class="acts">
             <a class="btn" href="{{ route('admin.directories.index', ['type' => 'tools']) }}">{{ __('Test tools') }}</a>
-            <a class="btn p" href="{{ route('admin.maintenance.create') }}">＋ {{ __('New template') }}</a>
+            <a class="btn p" href="{{ route('admin.maintenance.create') }}"><x-icon name="plus" size="15" /> {{ __('New template') }}</a>
         </div>
     </div>
 
