@@ -10,6 +10,7 @@
             ['admin.tenants.index', 'Clients (tenants)', 'building'],
             ['admin.support.index', 'Support requests', '✉', null, [], \App\Models\SupportRequest::where('status', \App\Models\SupportRequest::NEW)->count()],
             ['admin.centers.index', 'Suppliers', 'wrench'],
+            ['admin.market.index', 'Marketplace', '🛒'],
             ['admin.translations.index', 'Translations', 'globe'],
             ['sec', 'Equipment'],
             ['admin.directories.index', 'Categories', 'box', null, ['type' => 'categories']],

@@ -8,7 +8,7 @@
     $lines = array_values(old('lines', $pr?->lines ?? $picked['lines'] ?? []));
     $goodsRows = array_values(old('goods', $pr?->goods ?? $picked['goods'] ?? []));
     $asked = old('services', collect($pr?->services ?? [])->map(fn ($s) => $s['product_id'].'|'.($s['service'] === 'repair' ? 'repair' : $s['maintenance_template_id']))->all());
-    $chosen = old('suppliers', $pr?->suppliers ?? []);
+    $chosen = old('suppliers', $pr?->suppliers ?? $picked['suppliers'] ?? []);
     $open = (bool) old('open', $pr?->open ?? false);
     // The tab to open: where an error is, else the first one with lines.
     $tab = $errors->has('goods') || $errors->has('goods.*') ? 'goods' : ($errors->has('services') || $errors->has('service_from') ? 'services'

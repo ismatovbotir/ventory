@@ -101,6 +101,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Marketplace
+    |--------------------------------------------------------------------------
+    |
+    | Listing products is free for the first months, counted from the day a
+    | company lists its first item; then the fee is per month (UZS). The super
+    | admin records payments (App\Services\Marketplace::pay()).
+    |
+    */
+
+    'market' => [
+        'free_months' => 6,
+        'monthly_fee' => 500000,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Development login
     |--------------------------------------------------------------------------
     |

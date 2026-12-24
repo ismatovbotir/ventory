@@ -6,6 +6,7 @@ use App\Models\Asset;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\Marketplace;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -72,6 +73,7 @@ class CatalogController extends Controller
     {
         Gate::authorize('catalog.manage');
         $product = Product::create($this->validated($request) + ['user_id' => $request->user()->id]);
+        $this->market($request, $product->on_market);
 
         return redirect()->route('catalog.index')->with('status', __('Model added: :name', ['name' => $product->name]));
     }
@@ -80,6 +82,7 @@ class CatalogController extends Controller
     {
         Gate::authorize('catalog.manage');
         $product->update($this->validated($request, $product));
+        $this->market($request, $product->on_market);
 
         return redirect()->route('catalog.index')->with('status', __('Saved.'));
     }
@@ -97,6 +100,14 @@ class CatalogController extends Controller
         return redirect()->route('catalog.index')->with('status', __('Deleted.'));
     }
 
+    /** The first item shown on the Marketplace starts the company's free period. */
+    private function market(Request $request, bool $listed): void
+    {
+        if ($listed) {
+            app(Marketplace::class)->listed($request->user()->holding);
+        }
+    }
+
     private function validated(Request $request, ?Product $product = null): array
     {
         $data = $request->validate([
@@ -110,6 +121,7 @@ class CatalogController extends Controller
             'warranty_months' => ['nullable', 'integer', 'min:0', 'max:240'],
             'min_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'resets_counter' => ['nullable', 'boolean'],
+            'on_market' => ['nullable', 'boolean'],
             'name' => ['required', 'string', 'max:255', Rule::unique('products')->where('holding_id', $request->user()->holding_id)->ignore($product?->id)],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
             // Only a brand the super admin ticked for the category; a model keeps the brand it already has.
@@ -124,6 +136,7 @@ class CatalogController extends Controller
             'description' => Product::mayClassify($request->user()) ? ['nullable', 'string', 'max:5000'] : ['exclude'],
         ] + Product::codeRules($request->user(), $product));
         $data += ['type' => $product?->type ?? Product::EQUIPMENT, 'resets_counter' => false];
+        $data['on_market'] = (bool) ($data['on_market'] ?? false);
 
         // Part fields are kept only for spare parts.
         return $data['type'] === Product::PART ? $data

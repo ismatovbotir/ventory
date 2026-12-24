@@ -21,13 +21,13 @@ class Product extends Model
 
     public const PART = 'part';
 
-    protected $fillable = ['holding_id', 'name', 'type', 'category_id', 'brand_id', 'part_number', 'gtin', 'official_name', 'description', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'price', 'warranty_months', 'resets_counter', 'min_stock', 'user_id'];
+    protected $fillable = ['holding_id', 'name', 'type', 'category_id', 'brand_id', 'part_number', 'gtin', 'official_name', 'description', 'erp_code', 'accounting_code', 'class_code', 'package_code', 'price', 'warranty_months', 'resets_counter', 'min_stock', 'on_market', 'user_id'];
 
     protected $attributes = ['type' => self::EQUIPMENT];
 
     protected function casts(): array
     {
-        return ['price' => 'decimal:2', 'resets_counter' => 'boolean', 'warranty_months' => 'integer', 'min_stock' => 'integer'];
+        return ['price' => 'decimal:2', 'resets_counter' => 'boolean', 'warranty_months' => 'integer', 'min_stock' => 'integer', 'on_market' => 'boolean'];
     }
 
     public function isPart(): bool

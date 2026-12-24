@@ -45,6 +45,7 @@ return new class extends Migration
             $table->foreignId('category_id')->nullable()->constrained(); // fits this equipment category; null = any device
             $table->foreignId('unit_id')->constrained();
             $table->string('sku')->nullable();
+            $table->boolean('on_market')->default(false); // shown to other companies on the Marketplace
             $table->string('official_name')->nullable(); // the name in accounting documents and invoices
             // The company's own codes for this item, and the codes only a supplier (company type "seller") enters.
             $table->string('erp_code', 100)->nullable();

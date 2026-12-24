@@ -11,6 +11,7 @@ use App\Models\LabelTemplate;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\ConsumableService;
+use App\Services\Marketplace;
 use App\Support\Visibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -84,6 +85,7 @@ class ConsumableController extends Controller
     {
         Gate::authorize('catalog.manage');
         $item = Consumable::create($this->validated($request) + ['user_id' => $request->user()->id]);
+        $this->market($request, $item->on_market);
 
         return redirect()->route('consumables.index')->with('status', __('Saved: :name', ['name' => $item->name]));
     }
@@ -92,6 +94,7 @@ class ConsumableController extends Controller
     {
         Gate::authorize('catalog.manage');
         $consumable->update($this->validated($request, $consumable));
+        $this->market($request, $consumable->on_market);
 
         return redirect()->route('consumables.index')->with('status', __('Saved: :name', ['name' => $consumable->name]));
     }
@@ -180,6 +183,14 @@ class ConsumableController extends Controller
         return $query;
     }
 
+    /** The first item shown on the Marketplace starts the company's free period. */
+    private function market(Request $request, bool $listed): void
+    {
+        if ($listed) {
+            app(Marketplace::class)->listed($request->user()->holding);
+        }
+    }
+
     private function validated(Request $request, ?Consumable $item = null): array
     {
         // The category (master list) decides the type; size fields depend on it: pieces (width × height, per roll) or a strip (width × length).
@@ -209,12 +220,15 @@ class ConsumableController extends Controller
             'unit_id' => ['required', 'integer', 'exists:units,id'],
             'sku' => ['nullable', 'string', 'max:100'],
             'min_stock' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
+            'on_market' => ['nullable', 'boolean'],
         ] + Consumable::codeRules($request->user(), $item));
 
         // Sizes come only from the super admin's "Consumable sizes"; an item keeps the size it already has.
         if (! $this->knownSize($data) && ! ($item && $this->sameSize($item, $data))) {
             throw ValidationException::withMessages(['size' => __('Choose a size. Need another size or type? Write to Ventory.')]);
         }
+
+        $data['on_market'] = (bool) ($data['on_market'] ?? false);
 
         return $data;
     }

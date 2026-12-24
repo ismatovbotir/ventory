@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\DirectoryController;
 use App\Http\Controllers\Admin\MaintenanceTemplateController as AdminMaintenance;
+use App\Http\Controllers\Admin\MarketController as AdminMarket;
 use App\Http\Controllers\Admin\ServiceCenterController as AdminCenters;
 use App\Http\Controllers\Admin\SupportController as AdminSupport;
 use App\Http\Controllers\Admin\TenantController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\MaintenanceTemplateController;
+use App\Http\Controllers\MarketController;
 use App\Http\Controllers\MovementController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\OpenTenderController;
@@ -127,6 +129,10 @@ Route::middleware('auth')->group(function () {
         // Service centers and what they repair: check and rank support (module 05).
         Route::get('/centers', [AdminCenters::class, 'index'])->name('centers.index');
         Route::put('/centers/coverage/{coverage}', [AdminCenters::class, 'level'])->name('centers.level');
+
+        // Marketplace: who lists items, free and paid periods, payments received (App\Services\Marketplace).
+        Route::get('/market', [AdminMarket::class, 'index'])->name('market.index');
+        Route::post('/market/{holding}/pay', [AdminMarket::class, 'pay'])->name('market.pay');
 
         // Interface texts in every language (override lang/*.json).
         Route::get('/translations', [TranslationController::class, 'index'])->name('translations.index');
@@ -272,6 +278,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/parts', [PartController::class, 'index'])->name('parts.index');
         Route::get('/stock/{asset}/replace', [PartController::class, 'create'])->name('parts.create');
         Route::post('/stock/{asset}/replace', [PartController::class, 'store'])->name('parts.store');
+
+        // Marketplace: other companies' listed models and consumables (decided 2026-12-23).
+        Route::get('/market', [MarketController::class, 'index'])->name('market.index');
 
         // Companies on Ventory, and the sellers a client chose.
         Route::get('/companies', [CompanyListController::class, 'index'])->name('companies.index');

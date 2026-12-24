@@ -27,11 +27,12 @@ use Illuminate\Validation\ValidationException;
  */
 class OfferService
 {
-    /** Suppliers on Ventory with an active connection to the chain: the ones it may ask. */
+    /** Suppliers the company may ask: those with an active connection to it, and those selling on the Marketplace. */
     public function suppliers(User $by): Collection
     {
         $ids = Holding::whereKey(ServiceLink::withoutGlobalScopes()->where('holding_id', $by->holding_id)->where('status', ServiceLink::ACTIVE)->whereNotNull('center_holding_id')->pluck('center_holding_id'))
-            ->where('status', Holding::ACTIVE)->pluck('id');
+            ->where('status', Holding::ACTIVE)->pluck('id')
+            ->merge(app(Marketplace::class)->sellers()->whereKeyNot($by->holding_id)->pluck('id'))->unique();
 
         return Company::withoutGlobalScope('tenant')->whereIn('holding_id', $ids)->oldest()->get(['holding_id', 'name'])->unique('holding_id')->sortBy('name')
             ->mapWithKeys(fn (Company $c) => [$c->holding_id => $c->name]);

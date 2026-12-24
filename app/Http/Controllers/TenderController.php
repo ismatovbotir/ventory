@@ -8,6 +8,7 @@ use App\Models\Consumable;
 use App\Models\Product;
 use App\Models\SupplierReview;
 use App\Models\Tender;
+use App\Services\Marketplace;
 use App\Services\OfferService;
 use App\Services\ServiceAgreements;
 use Illuminate\Http\RedirectResponse;
@@ -155,14 +156,29 @@ class TenderController extends Controller
             'consumableCategories' => Category::consumableTree(),
             'brands' => Brand::withCategories(),
             'options' => app(ServiceAgreements::class)->options($request->user()->holding_id),
-            // "Create tender" on the Model catalog or Consumables: the ticked items as the first rows.
-            'picked' => $pr ? null : [
+            // "Ask for a quote" on the Marketplace: that item, to that seller only.
+            'picked' => $pr ? null : $this->fromMarket($request) ?? [
+                // "Create tender" on the Model catalog or Consumables: the ticked items as the first rows.
                 'lines' => Product::whereKey((array) $request->query('products', []))->orderBy('name')->get()
                     ->map(fn ($p) => ['description' => $p->name, 'category_id' => $p->category_id, 'brand_id' => $p->brand_id, 'quantity' => 1])->all(),
                 'goods' => Consumable::whereKey((array) $request->query('consumables', []))->orderBy('name')->get()
                     ->map(fn ($c) => ['description' => $c->name, 'consumable_category_id' => $c->consumable_category_id, 'quantity' => ''])->all(),
             ],
         ]);
+    }
+
+    /** A tender draft from a Marketplace item ("p:<id>" / "g:<id>"), or null. */
+    private function fromMarket(Request $request): ?array
+    {
+        $item = $request->filled('market') ? app(Marketplace::class)->item($request->user(), (string) $request->query('market')) : null;
+        if (! $item) {
+            return null;
+        }
+        $description = trim($item->name."\n".($item instanceof Product ? $item->description : ''));
+
+        return $item instanceof Product
+            ? ['lines' => [['description' => $description, 'category_id' => $item->category_id, 'brand_id' => $item->brand_id, 'quantity' => 1]], 'goods' => [], 'suppliers' => [$item->holding_id]]
+            : ['lines' => [], 'goods' => [['description' => $description, 'consumable_category_id' => $item->consumable_category_id, 'quantity' => '']], 'suppliers' => [$item->holding_id]];
     }
 
     private function buyer(Request $request): void

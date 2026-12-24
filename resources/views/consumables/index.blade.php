@@ -74,7 +74,7 @@
                     <tr>
                         <td><input type="checkbox" name="items[]" value="{{ $item->id }}" aria-label="{{ $item->name }}"></td>
                         <td>@if ($item->hasLabelView())<x-label-view :width="$item->width_mm" :height="$item->height_mm" :columns="$item->columns" :type="$item->type" :mark="$item->mark" :mark-mm="$item->mark_mm" :length="$item->length_m" max="56" style="float:left;margin-right:10px" />@endif
-                            <a class="b" href="{{ route('consumables.show', $item) }}">{{ $item->name }}</a>
+                            <a class="b" href="{{ route('consumables.show', $item) }}">{{ $item->name }}</a>@if ($item->on_market) <span class="badge b-blue">{{ __('On Marketplace') }}</span>@endif
                             <div class="small muted">{{ $item->typeLabel() }}@if ($item->sizeLabel()) · {{ $item->sizeLabel() }}@endif @if ($item->sku) · <span class="mono">{{ $item->sku }}</span>@endif
                                 @if ($item->official_name)<br>{{ __('Official name') }}: {{ $item->official_name }}@endif
                                 @foreach ($item->codes() as $label => $code)<br>{{ $label }}: <span class="mono">{{ $code }}</span>@endforeach</div></td>
@@ -238,6 +238,7 @@
                     </div>
                     @include('partials.field', ['name' => 'sku', 'label' => __('Article / SKU'), 'value' => old('sku', $form?->sku), 'optional' => true])
                     @include('partials.item-codes')
+                    <div class="fld">@include('partials.market-tick')</div>
                     <div class="fld">
                         <label for="category_id">{{ __('Fits category') }}</label>
                         <select id="category_id" name="category_id">

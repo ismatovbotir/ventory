@@ -3,6 +3,8 @@
 @section('title', __('guide.title'))
 
 @php($sections = trans('guide.sections'))
+{{-- The Marketplace terms come from config/ventory.php. --}}
+@php(array_walk_recursive($sections, fn (&$text) => $text = is_string($text) ? strtr($text, [':months' => \App\Services\Marketplace::freeMonths(), ':fee' => number_format(\App\Services\Marketplace::fee(), 0, '.', ' ')]) : $text))
 
 @section('content')
     <div class="ph">

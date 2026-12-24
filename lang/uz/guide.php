@@ -179,7 +179,7 @@ return [
         'sales' => [
             'title' => '18. Sotuv va xaridlar',
             'steps' => [
-                'Taʼminotchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Sotish uchun «Taʼminotchi» kompaniya turi kerak.',
+                'Taʼminotchi va mijoz sotuvni Ventory ichida rasmiylashtirishi mumkin; ikkalasi ham tasdiqlangan kompaniya boʻlishi kerak. Har bir kompaniya sota oladi.',
                 'Sotish: mahsulotlaringizni <b>Modellar katalogi</b> va <b>Sarf materiallari</b>ga qoʻshing; har bir modelni <b>Texnik parametrlar</b> maydonida tasvirlang, mijozlaringiz uni sotuvda koʻradi. Qurilmalarni qabul qilmaysiz: seriya raqamlarini sotuvning oʻzida kiriting. <b>Sotuv hujjatlari</b>ni oching, <b>Yangi sotuv</b> tugmasini bosing va <b>Mijoz</b>ni tanlang: roʻyxatda faqat sizga ulangan kompaniyalar bor (<b>Kompaniyalar</b> sahifasida <b>Ulanish</b>, keyin siz qabul qilasiz).',
                 'Model va sonini qoʻshing, har bir qatorda <b>Seriya raqamlari</b>ni bosib, ularni skanerlang. Sarf materiallarini soni bilan qoʻshing. <b>Mijozga yuborish</b>ni bosing; mijoz javob bermaguncha <b>Sotuvni qaytarib olish</b> uni yana qoralama qiladi.',
                 'Tenderlar: <b>Tenderlar</b>da <b>Yangi tender</b>ni bosing (yoki <b>Modellar katalogi</b> yoki <b>Sarf materiallari</b>da pozitsiyalarni belgilab <b>Tender yaratish</b>ni bosing). Kerakli modellar va sarf materiallarini yozing, oʻrnatilgan qurilmalar uchun <b>Xizmatlar</b>ni (texnik xizmat, taʼmir) muddati bilan belgilang, <b>Tender shartlari</b>ni yozing, taʼminotchilarni belgilang va <b>Taʼminotchilarga yuborish</b>ni bosing. Har bir taʼminotchi oʻzining <b>Tenderlar</b> boʻlimida oʻz mahsulotlari va QQS bilan ikki narx bilan javob beradi: u taklif qilgan barcha qatorlarni olsangiz — biri, ayrimlarini olsangiz — ikkinchisi; soʻralganidan boshqa model <b>oʻrinbosar</b> deb belgilanadi. Tenderni ochib takliflarni yonma-yon solishtiring, har bir qatorda bitta taʼminotchi ostida <b>Tanlash</b>ni va <b>Tanlangan qatorlarni qabul qilish</b>ni bosing. Tanlangan xizmatlar darhol servis shartnomasiga aylanadi; tovarlar uchun taʼminotchi <b>Sotuv yaratish</b>ni bosadi, seriya raqamlarini kiritadi va sizga yuboradi. Sotuv qabul qilingach, taʼminotchini <b>Kompaniyalar</b>da (<b>Reyting</b>) baholashingiz mumkin: 1–5 yulduz va boshqa xaridorlar koʻradigan izoh. Saytdagi <b>Ochiq tenderlar</b> sahifasida kompaniya nomisiz eʼlon qilish uchun <b>Istalgan yetkazib beruvchi (ochiq tender)</b> ni tanlang: istalgan tasdiqlangan yetkazib beruvchi javob bera oladi, siz tanlagani sizga ulanadi.',
@@ -187,6 +187,15 @@ return [
                 'Xato bormi? Sababini yozing va <b>Rad etish</b>ni bosing. Sotuvchi hujjatni tuzatib, qayta yuboradi.',
             ],
             'tip' => 'Qabul qilish yakuniy: kirimni qoralamaga qaytarib boʻlmaydi. Avval seriya raqamlarini kelgan yuk bilan solishtiring.',
+        ],
+        'market' => [
+            'title' => '19. Marketpleys',
+            'steps' => [
+                'Sotish: <b>Modellar katalogi</b> yoki <b>Sarf materiallari</b>da mahsulotni oching va <b>Marketpleysda koʻrsatish</b> belgisini qoʻying. Boshqa kompaniyalar uni kategoriya boʻyicha topadi; ular nomi, kategoriyasi, brendi va <b>Texnik parametrlar</b>ini, kompaniyangiz nomi, hududi va reytingini koʻradi, narx va qoldiqni hech qachon koʻrmaydi.',
+                'Birinchi mahsulotingizdan boshlab :months oy bepul, keyin oyiga :fee soʻm. <b>Marketpleys</b> mahsulotlaringiz qachongacha koʻrinishini koʻrsatadi. Toʻlash uchun <b>Ventory’ga yozish</b>dan foydalaning; muddat tugasa, toʻlaguningizcha mahsulotlaringiz yashiriladi (belgi saqlanadi).',
+                'Xarid: <b>Marketpleys</b>ni oching (<b>Hamkorlar</b> boʻlimida), <b>Uskunalar</b> yoki <b>Sarf materiallari</b> va kategoriyani tanlang yoki qidiring. <b>Narx soʻrash</b>ni bosing: shu mahsulot va shu sotuvchi tanlangan tender ochiladi; miqdorni kiriting va <b>Taʼminotchilarga yuborish</b>ni bosing.',
+            ],
+            'tip' => 'Narxlarni solishtirish uchun shu tenderga boshqa taʼminotchilarni ham qoʻshishingiz mumkin.',
         ],
     ],
 ];

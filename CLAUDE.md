@@ -236,6 +236,13 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - For goods the supplier presses **Make a sale**: a draft sale with one device line per unit and the agreed prices (`offers.sale_id`); serials are entered there.
 - All rules are in `App\Services\OfferService`. Telegram: types `tender` and `offer` (state = the offer's status and version). Not built yet: the API.
 
+## Marketplace
+- Decided 2026-12-23 (`docs/decisions/2026-12-23-marketplace-listings.md`; replaces the old supplier directory idea). All rules in `App\Services\Marketplace`.
+- A company ticks **Show on Marketplace** on a Model catalog item or consumable (`on_market`, `partials/market-tick`). Other approved, visible companies browse them at `/market` (Partners → Marketplace, signed-in only): Equipment / Consumables tabs, category tree with counts, search, region. Never prices or stock; a company doesn't see its own.
+- **Ask for a quote** (`purchasing.manage`) opens `/tenders/create?market=p:<id>|g:<id>`: that item as the line, that seller chosen. `OfferService::suppliers()` includes every active Marketplace seller, connected or not.
+- Fee: free `ventory.market.free_months` (6) from the first listed item (`holdings.market_from`, set by `listed()`), then `monthly_fee` (500 000 UZS). The super admin records payments on `/admin/market` (`pay()`, `market_payments` immutable, moves `holdings.market_paid_until`). After the period the items are hidden, still ticked (`sellers()`, `active()`).
+- The guide's `:months` and `:fee` are filled from the config (`help/owner.blade.php`).
+
 ## Telegram bot
 - `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.
 - A user connects on Company profile or Incoming sales: `TelegramLink::url()` makes a one-time code (15 minutes) for `t.me/<bot>?start=…`; the webhook `POST /api/telegram/webhook` (secret header) saves `users.telegram_chat_id`. `/stop` or a blocked bot disconnects. Private chats only.

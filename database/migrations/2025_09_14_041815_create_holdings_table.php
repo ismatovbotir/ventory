@@ -20,6 +20,9 @@ return new class extends Migration
             $table->boolean('handover_badge')->default(false); // handovers wait for the person's badge; off = done when saved
             $table->boolean('hidden')->default(false); // other companies don't find it in the lists; existing partners still work with it
             $table->string('telegram_group_id', 32)->nullable(); // the team's Telegram group
+            // Marketplace (App\Services\Marketplace): free for the first months from the first listed item, then paid per month.
+            $table->date('market_from')->nullable();
+            $table->date('market_paid_until')->nullable();
             $table->json('telegram_alerts')->nullable(); // message type => recipients (App\Services\CompanyAlerts); null = the owner gets all
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();

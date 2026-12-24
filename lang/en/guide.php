@@ -184,7 +184,7 @@ return [
         'sales' => [
             'title' => '18. Sales and purchases',
             'steps' => [
-                'A supplier and its client can do a sale inside Ventory; both must be approved companies. Selling needs the company type “Supplier”.',
+                'A supplier and its client can do a sale inside Ventory; both must be approved companies. Every company may sell.',
                 'Selling: add what you sell to <b>Model catalog</b> and <b>Consumables</b>; describe each model in <b>Technical parameters</b>, and your clients see it in the sale. You don’t receive devices: enter the serial numbers in the sale itself. Open <b>Sales documents</b>, press <b>New sale</b> and choose the <b>Client</b>: only companies connected to you are listed (<b>Connect</b> on <b>Companies</b>, then you accept).',
                 'Add models and quantities, press <b>Serial numbers</b> on each line and scan them. Add consumables by quantity. Press <b>Send to the client</b>; until the client answers, <b>Take back the sale</b> makes it a draft again.',
                 'Tenders: on <b>Tenders</b> press <b>New tender</b> (or tick items in <b>Model catalog</b> or <b>Consumables</b> and press <b>Create tender</b>). List the models and consumables you need, tick the <b>Services</b> (maintenance, repair) for your installed devices with their period, write the <b>Terms of the tender</b>, tick the suppliers and press <b>Send to the suppliers</b>. Each supplier answers under its own <b>Tenders</b> with its products and two prices with VAT: one if you take all the lines it offered, one if you take only some; another model than asked is marked <b>substitute</b>. Open the tender to compare the offers side by side, press <b>Choose</b> under one supplier on each line and <b>Accept the chosen lines</b>. Chosen services become a service agreement at once; for goods the supplier presses <b>Make a sale</b>, enters the serial numbers and sends it to you. After a sale is accepted you can rate the supplier on <b>Companies</b> (<b>Rating</b>): 1–5 stars and a comment that other buyers see. Choose <b>Any supplier (open tender)</b> to publish it on <b>Open tenders</b> on the site, without your company name: any approved supplier may answer, and the one you choose is connected to you.',
@@ -192,6 +192,15 @@ return [
                 'Something is wrong? Enter the reason and press <b>Reject</b>. The seller corrects the document and sends it again.',
             ],
             'tip' => 'Accepting is final: the receipt can’t go back to draft. Compare the serial numbers with the delivery first.',
+        ],
+        'market' => [
+            'title' => '19. Marketplace',
+            'steps' => [
+                'Selling: in <b>Model catalog</b> or <b>Consumables</b> open an item and tick <b>Show on Marketplace</b>. Other companies find it by category; they see its name, category, brand and <b>Technical parameters</b>, your company name, region and rating, never a price or stock.',
+                'The first :months months from your first item are free, then :fee UZS per month. <b>Marketplace</b> shows until when your items are shown. To pay, use <b>Write to Ventory</b>; when the period ends, your items are hidden (still ticked) until you pay.',
+                'Buying: open <b>Marketplace</b> (under <b>Partners</b>), choose <b>Equipment</b> or <b>Consumables</b> and a category, or search. Press <b>Ask for a quote</b>: a tender opens with that item and that seller chosen; set the quantity and press <b>Send to the suppliers</b>.',
+            ],
+            'tip' => 'You may add more suppliers to the same tender to compare their prices.',
         ],
     ],
 ];

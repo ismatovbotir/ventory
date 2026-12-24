@@ -118,7 +118,7 @@ textarea{width:100%;min-height:90px;resize:vertical}
 .barrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .barrow .n{width:160px;font-size:13px}
 .barrow .c{width:40px;text-align:right;font-weight:600}
-.tree a{display:flex;justify-content:space-between;padding:7px 10px;border-radius:7px;cursor:pointer;color:var(--text)}
+.tree a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;cursor:pointer;color:var(--text)}
 .tree a:hover{background:var(--grybg)}
 .tree-sec{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:12px 10px 4px}
 .spots{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.spots .x{border:0;background:none;cursor:pointer;color:inherit;padding:0 0 0 4px}
@@ -362,3 +362,7 @@ tr.spot td:first-child{padding-left:30px}
 .auth.front .btn.p{width:auto;padding:6px 12px}
 .auth.front .ph{margin-bottom:16px}
 .brand-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px}
+/* Marketplace cards */
+.market-item{display:flex;flex-direction:column;gap:4px}
+.market-item .seller{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.market-item .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}

@@ -67,7 +67,7 @@
                             @php($c = $counts[$product->id] ?? collect())
                             <tr>
                                 @if ($devices)<td><input type="checkbox" name="products[]" value="{{ $product->id }}" form="catalog-pick" aria-label="{{ $product->name }}"></td>@endif
-                                <td><span class="b">{{ $product->name }}</span>@if ($product->isPart()) <span class="badge b-acc">{{ __('Spare part') }}</span>@endif
+                                <td><span class="b">{{ $product->name }}</span>@if ($product->isPart()) <span class="badge b-acc">{{ __('Spare part') }}</span>@endif @if ($product->on_market) <span class="badge b-blue">{{ __('On Marketplace') }}</span>@endif
                                     @if ($product->official_name)<div class="small muted">{{ __('Official name') }}: {{ $product->official_name }}</div>@endif
                                     @if ($product->description)<details class="small muted"><summary>{{ __('Technical parameters') }}</summary><div style="white-space:pre-line">{{ $product->description }}</div></details>@endif
                                     @if ($product->part_number)<div class="small muted mono">{{ $product->part_number }}</div>@endif
@@ -177,6 +177,7 @@
                         </div>
                     @endif
                     @include('partials.item-codes')
+                    <div class="fld">@include('partials.market-tick')</div>
                     <div class="part-fields" @if ($type !== 'part') hidden @endif>
                         <div class="grid g3">
                             @include('partials.field', ['name' => 'price', 'label' => __('Price'), 'type' => 'number', 'step' => 'any', 'value' => old('price', $form?->price), 'optional' => true])
