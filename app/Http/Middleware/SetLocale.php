@@ -29,6 +29,11 @@ class SetLocale
         // Web: the language chosen in the switcher (session), else the
         // signed-in user's own language (users.locale), else Uzbek.
         // API (mobile app): the Accept-Language header, e.g. "uz" or "ru-RU".
+        // A guest's link may carry the language (?lang=ru): the public site's pages have one address per
+        // language, so search engines can index each (App\Support\Seo). It is kept like a switcher choice.
+        if ($request->hasSession() && ! $request->user() && in_array($request->query('lang'), self::VISIBLE, true)) {
+            $request->session()->put('locale', $request->query('lang'));
+        }
         $locale = $request->hasSession()
             ? $request->session()->get('locale', $request->user()?->locale ?? self::DEFAULT)
             : ($request->getPreferredLanguage(self::LOCALES) ?? self::DEFAULT);

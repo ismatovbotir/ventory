@@ -139,7 +139,7 @@ class InstalledBaseTest extends TestCase
 
         $this->actingAs($staff)->post('/stock/verify', ['assets' => [$this->unit('T1')->id]])->assertRedirect();
         $this->post('/stock/verify', ['assets' => [$this->unit('S1')->id]])->assertForbidden();
-        $this->get('/stock?status=installed')->assertSee('T1')->assertDontSee('S1');
+        $this->get('/stock?status=installed')->assertSee('>T1<', false)->assertDontSee('>S1<', false);
         $this->get('/stock')->assertOk()->assertSee('Chilonzor')->assertDontSee('Samarkand-1');
 
         $viewer = User::factory()->role(Role::VIEWER)->create(['holding_id' => $this->owner->holding_id]);

@@ -573,3 +573,5 @@ body.site{background:#fff}
 .site-foot .foot-end{padding-left:0;padding-right:0;max-width:1132px}
 .site .sw.site-page{padding-top:28px;padding-bottom:56px}
 div.kpi{cursor:default}div.kpi:hover{border-color:var(--line)}
+.share-img{display:block;max-height:140px;border:1px solid var(--line);border-radius:var(--rc);margin-bottom:8px}
+@media(max-width:560px){.site .shot th,.site .shot td{padding:8px 8px;font-size:12px}.site .shot td svg{display:none}}

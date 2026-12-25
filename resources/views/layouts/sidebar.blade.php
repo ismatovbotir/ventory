@@ -16,6 +16,7 @@
             ['sec', 'Public site'],
             ['admin.articles.index', 'Articles', 'file-text'],
             ['admin.site.index', 'Contacts and messages', 'send', null, [], \App\Models\ContactMessage::whereNull('handled_at')->count()],
+            ['admin.seo.edit', 'SEO settings', 'search'],
             ['sec', 'Equipment'],
             ['admin.directories.index', 'Categories', 'box', null, ['type' => 'categories']],
             ['admin.directories.index', 'Brands', 'tag', null, ['type' => 'brands']],

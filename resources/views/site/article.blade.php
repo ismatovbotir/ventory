@@ -2,6 +2,15 @@
 
 @section('title', $article->title)
 @section('description', $article->summary ?? $article->title)
+@if ($article->coverUrl()) @section('image', $article->coverUrl()) @endif
+@push('jsonld')
+    <script type="application/ld+json">{!! json_encode(array_filter([
+        '@context' => 'https://schema.org', '@type' => 'Article', 'headline' => $article->title, 'description' => $article->summary,
+        'inLanguage' => $article->locale, 'datePublished' => $article->published_at?->toAtomString(), 'dateModified' => $article->updated_at?->toAtomString(),
+        'image' => $article->coverUrl(), 'mainEntityOfPage' => route('site.article', $article->slug),
+        'publisher' => ['@type' => 'Organization', 'name' => 'Ventory', 'url' => route('site.home')],
+    ]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) !!}</script>
+@endpush
 
 {{-- One article. The text is plain text turned into paragraphs, headings and lists (App\Support\ArticleText). --}}
 @section('content')

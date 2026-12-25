@@ -17,8 +17,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ View::hasSection('title') ? trim(View::yieldContent('title')).' · ' : '' }}Ventory</title>
-    <meta name="description" content="@yield('description', __('Ventory tracks equipment by serial number across warehouses and branches: who is responsible, where it is, what was repaired and what needs buying.'))">
+    @include('site.head', ['seo' => \App\Support\Seo::head(View::hasSection('title') ? trim(View::yieldContent('title')) : null, View::hasSection('description') ? trim(View::yieldContent('description')) : null, View::hasSection('image') ? trim(View::yieldContent('image')) : null)])
+    @stack('jsonld')
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

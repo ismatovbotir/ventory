@@ -42,6 +42,7 @@ use App\Http\Controllers\RegionController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\ServiceAgreementController;
 use App\Http\Controllers\ServiceCenterController;
 use App\Http\Controllers\ServiceRequestController;
@@ -63,6 +64,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // The public site: home, Marketplace, Sellers, Articles, Contacts (App\Http\Controllers\SiteController).
+// For robots: what they may read, the list of public pages, and a plain summary for AI assistants.
+Route::middleware('throttle:120,1')->group(function () {
+    Route::get('/robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+    Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+    Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
+});
+
 Route::middleware('throttle:120,1')->name('site.')->group(function () {
     Route::get('/', [SiteController::class, 'home'])->name('home');
     Route::get('/marketplace', [SiteController::class, 'market'])->name('market');
@@ -155,6 +163,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/site', [AdminSite::class, 'index'])->name('site.index');
         Route::put('/site', [AdminSite::class, 'update'])->name('site.update');
         Route::post('/site/messages/{message}/handle', [AdminSite::class, 'handle'])->name('site.handle');
+        Route::get('/seo', [AdminSite::class, 'seo'])->name('seo.edit');
+        Route::put('/seo', [AdminSite::class, 'saveSeo'])->name('seo.update');
 
         // Interface texts in every language (override lang/*.json).
         Route::get('/translations', [TranslationController::class, 'index'])->name('translations.index');

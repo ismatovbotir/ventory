@@ -13,6 +13,10 @@ class SiteSettings
 {
     public const KEYS = ['phone', 'email', 'telegram', 'address', 'hours'];
 
+    /** SEO settings (/admin/seo, read by App\Support\Seo): home page title and description per language, robots, verification codes, share image. */
+    public const SEO = ['seo_title_uz', 'seo_title_ru', 'seo_title_en', 'seo_description_uz', 'seo_description_ru', 'seo_description_en',
+        'seo_index', 'seo_ai', 'seo_google', 'seo_yandex', 'seo_image'];
+
     private const CACHE = 'site.settings';
 
     /** @return array<string, ?string> every key, null when not set */
@@ -23,14 +27,23 @@ class SiteSettings
         return array_merge(array_fill_keys(self::KEYS, null), array_intersect_key($saved, array_flip(self::KEYS)));
     }
 
+    /** @return array<string, ?string> the SEO settings, null when not set */
+    public static function seo(): array
+    {
+        self::all(); // fills the cache
+        $saved = Cache::get(self::CACHE, []);
+
+        return array_merge(array_fill_keys(self::SEO, null), array_intersect_key($saved, array_flip(self::SEO)));
+    }
+
     public static function get(string $key): ?string
     {
         return self::all()[$key] ?? null;
     }
 
-    public static function save(array $values): void
+    public static function save(array $values, array $keys = self::KEYS): void
     {
-        foreach (self::KEYS as $key) {
+        foreach (array_intersect($keys, array_keys($values)) as $key) {
             $value = trim((string) ($values[$key] ?? ''));
             DB::table('site_settings')->updateOrInsert(['key' => $key], ['value' => $value === '' ? null : $value]);
         }
