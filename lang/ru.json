@@ -1665,5 +1665,7 @@
     "Repair requests in work: :count.": "Заявки на ремонт в работе: :count.",
     "Handovers waiting for confirmation: :count.": "Передачи, которые ждут подтверждения: :count.",
     "Draft receipts not posted: :count.": "Непроведённые черновики прихода: :count.",
-    "Inventory counts to finish: :count.": "Инвентаризации, которые нужно завершить: :count."
+    "Inventory counts to finish: :count.": "Инвентаризации, которые нужно завершить: :count.",
+    "Upload a logo": "Загрузить логотип",
+    "Change the logo": "Заменить логотип"
 }

@@ -1665,5 +1665,7 @@
     "Repair requests in work: :count.": "Repair requests in work: :count.",
     "Handovers waiting for confirmation: :count.": "Handovers waiting for confirmation: :count.",
     "Draft receipts not posted: :count.": "Draft receipts not posted: :count.",
-    "Inventory counts to finish: :count.": "Inventory counts to finish: :count."
+    "Inventory counts to finish: :count.": "Inventory counts to finish: :count.",
+    "Upload a logo": "Upload a logo",
+    "Change the logo": "Change the logo"
 }

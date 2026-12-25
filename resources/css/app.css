@@ -431,3 +431,23 @@ td .btn.sm+.btn.sm,td form+form,td .btn.sm+form{margin-left:2px}
 .doc-steps i{width:28px;height:2px;background:#dfe3e8;margin:0 8px}.doc-steps i.done{background:var(--acc)}
 @media print{.main>.tbl{max-height:none;overflow:visible}th{position:static}.savebar,.crumbs,.gsearch{display:none!important}}
 @media(max-width:900px){.gsearch{margin-left:0;width:auto;flex:1}.gsearch kbd{display:none}.main>.tbl{max-height:none}}
+/* Image picker (company logo): the preview on the left, the buttons beside it. */
+.logo-pick{flex-direction:row;gap:16px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.logo-box{width:96px;height:96px;flex-shrink:0;border:1px dashed #c5ccd6;border-radius:var(--r);background:var(--bg);display:grid;place-items:center;overflow:hidden}
+.logo-box img{max-width:100%;max-height:100%;object-fit:contain}
+.logo-box:has(img:not([hidden])){border-style:solid;background:#fff}
+.logo-empty{color:#98a2b3;display:grid}
+.logo-side{display:flex;flex-direction:column;gap:4px;min-width:0}
+.logo-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.logo-side{position:relative}
+.visually-hidden,.fld input.visually-hidden{position:absolute;left:0;top:0;width:1px;min-width:0;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.logo-pick:has(.visually-hidden:focus-visible) label.btn{outline:2px solid var(--acc);outline-offset:1px}
+fieldset:disabled .logo-acts{display:none}
+/* A wide list scrolled sideways keeps the columns that say which row it is: .pin (first), .pin-box (a 36px
+   checkbox column) and .pin-2 (the column after the checkbox). */
+table.nw .pin{position:sticky;left:0;z-index:1;background:#fff}
+table.nw th.pin{z-index:3;background:#f7f8fa}
+table.nw .pin-box{width:36px;min-width:36px;max-width:36px;padding-right:0}
+table.nw .pin-2{left:36px}
+table.nw tbody tr:hover>td.pin{background:#fafbfc}
+table.nw .pin:not(.pin-box){box-shadow:1px 0 0 var(--line)}

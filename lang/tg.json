@@ -1665,5 +1665,7 @@
     "Repair requests in work: :count.": "Дархостҳои таъмир дар кор: :count.",
     "Handovers waiting for confirmation: :count.": "Супориданҳое, ки тасдиқро интизоранд: :count.",
     "Draft receipts not posted: :count.": "Сиёҳнависҳои воридоти гузаронидонашуда: :count.",
-    "Inventory counts to finish: :count.": "Барӯйхатгириҳое, ки бояд анҷом дода шаванд: :count."
+    "Inventory counts to finish: :count.": "Барӯйхатгириҳое, ки бояд анҷом дода шаванд: :count.",
+    "Upload a logo": "Бор кардани логотип",
+    "Change the logo": "Иваз кардани логотип"
 }

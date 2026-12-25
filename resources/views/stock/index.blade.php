@@ -121,8 +121,8 @@
                 <table class="nw">
                     <thead>
                         <tr>
-                            @if ($canManage || $canVerify)<th style="width:32px"></th>@endif
-                            <th>{{ __('Serial number') }}</th><th>{{ __('Model') }}</th><th>{{ __('Status') }}</th><th>{{ __('Location') }}</th>
+                            @if ($canManage || $canVerify)<th class="pin pin-box"></th>@endif
+                            <th class="pin {{ $canManage || $canVerify ? 'pin-2' : '' }}">{{ __('Serial number') }}</th><th>{{ __('Model') }}</th><th>{{ __('Status') }}</th><th>{{ __('Location') }}</th>
                             <th>{{ __('Responsible person') }}</th><th>{{ __('Last verified') }}</th><th>{{ __('Last event') }}</th>
                         </tr>
                     </thead>
@@ -130,8 +130,8 @@
                         @forelse ($assets as $asset)
                             @php($last = $asset->movements->first())
                             <tr>
-                                @if ($canManage || $canVerify)<td><input type="checkbox" name="assets[]" value="{{ $asset->id }}" form="bulk" aria-label="{{ $asset->serial ?? $asset->inventory_number }}"></td>@endif
-                                <td><a class="mono b" href="{{ route('stock.show', $asset) }}">{{ $asset->serial ?? '—' }}</a><div class="small muted mono">{{ $asset->inventory_number }}</div></td>
+                                @if ($canManage || $canVerify)<td class="pin pin-box"><input type="checkbox" name="assets[]" value="{{ $asset->id }}" form="bulk" aria-label="{{ $asset->serial ?? $asset->inventory_number }}"></td>@endif
+                                <td class="pin {{ $canManage || $canVerify ? 'pin-2' : '' }}"><a class="mono b" href="{{ route('stock.show', $asset) }}">{{ $asset->serial ?? '—' }}</a><div class="small muted mono">{{ $asset->inventory_number }}</div></td>
                                 <td>{{ $asset->product->name }}<div class="small muted">{{ $asset->product->category?->label() }}</div></td>
                                 <td><span class="badge {{ \App\Models\Asset::BADGES[$asset->status] }}">{{ $asset->statusLabel() }}</span></td>
                                 <td>{{ $asset->placeName() }}@if ($asset->branch)<div class="small muted">{{ $asset->branch->region?->label() }}</div>@endif</td>

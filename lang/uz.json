@@ -1665,5 +1665,7 @@
     "Repair requests in work: :count.": "Ishdagi taʼmirlash arizalari: :count.",
     "Handovers waiting for confirmation: :count.": "Tasdiqni kutayotgan topshirishlar: :count.",
     "Draft receipts not posted: :count.": "Oʻtkazilmagan qoralama kirim hujjatlari: :count.",
-    "Inventory counts to finish: :count.": "Yakunlanishi kerak inventarizatsiyalar: :count."
+    "Inventory counts to finish: :count.": "Yakunlanishi kerak inventarizatsiyalar: :count.",
+    "Upload a logo": "Logotip yuklash",
+    "Change the logo": "Logotipni almashtirish"
 }

@@ -234,3 +234,30 @@ document.querySelectorAll('[data-toast]').forEach((toast) => {
         });
     }
 }
+
+// Image picker ([data-image-pick], the company logo): the chosen file is shown at once, before saving;
+// "Remove" clears it and ticks the hidden remove flag.
+document.querySelectorAll('[data-image-pick]').forEach((box) => {
+    const q = (name) => box.querySelector(`[data-image-${name}]`);
+    const [input, img, empty, remove, flag, label, name] = ['input', 'preview', 'empty', 'remove', 'flag', 'label', 'name'].map(q);
+    const show = (src) => {
+        img.hidden = !src;
+        empty.hidden = !!src;
+        remove.hidden = !src;
+        if (src) img.src = src;
+        label.textContent = src ? label.dataset.change : label.dataset.new;
+    };
+    input.addEventListener('change', () => {
+        const file = input.files[0];
+        if (!file) return;
+        flag.checked = false;
+        name.textContent = file.name;
+        show(URL.createObjectURL(file));
+    });
+    remove.addEventListener('click', () => {
+        input.value = '';
+        name.textContent = '';
+        flag.checked = true;
+        show('');
+    });
+});

@@ -28,17 +28,26 @@
         @method('PUT')
 
         <fieldset class="fields" @disabled(! $canEdit)>
-            @include('partials.field', ['name' => 'name', 'label' => __('Company name'), 'value' => old('name', $company->name)])
-            <div class="fld">
-                <label for="logo">{{ __('Logo') }} <span class="muted">({{ __('optional') }})</span></label>
-                <div style="display:flex;gap:12px;align-items:center">
-                    <x-logo :path="$company->logo" size="64" />
-                    <input id="logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp">
-                    @if ($company->logo)<label class="chk"><input type="checkbox" name="remove_logo" value="1"> {{ __('Remove') }}</label>@endif
+            {{-- Logo: a preview on the left, the buttons beside it; the chosen file is shown before saving (app.js, [data-image-pick]). --}}
+            <div class="fld wide logo-pick" data-image-pick>
+                <div class="logo-box" data-image-box>
+                    <img data-image-preview src="{{ $company->logo ? \App\Support\Logo::url($company->logo) : '' }}" alt="" @unless ($company->logo) hidden @endunless>
+                    <span class="logo-empty" data-image-empty @if ($company->logo) hidden @endif><x-icon name="building" size="28" /></span>
                 </div>
-                <span class="hint">{{ __('PNG or JPG. It is made small and shown on your sale documents, offers and in the companies list.') }}</span>
-                @error('logo')<span class="err-text">{{ $message }}</span>@enderror
+                <div class="logo-side">
+                    <div class="b">{{ __('Logo') }} <span class="muted" style="font-weight:400">({{ __('optional') }})</span></div>
+                    <span class="hint">{{ __('PNG or JPG. It is made small and shown on your sale documents, offers and in the companies list.') }}</span>
+                    <div class="logo-acts">
+                        <label class="btn sm" for="logo"><x-icon name="upload" size="15" /> <span data-image-label data-new="{{ __('Upload a logo') }}" data-change="{{ __('Change the logo') }}">{{ $company->logo ? __('Change the logo') : __('Upload a logo') }}</span></label>
+                        <button type="button" class="btn sm" data-image-remove @unless ($company->logo) hidden @endunless><x-icon name="x" size="15" /> {{ __('Remove') }}</button>
+                        <span class="small muted" data-image-name></span>
+                    </div>
+                    <input id="logo" class="visually-hidden" type="file" name="logo" accept="image/png,image/jpeg,image/webp" data-image-input>
+                    <input type="checkbox" name="remove_logo" value="1" hidden data-image-flag>
+                    @error('logo')<span class="err-text">{{ $message }}</span>@enderror
+                </div>
             </div>
+            @include('partials.field', ['name' => 'name', 'label' => __('Company name'), 'value' => old('name', $company->name)])
             <div class="row2">
                 @include('partials.field', ['name' => 'tax_id', 'label' => __('INN (STIR)'), 'value' => old('tax_id', $company->tax_id), 'hint' => __('9 digits, or a 14-digit PINFL')])
                 @include('partials.field', ['name' => 'brand', 'label' => __('Brand'), 'value' => old('brand', $company->brand), 'optional' => true])

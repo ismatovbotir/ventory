@@ -1665,5 +1665,7 @@
     "Repair requests in work: :count.": "Жұмыстағы жөндеуге өтінімдер: :count.",
     "Handovers waiting for confirmation: :count.": "Растауды күтіп тұрған тапсырулар: :count.",
     "Draft receipts not posted: :count.": "Өткізілмеген кіріс жобалары: :count.",
-    "Inventory counts to finish: :count.": "Аяқтайтын түгендеулер: :count."
+    "Inventory counts to finish: :count.": "Аяқтайтын түгендеулер: :count.",
+    "Upload a logo": "Логотип жүктеу",
+    "Change the logo": "Логотипті ауыстыру"
 }
