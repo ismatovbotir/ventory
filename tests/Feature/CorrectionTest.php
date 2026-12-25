@@ -143,19 +143,69 @@ class CorrectionTest extends TestCase
         $this->assertSame(Asset::INSTALLED, $w1->fresh()->status);
     }
 
-    public function test_lines_come_from_an_excel_or_csv_file(): void
+    public function test_opening_balance_is_loaded_from_a_file_with_matching_and_a_preview(): void
     {
-        $csv = "model;serial;inventory_number;place;responsible;price;faulty\nATOL 30F;IMP1;;Chilonzor;Aziz;100;\nUnknown;IMP2;INV-9;Central;;;да\nATOL 30F;IMP3;INV-9;Nowhere;Somebody Else;;да\n";
-        $this->post('/corrections/import', ['file' => UploadedFile::fake()->createWithContent('old.csv', $csv)])
-            ->assertRedirect('/corrections/create?type=opening')->assertSessionHasInput('lines')->assertSessionHasErrors('file');
-        $lines = session()->getOldInput('lines');
-        $this->assertCount(2, $lines); // the unknown model is skipped
-        $this->assertNull($lines[1]['employee_id']); // unknown person: chosen by hand
-        $this->assertStringContainsString('Somebody Else', session('errors')->first('file'));
-        $this->assertSame([$this->atol->id, 'IMP1', 'b:'.$this->branch->id, $this->aziz->id], [$lines[0]['product_id'], $lines[0]['serial'], $lines[0]['place'], $lines[0]['employee_id']]);
-        $this->assertSame(['INV-9', '', 1], [$lines[1]['inventory'], $lines[1]['place'], $lines[1]['faulty']]);
-        $this->get('/corrections/create?type=opening')->assertOk()->assertSee('IMP1');
+        $file = fn (string $csv) => ['file' => UploadedFile::fake()->createWithContent('old.csv', $csv)];
+        $this->get('/corrections/import')->assertOk()->assertSee('Opening balance from Excel')->assertSee('Check file');
         $this->get('/corrections/template')->assertOk();
+
+        // One device per row, several by quantity, Russian headers, unknown names and plain mistakes.
+        $csv = "Модель;Количество;Серийный номер;inventory_number;place;responsible;price;faulty\n"
+            ."ATOL 30F;;IMP1;;Chilonzor;Aziz;100;\n"           // 2 ready: one device at a branch with its person
+            ."atol 30f;3;;;Central;;1 500,50;\n"               // 3 ready: three devices by quantity
+            ."Old scale;2;;;Central;;;\n"                      // 4 unknown model
+            ."ATOL 30F;;IMP2;INV-9;Shop on the corner;;;да\n"  // 5 unknown place
+            ."ATOL 30F;;IMP3;;Central;Somebody Else;;\n"       // 6 unknown person
+            ."ATOL 30F;2;IMP4;;Central;;;\n"                   // 7 quantity with a serial
+            ."ATOL 30F;;IMP1;;Central;;abc;\n"                 // 8 repeated serial, bad price
+            ."ATOL 30F;0;;;;;;\n";                             // 9 bad quantity, no place
+        $this->post('/corrections/import', $file($csv))->assertRedirect('/corrections/import');
+        $this->assertSame(0, StockCorrection::count()); // nothing is saved by the upload
+        $page = $this->get('/corrections/import')->assertOk();
+        $page->assertSee('Ready: 2')->assertSee('Devices: 4')->assertSee('With errors: 6')
+            ->assertSee('Match the names')->assertSee('Old scale')->assertSee('Shop on the corner')->assertSee('Somebody Else')->assertSee('(empty)')
+            ->assertSee('Model not found in the catalog: Old scale')->assertSee('leave the quantity empty')->assertSee('Repeated in the file (line 2).')
+            ->assertSee('Price must be a number.')->assertSee('The quantity must be a whole number from 1 to 500.')
+            ->assertSee('Make a draft with 4 devices');
+
+        // One answer per name: the model, the place, nobody for the unknown person, and the empty place left out.
+        $this->post('/corrections/import/match', [
+            'model' => [['name' => 'Old scale', 'to' => $this->atol->id]],
+            'place' => [['name' => 'Shop on the corner', 'to' => 'w:'.$this->central->id], ['name' => '', 'to' => 'skip']],
+            'responsible' => [['name' => 'Somebody Else', 'to' => 'none']],
+        ])->assertRedirect('/corrections/import');
+        $this->post('/corrections/import/match', ['place' => [['name' => 'x', 'to' => 'w:01nope']]])->assertSessionHasErrors('place.0.to');
+        $this->get('/corrections/import')->assertSee('Ready: 5')->assertSee('Devices: 8')->assertSee('With errors: 2')->assertSee('Left out: 1')
+            ->assertDontSee('Model not found')->assertSee('Make a draft with 8 devices');
+
+        // The draft holds one line per device; rows with errors stay out; posting puts them in stock.
+        $this->post('/corrections/import/load')->assertRedirect();
+        $doc = StockCorrection::sole();
+        $this->assertSame([StockCorrection::OPENING, StockCorrection::DRAFT, 8], [$doc->type, $doc->status, count($doc->lines)]);
+        $lines = collect($doc->lines);
+        $this->assertSame(['b:'.$this->branch->id, $this->aziz->id, 100.0], [$lines->firstWhere('serial', 'IMP1')['place'], $lines->firstWhere('serial', 'IMP1')['employee_id'], (float) $lines->firstWhere('serial', 'IMP1')['price']]);
+        $this->assertSame(5, $lines->whereNull('serial')->count()); // 3 + 2 by quantity
+        $this->assertSame(1500.5, (float) $lines->whereNull('serial')->first()['price']);
+        $this->assertSame(['INV-9', 1, 'w:'.$this->central->id], [$lines->firstWhere('serial', 'IMP2')['inventory'], $lines->firstWhere('serial', 'IMP2')['faulty'], $lines->firstWhere('serial', 'IMP2')['place']]);
+        $this->assertNull($lines->firstWhere('serial', 'IMP3')['employee_id']);
+        $this->assertNull($lines->firstWhere('serial', 'IMP4'));
+        $this->get('/corrections/import')->assertSee('Check file'); // the file is forgotten
+        $this->post('/corrections/import/load')->assertNotFound();
+        $this->post("/corrections/{$doc->id}/post")->assertSessionHasNoErrors();
+        $this->assertSame(8, Asset::count());
+        $this->assertSame(Asset::INSTALLED, Asset::where('serial', 'IMP1')->value('status'));
+
+        // A second file: what is registered now is caught in the preview; another file can be uploaded instead.
+        $this->post('/corrections/import', $file("model;serial;inventory_number;place\nATOL 30F;IMP1;;Central\nATOL 30F;NEW1;INV-9;Central\n"))->assertRedirect();
+        $this->get('/corrections/import')->assertSee('Already registered.')->assertSee('This inventory number is already used.')->assertSee('Ready: 0');
+        $this->post('/corrections/import/load')->assertSessionHas('error');
+        $this->post('/corrections/import/forget')->assertRedirect('/corrections/import');
+        $this->post('/corrections/import', $file("model;serial\n"))->assertSessionHasErrors('file');
+
+        // Only who may correct stock; another company never sees this one's file.
+        $keeper = User::factory()->role(Role::WAREHOUSE)->create(['holding_id' => $this->owner->holding_id]);
+        $this->actingAs($keeper)->get('/corrections/import')->assertForbidden();
+        $this->actingAs($keeper)->post('/corrections/import', $file($csv))->assertForbidden();
     }
 
     public function test_permissions_and_tenancy(): void

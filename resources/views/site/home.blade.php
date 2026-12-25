@@ -146,8 +146,8 @@
         <section class="sec">
             <div class="sw">
                 <div class="sec-head">
-                    <h2>{{ __('Articles') }}</h2>
-                    <a href="{{ route('site.articles') }}" class="btn">{{ __('All articles') }} <x-icon name="chevron-right" size="15" /></a>
+                    <h2>{{ __('News') }}</h2>
+                    <a href="{{ route('site.articles') }}" class="btn">{{ __('All news') }} <x-icon name="chevron-right" size="15" /></a>
                 </div>
                 <div class="arts">
                     @foreach ($articles as $article)

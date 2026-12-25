@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', __('Articles'))
+@section('title', __('News'))
 
 {{-- Articles of the public site (/articles). Param: $articles (paginated). --}}
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ __('Articles') }}</h1>
+            <h1>{{ __('News') }}</h1>
             <div class="sub">{{ __('Guides and news shown on the public site. A draft is seen only here.') }}</div>
         </div>
         <div class="acts">
             <a href="{{ route('site.articles') }}" class="btn" target="_blank" rel="noopener">{{ __('View on the site') }}</a>
-            <a href="{{ route('admin.articles.create') }}" class="btn p"><x-icon name="plus" size="15" /> {{ __('Add article') }}</a>
+            <a href="{{ route('admin.articles.create') }}" class="btn p"><x-icon name="plus" size="15" /> {{ __('Add news') }}</a>
         </div>
     </div>
 
@@ -28,7 +28,7 @@
                         <td class="row-acts">@if ($a->isPublished())<a class="btn sm" href="{{ route('site.article', $a->slug) }}" target="_blank" rel="noopener">{{ __('View on the site') }}</a>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="empty">{{ __('No articles yet. Press Add article to write the first one.') }}</td></tr>
+                    <tr><td colspan="5" class="empty">{{ __('No news yet. Press Add news to write the first one.') }}</td></tr>
                 @endforelse
             </tbody>
         </table>

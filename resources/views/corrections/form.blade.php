@@ -15,19 +15,12 @@
             <h1>{{ __('correction.'.$type) }}@if ($doc) {{ $doc->code() }} <span class="badge b-amb">{{ __('receipt.draft') }}</span>@endif</h1>
             <div class="sub">{{ $opening ? __('The devices you already have: each line is placed at a warehouse or a branch.') : __('Devices that are missing or no longer usable: each with a reason.') }}</div>
         </div>
-        <div class="acts"><a class="btn" href="{{ route('corrections.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Corrections') }}</a></div>
+        <div class="acts">
+            @if ($opening && ! $doc)<a class="btn" href="{{ route('corrections.import') }}"><x-icon name="upload" size="15" /> {{ __('Load from Excel') }}</a>@endif
+            <a class="btn" href="{{ route('corrections.index') }}"><x-icon name="arrow-left" size="15" /> {{ __('Corrections') }}</a>
+        </div>
     </div>
 
-    @if ($opening && ! $doc)
-        <form method="POST" action="{{ route('corrections.import') }}" enctype="multipart/form-data" class="filters mb16">
-            @csrf
-            <span class="muted">{{ __('Fill from Excel or 1C:') }}</span>
-            <input type="file" name="file" accept=".xlsx,.csv" required>
-            <button type="submit" class="btn sm">{{ __('Load lines') }}</button>
-            <a class="small" href="{{ route('corrections.template') }}">{{ __('Download the template') }}</a>
-            @error('file')<span class="err-text">{{ $message }}</span>@enderror
-        </form>
-    @endif
 
     <form method="POST" action="{{ $doc ? route('corrections.update', $doc) : route('corrections.store') }}" id="corr">
         @csrf

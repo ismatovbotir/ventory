@@ -32,6 +32,8 @@ return new class extends Migration
             // Installed base (module 03): only while the unit is at a branch.
             $table->foreignUlid('employee_id')->nullable()->constrained(); // responsible person at the branch
             $table->date('installed_at')->nullable();
+            // Put into use: the first install date by itself, or typed on the device page. Depreciation starts the month after.
+            $table->date('in_use_from')->nullable();
             $table->timestamp('verified_at')->nullable(); // last on-site check
 
             $table->date('purchase_date')->nullable();

@@ -1,17 +1,17 @@
 @extends('layouts.app')
 
-@section('title', $article->exists ? __('Edit article') : __('Add article'))
+@section('title', $article->exists ? __('Edit news') : __('Add news'))
 
 {{-- Write or change an article of the public site. Param: $article. --}}
 @section('content')
     <div class="ph">
         <div>
-            <h1>{{ $article->exists ? __('Edit article') : __('Add article') }}
+            <h1>{{ $article->exists ? __('Edit news') : __('Add news') }}
                 @if ($article->exists)<span class="badge {{ $article->isPublished() ? 'b-grn' : 'b-amb' }}">{{ $article->isPublished() ? __('Published') : __('receipt.draft') }}</span>@endif</h1>
-            <div class="sub">{{ __('An article is written in one language and shown to readers of that language.') }}</div>
+            <div class="sub">{{ __('A news item is written in one language and shown to readers of that language.') }}</div>
         </div>
         <div class="acts">
-            <a href="{{ route('admin.articles.index') }}" class="btn"><x-icon name="arrow-left" size="15" /> {{ __('Articles') }}</a>
+            <a href="{{ route('admin.articles.index') }}" class="btn"><x-icon name="arrow-left" size="15" /> {{ __('News') }}</a>
             @if ($article->exists && $article->isPublished())<a href="{{ route('site.article', $article->slug) }}" class="btn" target="_blank" rel="noopener">{{ __('View on the site') }}</a>@endif
         </div>
     </div>
@@ -40,7 +40,7 @@
             <div class="fld">
                 <label for="summary">{{ __('Summary') }} <span class="muted">({{ __('optional') }})</span></label>
                 <textarea id="summary" name="summary" rows="2" maxlength="500">{{ old('summary', $article->summary) }}</textarea>
-                <span class="hint">{{ __('One or two sentences shown in the list of articles.') }}</span>
+                <span class="hint">{{ __('One or two sentences shown in the list of news.') }}</span>
                 @error('summary')<span class="err-text">{{ $message }}</span>@enderror
             </div>
             <div class="fld">
@@ -65,14 +65,14 @@
         <div class="savebar">
             <input type="hidden" name="published" value="0">
             <label class="chk"><input type="checkbox" name="published" value="1" @checked(old('published', $article->published_at !== null))> {{ __('Show on the public site') }}</label>
-            <button class="btn p"><x-icon name="check" size="15" /> {{ __('Save article') }}</button>
+            <button class="btn p"><x-icon name="check" size="15" /> {{ __('Save news') }}</button>
         </div>
     </form>
 
     @if ($article->exists)
         <form method="POST" action="{{ route('admin.articles.destroy', $article) }}" class="mt16">
             @csrf @method('DELETE')
-            <button class="btn">{{ __('Delete article') }}</button>
+            <button class="btn">{{ __('Delete news') }}</button>
         </form>
     @endif
 @endsection

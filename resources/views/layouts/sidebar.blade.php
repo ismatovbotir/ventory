@@ -14,7 +14,7 @@
             ['admin.market.index', 'Marketplace', 'cart'],
             ['admin.translations.index', 'Translations', 'globe'],
             ['sec', 'Public site'],
-            ['admin.articles.index', 'Articles', 'file-text'],
+            ['admin.articles.index', 'News', 'file-text'],
             ['admin.site.index', 'Contacts and messages', 'send', null, [], \App\Models\ContactMessage::whereNull('handled_at')->count()],
             ['admin.seo.edit', 'SEO settings', 'search'],
             ['sec', 'Equipment'],

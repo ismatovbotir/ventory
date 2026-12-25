@@ -10,6 +10,7 @@
         </div>
         @can('stock.correct')
             <div class="acts">
+                <a class="btn" href="{{ route('corrections.import') }}"><x-icon name="upload" size="15" /> {{ __('Load from Excel') }}</a>
                 <a class="btn" href="{{ route('corrections.create', ['type' => 'writeoff']) }}">＋ {{ __('correction.writeoff') }}</a>
                 <a class="btn p" href="{{ route('corrections.create', ['type' => 'opening']) }}">＋ {{ __('correction.opening') }}</a>
             </div>

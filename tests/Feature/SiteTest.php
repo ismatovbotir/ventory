@@ -64,7 +64,7 @@ class SiteTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('Every device accounted for')
-            ->assertSeeInOrder(['Features', 'Marketplace', 'Sellers', 'Open tenders', 'Articles', 'Contacts', 'Login', 'Register your company'])
+            ->assertSeeInOrder(['Features', 'Marketplace', 'Sellers', 'Open tenders', 'News', 'Contacts', 'Login', 'Register your company'])
             ->assertSee('Companies with equipment')->assertSee('Service providers')->assertSee('Bakeries and food production')
             ->assertSee('Atol Sigma 10')->assertSee('POS Market')
             ->assertSee(route('site.market'))->assertSee(route('site.sellers'))->assertSee(route('site.contacts'));
@@ -104,11 +104,11 @@ class SiteTest extends TestCase
         $admin = $this->admin();
         Storage::fake('public');
 
-        $this->get('/admin/articles')->assertRedirect('/login');
-        $this->actingAs($this->seller)->get('/admin/articles')->assertForbidden();
-        $this->actingAs($this->seller)->post('/admin/articles', ['locale' => 'en', 'title' => 'X', 'body' => 'Y'])->assertForbidden();
+        $this->get('/admin/news')->assertRedirect('/login');
+        $this->actingAs($this->seller)->get('/admin/news')->assertForbidden();
+        $this->actingAs($this->seller)->post('/admin/news', ['locale' => 'en', 'title' => 'X', 'body' => 'Y'])->assertForbidden();
 
-        $this->actingAs($admin)->post('/admin/articles', [
+        $this->actingAs($admin)->post('/admin/news', [
             'locale' => 'en', 'title' => 'How to count a branch', 'summary' => 'Three steps.', 'published' => 0,
             'body' => "## Before you start\n\nPrint the labels.\n<script>alert(1)</script>\n\n- Scan the place\n- Scan the devices",
             'cover' => UploadedFile::fake()->image('cover.jpg', 800, 450),
@@ -117,35 +117,35 @@ class SiteTest extends TestCase
         $this->assertSame('how-to-count-a-branch', $article->slug);
         $this->assertFalse($article->isPublished());
         Storage::disk('public')->assertExists($article->cover);
-        $this->actingAs($admin)->get('/admin/articles')->assertSee('How to count a branch')->assertSee('Draft');
+        $this->actingAs($admin)->get('/admin/news')->assertSee('How to count a branch')->assertSee('Draft');
         auth()->logout();
 
         // A draft is nowhere on the site.
-        $this->get('/articles')->assertOk()->assertDontSee('How to count a branch');
-        $this->get('/articles/how-to-count-a-branch')->assertNotFound();
+        $this->get('/news')->assertOk()->assertDontSee('How to count a branch');
+        $this->get('/news/how-to-count-a-branch')->assertNotFound();
         $this->get('/')->assertDontSee('How to count a branch');
 
-        $this->actingAs($admin)->put("/admin/articles/{$article->id}", ['locale' => 'en', 'title' => 'How to count a branch', 'summary' => 'Three steps.',
+        $this->actingAs($admin)->put("/admin/news/{$article->id}", ['locale' => 'en', 'title' => 'How to count a branch', 'summary' => 'Three steps.',
             'body' => $article->body, 'published' => 1])->assertSessionHasNoErrors();
         auth()->logout();
-        $this->get('/articles')->assertSee('How to count a branch')->assertSee('Three steps.');
+        $this->get('/news')->assertSee('How to count a branch')->assertSee('Three steps.');
         $this->get('/')->assertSee('How to count a branch');
-        $this->get('/articles/how-to-count-a-branch')->assertOk()
+        $this->get('/news/how-to-count-a-branch')->assertOk()
             ->assertSee('<h2>Before you start</h2>', false)->assertSee('<li>Scan the devices</li>', false)
             ->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;', false);
 
         // An article shows to readers of its language (Kazakh and Tajik readers get the Russian ones); its link opens anywhere.
-        $this->withSession(['locale' => 'ru'])->get('/articles')->assertDontSee('How to count a branch');
-        $this->withSession(['locale' => 'ru'])->get('/articles/how-to-count-a-branch')->assertOk();
+        $this->withSession(['locale' => 'ru'])->get('/news')->assertDontSee('How to count a branch');
+        $this->withSession(['locale' => 'ru'])->get('/news/how-to-count-a-branch')->assertOk();
         $this->withSession(['locale' => 'en']);
 
         // A new title doesn't move a published article; SVG covers are refused; deleting removes the picture.
-        $this->actingAs($admin)->put("/admin/articles/{$article->id}", ['locale' => 'en', 'title' => 'Counting a branch', 'body' => 'Text', 'published' => 1])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put("/admin/news/{$article->id}", ['locale' => 'en', 'title' => 'Counting a branch', 'body' => 'Text', 'published' => 1])->assertSessionHasNoErrors();
         $this->assertSame('how-to-count-a-branch', $article->fresh()->slug);
-        $this->actingAs($admin)->put("/admin/articles/{$article->id}", ['locale' => 'en', 'title' => 'T', 'body' => 'B',
+        $this->actingAs($admin)->put("/admin/news/{$article->id}", ['locale' => 'en', 'title' => 'T', 'body' => 'B',
             'cover' => UploadedFile::fake()->createWithContent('x.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')])->assertSessionHasErrors('cover');
         $cover = $article->fresh()->cover;
-        $this->actingAs($admin)->delete("/admin/articles/{$article->id}")->assertRedirect('/admin/articles');
+        $this->actingAs($admin)->delete("/admin/news/{$article->id}")->assertRedirect('/admin/news');
         $this->assertSame(0, Article::count());
         Storage::disk('public')->assertMissing($cover);
     }
@@ -178,7 +178,7 @@ class SiteTest extends TestCase
         $this->actingAs($this->seller)->get('/admin/site')->assertForbidden();
         $this->actingAs($this->seller)->post("/admin/site/messages/{$message->id}/handle")->assertForbidden();
         $this->actingAs($admin)->get('/admin/site')->assertOk()->assertSee('We have 40 branches. Call me.')->assertSee('+998 90 123-45-67')->assertSee('Mark as handled');
-        $this->actingAs($admin)->get('/admin/articles')->assertOk()->assertSee('Public site')->assertSee('Contacts and messages');
+        $this->actingAs($admin)->get('/admin/news')->assertOk()->assertSee('Public site')->assertSee('Contacts and messages');
         $this->actingAs($admin)->post("/admin/site/messages/{$message->id}/handle")->assertSessionHas('status');
         $this->assertNotNull($message->fresh()->handled_at);
         $this->assertSame($admin->id, $message->fresh()->handled_by);

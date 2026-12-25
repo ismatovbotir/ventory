@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Asset;
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Region;
@@ -39,10 +40,14 @@ class DepreciationTest extends TestCase
         $this->warehouse = Warehouse::create(['name' => 'Main', 'region_id' => Region::value('id')]);
     }
 
-    private function device(Product $product, ?float $price, ?string $bought, string $serial): Asset
+    private function device(Product $product, ?float $price, string $bought, string $serial): Asset
     {
-        return app(StockService::class)->receive($this->warehouse, $product, [['serial' => $serial, 'price' => $price]],
+        $asset = app(StockService::class)->receive($this->warehouse, $product, [['serial' => $serial, 'price' => $price]],
             ['purchase_date' => $bought], $this->owner)->first();
+        // Put into use the day it was bought, unless a test says otherwise.
+        app(StockService::class)->setInUse($asset, $bought, $this->owner);
+
+        return $asset->fresh();
     }
 
     private function model(string $name, array $extra = []): Product
@@ -98,10 +103,51 @@ class DepreciationTest extends TestCase
         $this->assertSame(150000.0, $service->of($mid->fresh(), today()->setDate(2027, 12, 1))['accumulated']); // February to June
         $this->assertSame(0.0, $service->of($mid->fresh(), today()->setDate(2027, 12, 1))['this_month']);
 
-        // Without a price, a date or a rate there is nothing to count.
+        // Without a price, a put-into-use date or a rate there is nothing to count.
         $this->assertNull($service->of($this->device($model, null, '2027-01-05', 'B4')->fresh()));
         $this->sub->parent->update(['rate' => null]);
         $this->assertNull($service->of($this->device($this->model('No rate'), 100_000, '2027-01-05', 'N1')->fresh()));
+    }
+
+    public function test_depreciation_starts_the_month_after_a_device_is_put_into_use(): void
+    {
+        $service = app(Depreciation::class);
+        $stock = app(StockService::class);
+        $model = $this->model('Scale A');
+        $branch = Branch::create(['name' => 'Shop 1', 'region_id' => Region::value('id'), 'warehouse_id' => $this->warehouse->id]);
+
+        // Bought in January and kept in the warehouse: not in use, so nothing is counted.
+        $asset = $stock->receive($this->warehouse, $model, [['serial' => 'W1', 'price' => 1_200_000]], ['purchase_date' => '2027-01-20'], $this->owner)->first();
+        $this->assertNull($asset->fresh()->in_use_from);
+        $this->assertNull($service->of($asset->fresh()));
+        $this->get('/depreciation?tab=skipped')->assertSee('W1')->assertSee('Put into use');
+
+        // Installed at a branch on 10 April: put into use that day, depreciation from May (May, June = 2 months).
+        $stock->move(collect([$asset]), 'issue', ['branch_id' => $branch->id, 'installed_at' => '2027-04-10'], $this->owner);
+        $this->assertSame('2027-04-10', $asset->fresh()->in_use_from->toDateString());
+        $this->assertSame([2, 40000.0, '2027-05-01'], [$service->of($asset->fresh())['months'], $service->of($asset->fresh())['accumulated'], $service->of($asset->fresh())['from']->toDateString()]);
+
+        // Back in the warehouse it stays in use; a later install does not move the date.
+        $stock->move(collect([$asset->fresh()]), 'return', ['warehouse_id' => $this->warehouse->id, 'reason' => 'working'], $this->owner);
+        $stock->move(collect([$asset->fresh()]), 'issue', ['branch_id' => $branch->id, 'installed_at' => '2027-06-01'], $this->owner);
+        $this->assertSame('2027-04-10', $asset->fresh()->in_use_from->toDateString());
+
+        // Corrected on the device page: kept in the history, never in the future or before the purchase.
+        $this->get("/stock/{$asset->id}")->assertOk()->assertSee('Put into use')->assertSee('10.04.2027');
+        $this->put("/stock/{$asset->id}/in-use", ['in_use_from' => '2027-02-03'])->assertSessionHasNoErrors();
+        $this->assertSame(4, $service->of($asset->fresh())['months']); // March to June
+        $this->assertSame('10.04.2027 → 03.02.2027', $asset->movements()->where('type', 'in_use')->value('comment'));
+        $this->put("/stock/{$asset->id}/in-use", ['in_use_from' => '2027-07-01'])->assertSessionHasErrors('in_use_from');
+        $this->put("/stock/{$asset->id}/in-use", ['in_use_from' => '2027-01-01'])->assertSessionHasErrors('in_use_from');
+        // Cleared while it stands at a branch: the install date comes back. Cleared in a warehouse: not counted again.
+        $this->put("/stock/{$asset->id}/in-use", ['in_use_from' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('2027-06-01', $asset->fresh()->in_use_from->toDateString());
+        $stock->move(collect([$asset->fresh()]), 'return', ['warehouse_id' => $this->warehouse->id, 'reason' => 'working'], $this->owner);
+        $this->put("/stock/{$asset->id}/in-use", ['in_use_from' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($service->of($asset->fresh()));
+
+        $viewer = User::factory()->create(['holding_id' => $this->owner->holding_id, 'role_id' => Role::where('key', 'viewer')->value('id')]);
+        $this->actingAs($viewer)->put("/stock/{$asset->id}/in-use", ['in_use_from' => '2027-02-03'])->assertForbidden();
     }
 
     public function test_report_totals_by_category_and_place_and_lists_what_is_not_counted(): void

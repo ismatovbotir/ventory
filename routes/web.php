@@ -76,8 +76,8 @@ Route::middleware('throttle:120,1')->name('site.')->group(function () {
     Route::get('/marketplace', [SiteController::class, 'market'])->name('market');
     Route::get('/sellers', [SiteController::class, 'sellerList'])->name('sellers');
     Route::get('/sellers/{holding}', [SiteController::class, 'seller'])->name('seller');
-    Route::get('/articles', [SiteController::class, 'articles'])->name('articles');
-    Route::get('/articles/{slug}', [SiteController::class, 'article'])->name('article');
+    Route::get('/news', [SiteController::class, 'articles'])->name('articles');
+    Route::get('/news/{slug}', [SiteController::class, 'article'])->name('article');
     Route::get('/contacts', [SiteController::class, 'contacts'])->name('contacts');
     Route::post('/contacts', [SiteController::class, 'send'])->middleware('throttle:5,1,contact')->name('contacts.send');
 });
@@ -159,7 +159,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/market/{holding}/pay', [AdminMarket::class, 'pay'])->name('market.pay');
 
         // The public site: articles, contact details, messages from guests.
-        Route::resource('articles', ArticleController::class)->except('show');
+        Route::resource('news', ArticleController::class)->parameters(['news' => 'article'])->names('articles')->except('show');
         Route::get('/site', [AdminSite::class, 'index'])->name('site.index');
         Route::put('/site', [AdminSite::class, 'update'])->name('site.update');
         Route::post('/site/messages/{message}/handle', [AdminSite::class, 'handle'])->name('site.handle');
@@ -205,6 +205,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/receipts/{receipt}/unpost', [ReceiptController::class, 'unpost'])->name('receipts.unpost');
         Route::delete('/receipts/{receipt}', [ReceiptController::class, 'destroy'])->name('receipts.destroy');
         Route::put('/stock/{asset}/inventory', [StockController::class, 'renumber'])->name('stock.renumber');
+        Route::put('/stock/{asset}/in-use', [StockController::class, 'inUse'])->name('stock.in-use');
         Route::post('/stock/move', [StockController::class, 'move'])->name('stock.move');
         Route::post('/stock/verify', [StockController::class, 'verify'])->name('stock.verify');
         Route::get('/labels', [LabelController::class, 'index'])->name('labels.index');
@@ -303,7 +304,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/corrections/create', [CorrectionController::class, 'create'])->name('corrections.create');
         Route::post('/corrections', [CorrectionController::class, 'store'])->name('corrections.store');
         Route::get('/corrections/lookup', [CorrectionController::class, 'lookup'])->name('corrections.lookup');
-        Route::post('/corrections/import', [CorrectionController::class, 'import'])->name('corrections.import');
+        Route::get('/corrections/import', [CorrectionController::class, 'import'])->name('corrections.import');
+        Route::post('/corrections/import', [CorrectionController::class, 'upload'])->name('corrections.import.upload');
+        Route::post('/corrections/import/match', [CorrectionController::class, 'match'])->name('corrections.import.match');
+        Route::post('/corrections/import/load', [CorrectionController::class, 'load'])->name('corrections.import.load');
+        Route::post('/corrections/import/forget', [CorrectionController::class, 'forget'])->name('corrections.import.forget');
         Route::get('/corrections/template', [CorrectionController::class, 'template'])->name('corrections.template');
         Route::get('/corrections/{correction}', [CorrectionController::class, 'show'])->name('corrections.show');
         Route::get('/corrections/{correction}/edit', [CorrectionController::class, 'edit'])->name('corrections.edit');

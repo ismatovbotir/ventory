@@ -23,7 +23,7 @@ Ventory is a web service for companies in Uzbekistan, Kazakhstan and Tajikistan.
 - [Marketplace]({{ route('site.market') }}): equipment and consumables that companies sell; prices are given on request
 - [Sellers]({{ route('site.sellers') }}): approved selling companies with their region and rating
 - [Open tenders]({{ route('open-tenders.index') }}): what companies are looking to buy now
-- [Articles]({{ route('site.articles') }}): guides and news
+- [News]({{ route('site.articles') }}): news and guides
 - [Contacts]({{ route('site.contacts') }}): how to reach the Ventory team
 
 The same pages in Russian and English: add `?lang=ru` or `?lang=en` to the address.
@@ -34,7 +34,7 @@ The same pages in Russian and English: add `?lang=ru` or `?lang=en` to the addre
 - Signing up is free of charge; a company is checked and approved before it can work.
 @if ($articles->isNotEmpty())
 
-## Articles
+## News
 
 @foreach ($articles as $a)
 - [{!! $a->title !!}]({{ route('site.article', $a->slug) }}) ({{ $a->locale }})@if ($a->summary): {!! str($a->summary)->squish() !!}@endif

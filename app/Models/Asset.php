@@ -53,7 +53,7 @@ class Asset extends Model
 
     protected $fillable = [
         'holding_id', 'receipt_id', 'product_id', 'serial', 'inventory_number', 'erp_number', 'status', 'warehouse_id', 'branch_id',
-        'area_id', 'spot_id', 'employee_id', 'installed_at', 'verified_at',
+        'area_id', 'spot_id', 'employee_id', 'installed_at', 'in_use_from', 'verified_at',
         'purchase_date', 'purchase_price', 'warranty_until', 'supplier', 'supplier_inn', 'invoice_number', 'parent_id', 'user_id',
     ];
 
@@ -61,8 +61,18 @@ class Asset extends Model
     {
         return [
             'purchase_date' => 'date', 'warranty_until' => 'date', 'purchase_price' => 'decimal:2',
-            'installed_at' => 'date', 'verified_at' => 'datetime',
+            'installed_at' => 'date', 'in_use_from' => 'date', 'verified_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Put into use = the first install, unless a date is already there (typed on the device page).
+        static::saving(function (Asset $asset) {
+            if ($asset->installed_at && ! $asset->in_use_from) {
+                $asset->in_use_from = $asset->installed_at;
+            }
+        });
     }
 
     public function receipt(): BelongsTo

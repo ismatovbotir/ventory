@@ -70,6 +70,24 @@
                     @endif
                     <div>{{ __('Purchase date') }}</div><div>{{ $asset->purchase_date?->format('d.m.Y') ?? '—' }}</div>
                     <div>{{ __('Purchase price') }}</div><div>{{ $asset->purchase_price !== null ? number_format((float) $asset->purchase_price, 0, '.', ' ').' '.__('sum') : '—' }}</div>
+                    @if ($asset->product->type !== \App\Models\Product::PART)
+                        <div>{{ __('Put into use') }}</div>
+                        <div>
+                            {{ $asset->in_use_from?->format('d.m.Y') ?? '—' }}
+                            @can('stock.manage')
+                                <details class="inline-edit" @if ($errors->has('in_use_from')) open @endif>
+                                    <summary class="small">{{ __('Change') }}</summary>
+                                    <form method="POST" action="{{ route('stock.in-use', $asset) }}" style="display:flex;gap:6px;margin-top:6px">
+                                        @csrf @method('PUT')
+                                        <input type="date" name="in_use_from" value="{{ old('in_use_from', $asset->in_use_from?->toDateString()) }}" max="{{ today()->toDateString() }}" aria-label="{{ __('Put into use') }}">
+                                        <button type="submit" class="btn sm">{{ __('Save') }}</button>
+                                    </form>
+                                    <span class="hint">{{ __('Filled by itself at the first install. Depreciation starts the month after.') }}</span>
+                                    @error('in_use_from')<span class="err-text">{{ $message }}</span>@enderror
+                                </details>
+                            @endcan
+                        </div>
+                    @endif
                     @if ($wear = app(\App\Services\Depreciation::class)->of($asset))
                         <div>{{ __('Depreciation') }}</div><div>{{ rtrim(rtrim(number_format($wear['rate'], 2, '.', ''), '0'), '.') }}% {{ __('per year') }} · {{ number_format($wear['accumulated'], 0, '.', ' ') }} {{ __('sum') }}</div>
                         <div>{{ __('Residual value') }}</div><div class="b">{{ number_format($wear['residual'], 0, '.', ' ') }} {{ __('sum') }}@if ($wear['residual'] <= 0) <span class="badge b-gry">{{ __('Fully depreciated') }}</span>@endif</div>

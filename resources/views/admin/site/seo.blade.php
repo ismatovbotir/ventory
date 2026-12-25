@@ -33,7 +33,7 @@
                     </div>
                 @endforeach
             </div>
-            <span class="hint">{{ __('Title up to 70 characters, description up to 200. Empty ones use the standard text. Other pages take their title from their heading; an article takes its summary.') }}</span>
+            <span class="hint">{{ __('Title up to 70 characters, description up to 200. Empty ones use the standard text. Other pages take their title from their heading; a news item takes its summary.') }}</span>
         </div>
 
         <div class="grid g2 mb16">

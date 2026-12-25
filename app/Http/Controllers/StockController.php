@@ -200,6 +200,16 @@ class StockController extends Controller
         ];
     }
 
+    /** Set, correct or clear the day one device was put into use (depreciation starts the month after). */
+    public function inUse(Request $request, Asset $asset): RedirectResponse
+    {
+        Gate::authorize('stock.manage');
+        $data = $request->validate(['in_use_from' => ['nullable', 'date']]);
+        $this->stock->setInUse($asset, $data['in_use_from'] ?? null, $request->user());
+
+        return back()->with('status', __('Saved.'));
+    }
+
     /** Set or correct one unit's inventory number later (e.g. from the ERP). */
     public function renumber(Request $request, Asset $asset): RedirectResponse
     {

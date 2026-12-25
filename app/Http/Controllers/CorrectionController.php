@@ -8,14 +8,13 @@ use App\Models\Employee;
 use App\Models\Product;
 use App\Models\StockCorrection;
 use App\Models\Warehouse;
-use App\Services\StockImport;
+use App\Services\CorrectionImport;
 use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -27,8 +26,8 @@ use Illuminate\View\View;
  */
 class CorrectionController extends Controller
 {
-    /** Columns of the import file. */
-    public const IMPORT_COLUMNS = ['model', 'serial', 'inventory_number', 'place', 'responsible', 'price', 'faulty'];
+    /** Session key of an uploaded opening-balance file while it is matched and previewed. */
+    private const IMPORT = 'correction_import';
 
     public function __construct(private StockService $stock) {}
 
@@ -123,51 +122,91 @@ class CorrectionController extends Controller
         return response()->json(blank($code) ? [] : Asset::visibleTo($request->user())->identifiedBy($code)->with(['product', 'warehouse', 'branch'])->limit(10)->get()->map(fn ($a) => $this->device($a))->values());
     }
 
-    /** Opening balance lines from an Excel/CSV file into the form (checked when posted). */
-    public function import(Request $request, StockImport $import): RedirectResponse
+    /** Opening balance from Excel: the page shows the upload form, or the file being matched and previewed. */
+    public function import(Request $request, CorrectionImport $import): View
+    {
+        Gate::authorize('stock.correct');
+        $state = $request->session()->get(self::IMPORT);
+        $user = $request->user();
+
+        return view('corrections.import', [
+            'file' => $state['file'] ?? null,
+            'check' => $state ? $import->check($state['rows'], $state['map'], $user) : null,
+            'map' => $state['map'] ?? [],
+            'products' => Product::orderBy('name')->get(['id', 'name', 'part_number']),
+            'places' => [__('Warehouses') => array_filter($import->places($user), fn ($k) => $k[0] === 'w', ARRAY_FILTER_USE_KEY),
+                __('Branches') => array_filter($import->places($user), fn ($k) => $k[0] === 'b', ARRAY_FILTER_USE_KEY)],
+            'employees' => Employee::active()->orderBy('name')->get(['id', 'name', 'position']),
+        ]);
+    }
+
+    /** Read the file and keep its rows for the preview. Nothing is saved to stock. */
+    public function upload(Request $request, CorrectionImport $import): RedirectResponse
     {
         Gate::authorize('stock.correct');
         $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:csv,txt,xlsx']]);
         $file = $request->file('file');
-        $user = $request->user();
-        $rows = $import->read($file->getRealPath(), $file->getClientOriginalExtension() === 'xlsx' ? 'xlsx' : 'csv', self::IMPORT_COLUMNS);
-
-        $products = Product::all();
-        $warehouses = Warehouse::visibleTo($user)->get();
-        $branches = Branch::visibleTo($user)->get();
-        $employees = Employee::active()->get();
-        $find = fn ($list, $name, $field = 'name') => $list->first(fn ($m) => mb_strtolower(trim((string) $m->{$field})) === mb_strtolower(trim((string) $name)));
-
-        $lines = $skipped = [];
-        foreach (array_values($rows) as $n => $r) {
-            $product = $find($products, $r['model'] ?? '') ?? $find($products, $r['model'] ?? '', 'part_number');
-            if (! $product) {
-                $skipped[] = __('Line :n: :message', ['n' => $n + 1, 'message' => __('model ":model" is not in the catalog', ['model' => $r['model'] ?? ''])]);
-
-                continue;
-            }
-            $place = ($w = $find($warehouses, $r['place'] ?? '')) ? 'w:'.$w->id : (($b = $find($branches, $r['place'] ?? '')) ? 'b:'.$b->id : '');
-            if (! $place) {
-                $skipped[] = __('Line :n: :message', ['n' => $n + 1, 'message' => __('place ":place" not found, choose it in the line', ['place' => $r['place'] ?? ''])]);
-            }
-            $id = strtolower((string) Str::ulid());
-            $price = str_replace([' ', ','], ['', '.'], (string) ($r['price'] ?? ''));
-            $person = $find($employees, $r['responsible'] ?? '');
-            if (filled($r['responsible'] ?? null) && ! $person) {
-                $skipped[] = __('Line :n: :message', ['n' => $n + 1, 'message' => __('employee ":name" not found, choose them in the line', ['name' => $r['responsible']])]);
-            }
-            $lines[] = [
-                'product_id' => $product->id, 'id' => $id, 'inventory' => filled($r['inventory_number'] ?? null) ? trim((string) $r['inventory_number']) : strtoupper($id),
-                'serial' => trim((string) ($r['serial'] ?? '')), 'place' => $place, 'employee_id' => $person?->id,
-                'price' => is_numeric($price) ? $price : null,
-                'faulty' => in_array(mb_strtolower(trim((string) ($r['faulty'] ?? ''))), ['1', 'yes', 'ha', 'да', 'faulty'], true) ? 1 : null,
-            ];
+        $rows = $import->read($file->getRealPath(), strtolower($file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv');
+        if (! $rows) {
+            return back()->withErrors(['file' => __('The file has no rows. The first row must hold the column names.')]);
         }
+        $request->session()->put(self::IMPORT, ['file' => mb_substr($file->getClientOriginalName(), 0, 120), 'rows' => $rows, 'map' => ['model' => [], 'place' => [], 'responsible' => []]]);
 
-        return redirect()->route('corrections.create', ['type' => StockCorrection::OPENING])
-            ->withInput(['lines' => $lines, 'date' => today()->toDateString()])
-            ->with('status', __('Lines from the file: :count. Check them and save.', ['count' => count($lines)]))
-            ->withErrors($skipped ? ['file' => implode(' ', $skipped)] : []);
+        return redirect()->route('corrections.import');
+    }
+
+    /** Answers for names the file has and Ventory doesn't: one per name, used for every row with it. */
+    public function match(Request $request, CorrectionImport $import): RedirectResponse
+    {
+        Gate::authorize('stock.correct');
+        $state = $request->session()->get(self::IMPORT);
+        abort_unless($state, 404);
+        $data = $request->validate([
+            'model' => ['array'], 'model.*.name' => ['nullable', 'string', 'max:255'],
+            'model.*.to' => ['nullable', Rule::in([CorrectionImport::SKIP, ...Product::pluck('id')->all()])],
+            'place' => ['array'], 'place.*.name' => ['nullable', 'string', 'max:255'],
+            'place.*.to' => ['nullable', Rule::in([CorrectionImport::SKIP, ...array_keys($import->places($request->user()))])],
+            'responsible' => ['array'], 'responsible.*.name' => ['nullable', 'string', 'max:255'],
+            'responsible.*.to' => ['nullable', Rule::in([CorrectionImport::NOBODY, ...Employee::active()->pluck('id')->all()])],
+        ]);
+        foreach (['model', 'place', 'responsible'] as $kind) {
+            foreach ($data[$kind] ?? [] as $answer) {
+                if (filled($answer['to'] ?? null)) {
+                    $state['map'][$kind][CorrectionImport::key((string) ($answer['name'] ?? ''))] = $answer['to'];
+                }
+            }
+        }
+        $request->session()->put(self::IMPORT, $state);
+
+        return redirect()->route('corrections.import');
+    }
+
+    /** Make the draft from the rows without errors; the rest stay out. It is checked again when posted. */
+    public function load(Request $request, CorrectionImport $import): RedirectResponse
+    {
+        Gate::authorize('stock.correct');
+        $state = $request->session()->get(self::IMPORT);
+        abort_unless($state, 404);
+        $lines = $import->lines($import->check($state['rows'], $state['map'], $request->user())['rows']);
+        if (! $lines) {
+            return back()->with('error', __('No row is ready yet. Match the names or fix the file and upload it again.'));
+        }
+        if (count($lines) > CorrectionImport::MAX_DEVICES) {
+            return back()->with('error', __('One document holds up to :max devices; the file gives :count. Split the file.', ['max' => CorrectionImport::MAX_DEVICES, 'count' => count($lines)]));
+        }
+        $doc = $this->stock->saveCorrection(null, StockCorrection::OPENING, ['date' => today(), 'comment' => __('From the file :name', ['name' => $state['file']])], $lines, $request->user());
+        $request->session()->forget(self::IMPORT);
+
+        return redirect()->route('corrections.edit', $doc)->with('status', __('Draft :code made from the file: :count devices. Check it and post.', ['code' => $doc->code(), 'count' => count($lines)]));
+    }
+
+    /** Forget the uploaded file. */
+    public function forget(Request $request): RedirectResponse
+    {
+        Gate::authorize('stock.correct');
+        $request->session()->forget(self::IMPORT);
+
+        return redirect()->route('corrections.import');
     }
 
     public function template()
@@ -175,8 +214,9 @@ class CorrectionController extends Controller
         Gate::authorize('stock.correct');
 
         return response()->streamDownload(function () {
-            echo "\u{FEFF}".implode(';', self::IMPORT_COLUMNS)."\n";
-            echo "ATOL 30F;00106712345678;;Chilonzor;Dilnoza;3500000;\n";
+            echo "\u{FEFF}".implode(';', CorrectionImport::COLUMNS)."\n";
+            echo "ATOL 30F;;00106712345678;;Chilonzor;Dilnoza;3500000;\n";
+            echo "ATOL 30F;12;;;Central warehouse;;3500000;\n";
         }, 'ventory-opening-balance.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 

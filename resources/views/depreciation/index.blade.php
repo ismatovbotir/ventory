@@ -51,11 +51,11 @@
                     @forelse ($groups as $g)
                         <tr><td class="b">{{ $g['label'] }}</td><td class="num">{{ $g['count'] }}</td><td class="num">{{ $money($g['price']) }}</td><td class="num">{{ $money($g['accumulated']) }}</td><td class="num b">{{ $money($g['residual']) }}</td><td class="num">{{ $money($g['this_month']) }}</td></tr>
                     @empty
-                        <tr><td colspan="6" class="empty">{{ __('Nothing to count yet. A device needs a purchase price, a purchase date and a rate: see Not counted.') }}</td></tr>
+                        <tr><td colspan="6" class="empty">{{ __('Nothing to count yet. A device needs a purchase price, a put into use date and a rate: see Not counted.') }}</td></tr>
                     @endforelse
                 </tbody>
             @elseif ($filters['tab'] === 'devices')
-                <thead><tr><th>{{ __('Serial number') }}</th><th>{{ __('Model') }}</th><th>{{ __('Location') }}</th><th>{{ __('Purchase date') }}</th><th class="num">{{ __('Purchase price') }}</th><th class="num">%</th><th class="num">{{ __('Depreciated') }}</th><th class="num">{{ __('Residual value') }}</th></tr></thead>
+                <thead><tr><th>{{ __('Serial number') }}</th><th>{{ __('Model') }}</th><th>{{ __('Location') }}</th><th>{{ __('Put into use') }}</th><th class="num">{{ __('Purchase price') }}</th><th class="num">%</th><th class="num">{{ __('Depreciated') }}</th><th class="num">{{ __('Residual value') }}</th></tr></thead>
                 <tbody>
                     @forelse ($rows as $r)
                         @php($a = $r['asset'])
@@ -63,14 +63,14 @@
                             <td><a class="mono b" href="{{ route('stock.show', $a) }}">{{ $a->serial ?? $a->inventory_number }}</a></td>
                             <td>{{ $a->product->name }}<div class="small muted">{{ $a->product->category?->label() }}</div></td>
                             <td>{{ $a->placeName() }}</td>
-                            <td>{{ $a->purchase_date->format('d.m.Y') }}</td>
+                            <td>{{ $a->in_use_from->format('d.m.Y') }}</td>
                             <td class="num">{{ $money($r['price']) }}</td>
                             <td class="num">{{ rtrim(rtrim(number_format($r['rate'], 2, '.', ''), '0'), '.') }}</td>
                             <td class="num">{{ $money($r['accumulated']) }}</td>
                             <td class="num b">{{ $money($r['residual']) }}@if ($r['residual'] <= 0)<div><span class="badge b-gry">{{ __('Fully depreciated') }}</span></div>@endif</td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="empty">{{ __('Nothing to count yet. A device needs a purchase price, a purchase date and a rate: see Not counted.') }}</td></tr>
+                        <tr><td colspan="8" class="empty">{{ __('Nothing to count yet. A device needs a purchase price, a put into use date and a rate: see Not counted.') }}</td></tr>
                     @endforelse
                 </tbody>
             @else
@@ -83,7 +83,7 @@
                             <td>{{ $a->placeName() }}</td>
                             <td>{{ collect([
                                 $a->purchase_price === null ? __('Purchase price') : null,
-                                $a->purchase_date ? null : __('Purchase date'),
+                                $a->in_use_from ? null : __('Put into use'),
                                 app(\App\Services\Depreciation::class)->rate($a) === null ? __('Depreciation, % per year') : null,
                             ])->filter()->implode(', ') }}</td>
                         </tr>

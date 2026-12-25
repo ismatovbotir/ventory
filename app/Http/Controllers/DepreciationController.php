@@ -60,12 +60,12 @@ class DepreciationController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, [__('Inventory number'), __('Serial number'), __('Model'), __('Category'), __('Location'), __('Purchase date'), __('Purchase price'),
+            fputcsv($out, [__('Inventory number'), __('Serial number'), __('Model'), __('Category'), __('Location'), __('Put into use'), __('Purchase price'),
                 __('Depreciation, % per year'), __('Depreciated'), __('Residual value'), __('This month')], ';');
             foreach ($rows as $r) {
                 $a = $r['asset'];
                 fputcsv($out, [$a->inventory_number, $a->serial, $a->product->name, $a->product->category?->label(), $a->placeName(),
-                    $a->purchase_date->format('d.m.Y'), $r['price'], $r['rate'], $r['accumulated'], $r['residual'], $r['this_month']], ';');
+                    $a->in_use_from->format('d.m.Y'), $r['price'], $r['rate'], $r['accumulated'], $r['residual'], $r['this_month']], ';');
             }
             fclose($out);
         }, "depreciation-{$month}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);

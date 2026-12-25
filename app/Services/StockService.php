@@ -17,6 +17,7 @@ use App\Models\StockReceipt;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Visibility;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -675,6 +676,32 @@ class StockService
             $asset->update(['inventory_number' => $number]);
             $place = ['warehouse' => $asset->warehouse_id, 'branch' => $asset->branch_id, 'location' => $asset->spot_id];
             $this->log($asset, AssetMovement::RENUMBER, $by, $place, $place, comment: $old.' → '.$number);
+        });
+    }
+
+    /**
+     * Set, change or clear the day a device was put into use; depreciation starts the month after
+     * (App\Services\Depreciation). The first install fills it by itself (Asset::saving). Logged in its history.
+     */
+    public function setInUse(Asset $asset, ?string $date, User $by): void
+    {
+        $this->assertReach($by, collect([$asset]));
+        $date = $date ? Carbon::parse($date)->startOfDay() : null;
+        if ($date?->isFuture()) {
+            throw ValidationException::withMessages(['in_use_from' => __('The put into use date cannot be in the future.')]);
+        }
+        if ($date && $asset->purchase_date && $date->lt($asset->purchase_date)) {
+            throw ValidationException::withMessages(['in_use_from' => __('The put into use date cannot be before the purchase date.')]);
+        }
+        if ($date?->toDateString() === $asset->in_use_from?->toDateString()) {
+            return;
+        }
+
+        DB::transaction(function () use ($asset, $date, $by) {
+            $old = $asset->in_use_from?->format('d.m.Y') ?? '—';
+            $asset->update(['in_use_from' => $date]);
+            $place = ['warehouse' => $asset->warehouse_id, 'branch' => $asset->branch_id, 'location' => $asset->spot_id];
+            $this->log($asset, AssetMovement::IN_USE, $by, $place, $place, comment: $old.' → '.($date?->format('d.m.Y') ?? '—'));
         });
     }
 

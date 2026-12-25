@@ -575,3 +575,4 @@ body.site{background:#fff}
 div.kpi{cursor:default}div.kpi:hover{border-color:var(--line)}
 .share-img{display:block;max-height:140px;border:1px solid var(--line);border-radius:var(--rc);margin-bottom:8px}
 @media(max-width:560px){.site .shot th,.site .shot td{padding:8px 8px;font-size:12px}.site .shot td svg{display:none}}
+.import-sum{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.import-sum .badge{margin-left:6px}.import-kind{margin:10px 0 4px;text-transform:uppercase;font-size:11px}.import-match{display:grid;grid-template-columns:minmax(200px,1fr) minmax(240px,420px);gap:12px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}

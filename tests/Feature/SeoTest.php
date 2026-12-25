@@ -48,8 +48,8 @@ class SeoTest extends TestCase
 
         // An article has one address and its own description and schema.
         $this->article();
-        $this->get('/articles/how-to-count-stock')->assertOk()->assertSee('<meta name="description" content="Scan every device.">', false)
-            ->assertSee('<link rel="canonical" href="'.url('/articles/how-to-count-stock').'">', false)
+        $this->get('/news/how-to-count-stock')->assertOk()->assertSee('<meta name="description" content="Scan every device.">', false)
+            ->assertSee('<link rel="canonical" href="'.url('/news/how-to-count-stock').'">', false)
             ->assertDontSee('hreflang', false)->assertSee('"@type":"Article"', false)->assertSee('<meta property="og:type" content="article">', false);
     }
 
@@ -71,7 +71,7 @@ class SeoTest extends TestCase
 
         $map = $this->get('/sitemap.xml')->assertOk()->getContent();
         $this->assertNotFalse(simplexml_load_string($map));
-        foreach (['/marketplace', '/sellers', '/articles', '/contacts', '/open-tenders', '/articles/how-to-count-stock', '/sellers/'.$seller->holding_id] as $path) {
+        foreach (['/marketplace', '/sellers', '/news', '/contacts', '/open-tenders', '/news/how-to-count-stock', '/sellers/'.$seller->holding_id] as $path) {
             $this->assertStringContainsString('<loc>'.url($path).'</loc>', $map);
         }
         $this->assertStringNotContainsString($hidden->holding_id, $map);
@@ -80,7 +80,7 @@ class SeoTest extends TestCase
 
         $llms = $this->get('/llms.txt')->assertOk()->getContent();
         $this->assertStringStartsWith('# Ventory', trim($llms));
-        $this->assertStringContainsString('[How to count stock]('.url('/articles/how-to-count-stock').') (en): Scan every device.', $llms);
+        $this->assertStringContainsString('[How to count stock]('.url('/news/how-to-count-stock').') (en): Scan every device.', $llms);
         $this->assertStringNotContainsString('Draft', $llms);
         $this->assertStringNotContainsString('&#', $llms);
     }

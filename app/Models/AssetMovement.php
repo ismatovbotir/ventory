@@ -54,7 +54,9 @@ class AssetMovement extends Model
     /** Passed to another responsible person at the same branch (a handover document). */
     public const ASSIGN = 'assign';
 
-    public const TYPES = [self::RECEIVE, self::TRANSFER, self::ISSUE, self::RELOCATE, self::VERIFY, self::RETURN, self::WRITE_OFF, self::TO_SUPPLIER, self::TO_SERVICE, self::FROM_SERVICE, self::RENUMBER, self::ERP, self::PART, self::CORRECTION, self::COUNT, self::ASSIGN];
+    public const IN_USE = 'in_use'; // the put-into-use date was set or changed on the device page
+
+    public const TYPES = [self::RECEIVE, self::TRANSFER, self::ISSUE, self::RELOCATE, self::VERIFY, self::RETURN, self::WRITE_OFF, self::TO_SUPPLIER, self::TO_SERVICE, self::FROM_SERVICE, self::RENUMBER, self::ERP, self::PART, self::CORRECTION, self::COUNT, self::ASSIGN, self::IN_USE];
 
     public const UPDATED_AT = null;
 

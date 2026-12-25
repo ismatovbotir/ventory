@@ -42,7 +42,7 @@ class ArticleController extends Controller
     {
         $article->delete();
 
-        return redirect()->route('admin.articles.index')->with('status', __('Article deleted.'));
+        return redirect()->route('admin.articles.index')->with('status', __('News deleted.'));
     }
 
     private function save(Request $request, Article $article): RedirectResponse
@@ -76,6 +76,6 @@ class ArticleController extends Controller
             Storage::disk('public')->delete($old);
         }
 
-        return redirect()->route('admin.articles.edit', $article)->with('status', __('Article saved.'));
+        return redirect()->route('admin.articles.edit', $article)->with('status', __('News saved.'));
     }
 }

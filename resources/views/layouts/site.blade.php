@@ -7,7 +7,7 @@
         [route('site.market'), __('Marketplace'), request()->routeIs('site.market')],
         [route('site.sellers'), __('Sellers'), request()->routeIs('site.sellers', 'site.seller')],
         [route('open-tenders.index'), __('Open tenders'), request()->routeIs('open-tenders.*')],
-        [route('site.articles'), __('Articles'), request()->routeIs('site.articles', 'site.article')],
+        [route('site.articles'), __('News'), request()->routeIs('site.articles', 'site.article')],
         [route('site.contacts'), __('Contacts'), request()->routeIs('site.contacts')],
     ];
 @endphp
