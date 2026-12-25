@@ -69,6 +69,7 @@ return [
         'purchases.accept' => ['admin', 'regional', 'warehouse', 'purchaser'], // buying: Incoming sales, accept a sale into a warehouse
         'offers.manage' => ['admin', 'warehouse', 'sales'], // selling: answer price requests with offers
         'sales.manage' => ['admin', 'warehouse', 'sales'], // selling: sale documents to clients (accepting a purchase is purchases.accept)
+        'depreciation.view' => ['admin', 'purchaser'], // the depreciation report (management figures, not accounting)
         'stock.correct' => ['admin'], // correction documents: add existing devices, write off missing ones, fix data
         'handovers.manage' => ['admin', 'regional', 'warehouse'], // give, take back and pass on devices
         'handovers.confirm' => ['admin', 'regional', 'warehouse', 'branch'], // open a waiting handover for the badge scan

@@ -176,6 +176,12 @@
                             <span class="hint">{{ __('Your clients see it in sale documents.') }}</span>
                         </div>
                     @endif
+                    <div class="fld equipment-fields" @if ($type === 'part') hidden @endif data-rates='@json(\App\Http\Controllers\CatalogController::rates())' data-rate-hint>
+                        <label for="depreciation_rate">{{ __('Depreciation, % per year') }} <span class="muted">({{ __('optional') }})</span></label>
+                        <input id="depreciation_rate" name="depreciation_rate" type="number" min="0" max="100" step="0.01" value="{{ old('depreciation_rate', $form?->depreciation_rate !== null ? (float) $form->depreciation_rate : '') }}" @class(['is-invalid' => $errors->has('depreciation_rate')])>
+                        <span class="hint" data-rate-text data-set="{{ __('Leave empty to use the category’s rate: :rate% per year.') }}" data-none="{{ __('The category has no rate yet. Leave empty and devices of this model are not depreciated.') }}">{{ __('Leave empty to use the category’s rate.') }}</span>
+                        @error('depreciation_rate')<span class="err-text">{{ $message }}</span>@enderror
+                    </div>
                     @include('partials.item-codes')
                     <div class="fld">@include('partials.market-tick')</div>
                     <div class="part-fields" @if ($type !== 'part') hidden @endif>
@@ -226,6 +232,7 @@
         })();
         document.getElementById('type')?.addEventListener('change', e => {
             document.querySelector('#model-modal .part-fields').hidden = e.target.value !== 'part';
+            document.querySelector('#model-modal .equipment-fields').hidden = e.target.value === 'part';
             document.querySelectorAll('#model-modal [data-label]').forEach(l => l.hidden = l.dataset.label !== e.target.value);
         });
     </script>

@@ -122,6 +122,8 @@ class CatalogController extends Controller
             'min_stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'resets_counter' => ['nullable', 'boolean'],
             'on_market' => ['nullable', 'boolean'],
+            // Empty = the category's rate.
+            'depreciation_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'name' => ['required', 'string', 'max:255', Rule::unique('products')->where('holding_id', $request->user()->holding_id)->ignore($product?->id)],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->whereNull('consumable_type')],
             // Only a brand the super admin ticked for the category; a model keeps the brand it already has.
@@ -144,5 +146,13 @@ class CatalogController extends Controller
         // Part fields are kept only for spare parts.
         return $data['type'] === Product::PART ? $data
             : array_merge($data, ['price' => null, 'warranty_months' => null, 'min_stock' => null, 'resets_counter' => false]);
+    }
+
+    /** Depreciation rate of each category the form offers, for the hint under the field: [id => %]. */
+    public static function rates(): array
+    {
+        $all = Category::equipment()->get(['id', 'parent_id', 'rate'])->keyBy('id');
+
+        return $all->map(fn ($c) => $c->rate ?? $all[$c->parent_id]?->rate ?? null)->filter(fn ($r) => $r !== null)->all();
     }
 }

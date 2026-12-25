@@ -75,10 +75,11 @@ class Marketplace
 
     /**
      * What a company sees: other sellers' listed items of one kind ("p" models, "g" consumables), 30 a page.
+     * Without a viewer it is the public site's list (/marketplace): every seller's items.
      *
      * @param  array  $filters  kind, category, region, q
      */
-    public function items(User $viewer, array $filters): LengthAwarePaginator
+    public function items(?User $viewer, array $filters): LengthAwarePaginator
     {
         $goods = ($filters['kind'] ?? 'p') === 'g';
         $column = $goods ? 'consumable_category_id' : 'category_id';
@@ -91,7 +92,7 @@ class Marketplace
     }
 
     /** @return array<int, int> category id => listed items, a main category counting its subcategories too */
-    public function counts(User $viewer, array $filters): array
+    public function counts(?User $viewer, array $filters): array
     {
         $column = ($filters['kind'] ?? 'p') === 'g' ? 'consumable_category_id' : 'category_id';
         $counts = $this->query($viewer, $filters)->groupBy($column)->selectRaw("{$column} as category, count(*) as n")->pluck('n', 'category')->all();
@@ -103,11 +104,11 @@ class Marketplace
     }
 
     /** Listed items of one kind from sellers the viewer may see, by region and search text. */
-    private function query(User $viewer, array $filters): Builder
+    private function query(?User $viewer, array $filters): Builder
     {
         $goods = ($filters['kind'] ?? 'p') === 'g';
         $model = $goods ? Consumable::class : Product::class;
-        $sellers = $this->sellers()->whereKeyNot($viewer->holding_id)
+        $sellers = $this->sellers()->when($viewer?->holding_id, fn ($q, $own) => $q->whereKeyNot($own))
             ->when($filters['region'] ?? null, fn ($q, $r) => $q->whereIn('id', Company::withoutGlobalScope('tenant')->where('region_id', $r)->select('holding_id')));
         $like = isset($filters['q']) ? '%'.addcslashes($filters['q'], '%_\\').'%' : null;
 

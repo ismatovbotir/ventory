@@ -70,6 +70,10 @@
                     @endif
                     <div>{{ __('Purchase date') }}</div><div>{{ $asset->purchase_date?->format('d.m.Y') ?? '—' }}</div>
                     <div>{{ __('Purchase price') }}</div><div>{{ $asset->purchase_price !== null ? number_format((float) $asset->purchase_price, 0, '.', ' ').' '.__('sum') : '—' }}</div>
+                    @if ($wear = app(\App\Services\Depreciation::class)->of($asset))
+                        <div>{{ __('Depreciation') }}</div><div>{{ rtrim(rtrim(number_format($wear['rate'], 2, '.', ''), '0'), '.') }}% {{ __('per year') }} · {{ number_format($wear['accumulated'], 0, '.', ' ') }} {{ __('sum') }}</div>
+                        <div>{{ __('Residual value') }}</div><div class="b">{{ number_format($wear['residual'], 0, '.', ' ') }} {{ __('sum') }}@if ($wear['residual'] <= 0) <span class="badge b-gry">{{ __('Fully depreciated') }}</span>@endif</div>
+                    @endif
                     <div>{{ __('Warranty until') }}</div>
                     <div class="{{ $asset->warranty_until?->isPast() ? 'red' : '' }}">{{ $asset->warranty_until?->format('d.m.Y') ?? '—' }}</div>
                     @if ($asset->receipt_id && $asset->receipt)

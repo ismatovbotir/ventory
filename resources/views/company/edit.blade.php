@@ -62,6 +62,7 @@
                 <input type="hidden" name="hidden" value="0">
                 <label class="chk"><input type="checkbox" name="hidden" value="1" @checked(old('hidden', $holding->hidden))> {{ __('Hide my company from other companies') }}</label>
                 <span class="hint">{{ __('Off: other companies on Ventory find your name, type, region and contacts in Companies. They never see your devices or stock. On: only companies you already work with know you are here.') }}</span>
+                <span class="hint">{{ __('A company approved to sell is also shown on the public site: name, logo, region, rating and Marketplace items, never a phone or an email. Hiding the company takes it off there too.') }}</span>
             </div>
             @if ($holding->isActive() && $holding->hasType('retail'))
                 <div class="fld wide">

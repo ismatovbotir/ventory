@@ -37,6 +37,9 @@ return new class extends Migration
             $table->boolean('resets_counter')->default(false); // e.g. a print head: replacing it restarts the km counter
             $table->unsignedInteger('min_stock')->nullable(); // low-stock warning for parts
 
+            // Depreciation, % per year, for this model's devices; null = the category's rate (App\Services\Depreciation).
+            $table->decimal('depreciation_rate', 5, 2)->nullable();
+
             $table->boolean('on_market')->default(false); // shown to other companies on the Marketplace
 
             $table->foreignUlid('user_id')->nullable()->constrained();

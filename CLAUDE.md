@@ -101,7 +101,7 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - Use `$model->label()` for the name in the current language (`HasTranslatedName`; brands return `name`).
 - `DirectorySeeder` (run by `db:seed`) adds 3 countries (Uzbekistan, Kazakhstan, Tajikistan), their regions (14 + 20 incl. Astana/Almaty/Shymkent + 5) and their main cities (218, the region's centre listed first in `REGIONS`), 4 categories with subcategories and icons, and 25 brands. It's safe to run again.
 - Categories have a **Uses consumables** checkbox (`categories.uses_consumables`, a `flags` entry in `Directories`). Only ticked categories are offered as "Fits category" in the consumable form (`Category::forConsumables()`). Printing devices are ticked when first seeded.
-- `categories.rate` is read as "depreciation, % per year" and is optional. Confirm before building on it.
+- `categories.rate` is the depreciation rate, % per year (optional); see Depreciation.
 
 ## Icons
 - The inventory icon set is in `App\Support\Icons`: 59 line icons on a 24×24 grid that use the current text colour. Render one with `<x-icon name="scale" size="20" />`.
@@ -171,6 +171,13 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - Import: `App\Services\StockImport` reads CSV (`,` or `;`) and XLSX (OpenSpout). It checks every row, keeps the preview in the session, and imports only the rows without errors. `/stock/import/template` downloads the column template.
 - Branch staff see only units at their branches: `Asset::visibleTo($user)`. Use it in every list, page and count.
 - Permissions: viewing is open to every company role; `stock.manage` (receive, move), `catalog.manage`, `warehouses.manage`.
+
+## Depreciation
+- Decided 2026-12-25 (`docs/decisions/2026-12-25-depreciation.md`): a **management figure, not accounting**. All rules in `App\Services\Depreciation`.
+- Rate, % per year: the model's own (`products.depreciation_rate`, Model catalog form, equipment only) or else its category's, a subcategory falling back to its main category (`categories.rate`, super admin). `rate($asset)`.
+- Straight line per device: price × rate ÷ 12 a month, from the month after `purchase_date`, never below zero, stopping the day it was written off or returned to the supplier. `of($asset, $month)` returns null without a price, a date or a rate, and for spare parts.
+- **Nothing is stored and no scheduled job runs**: figures are counted when asked. Don't add a column or a cron for it.
+- `/depreciation` (Inventory → Depreciation, `depreciation.view` = admin, purchaser): a month's totals by category, by location, per device, "Not counted" with what is missing, `?export=csv`. Uses `Asset::visibleTo()`. The device page shows its rate, depreciated sum and residual value.
 
 ## Regions, branches and installed base (module 03)
 - **One page, "Devices" (`/stock`, menu: Overview)**: serial stock, installed base and regions/branches were merged on 2026-12-20.
@@ -261,6 +268,15 @@ They live outside this repo, in `/Users/botirismatov/project/claude/ventory/`:
 - **Ask for a quote** (`purchasing.manage`) opens `/tenders/create?market=p:<id>|g:<id>`: that item as the line, that seller chosen. `OfferService::suppliers()` includes every active Marketplace seller, connected or not.
 - Fee: free `ventory.market.free_months` (6) from the first listed item (`holdings.market_from`, set by `listed()`), then `monthly_fee` (500 000 UZS). The super admin records payments on `/admin/market` (`pay()`, `market_payments` immutable, moves `holdings.market_paid_until`). After the period the items are hidden, still ticked (`sellers()`, `active()`).
 - The guide's `:months` and `:fee` are filled from the config (`help/owner.blade.php`).
+
+## Public site
+- Decided 2026-12-25 (`docs/decisions/2026-12-25-public-site.md`). Layout `layouts/site` (nav bar: Features, Marketplace, Sellers, Open tenders, Articles, Contacts; footer with the contact details), pages in `resources/views/site/`, all in `App\Http\Controllers\SiteController` (routes `site.*`, no login). `layouts/guest` stays for login and signup.
+- **What a guest may see:** items companies listed (`Marketplace::items(null, …)`), and companies that are approved, not hidden and approved to sell: name, logo, region, city, rating, number of listed items. **Never** a phone, email, price, stock, or who wrote a rating. Asking for a quote and contacts need an account. Open tenders keep hiding the buyer's name.
+- **Home** (`site/home`): features by kind of client in tabs (companies with equipment, sellers, service providers), industries, four steps, Marketplace items and articles when there are any. The device table in the hero is a drawing with sample rows.
+- **Articles** (`articles`, `/admin/articles`): written by the super admin in one language (`Article::LOCALES` uz/ru/en; Kazakh and Tajik readers get the Russian ones), draft until "Show on the public site" is ticked; the link (`slug`) is fixed once published. The text is plain text with three marks (`App\Support\ArticleText`: blank line, `## `, `- `), never HTML.
+- **Contacts:** details in `site_settings` (`App\Support\SiteSettings`, cached; `/admin/site`, tab Contact details), empty ones are not shown. The form saves a `contact_messages` row (throttled, hidden `website` field against robots); the super admin marks it handled on `/admin/site`.
+- **Styles:** the block "Public site" at the end of `app.css`, scoped by `body.site`; the container is `.sw` (`.wrap` is the app shell's). Same colours as the app, its own larger type scale; this is the only place with a page `max-width`.
+- Every text is in `lang/*.json` like the rest, so the super admin can edit the site's wording on `/admin/translations`.
 
 ## Telegram bot
 - `App\Services\TelegramBot` is the only place that calls sendMessage, getMe and setWebhook; its errors never hold the token. Use it for new messages.

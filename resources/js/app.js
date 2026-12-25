@@ -261,3 +261,46 @@ document.querySelectorAll('[data-image-pick]').forEach((box) => {
         show('');
     });
 });
+
+// Public site: the menu button on a narrow screen, and the feature tabs on the home page
+// (without scripts every group shows, one under another).
+document.querySelectorAll('[data-site-menu]').forEach((button) => {
+    const nav = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => button.setAttribute('aria-expanded', String(nav.classList.toggle('open'))));
+});
+document.querySelectorAll('[data-site-tabs]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role=tab]')];
+    const pick = (chosen) => tabs.forEach((tab) => {
+        tab.setAttribute('aria-selected', String(tab === chosen));
+        tab.tabIndex = tab === chosen ? 0 : -1;
+        document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== chosen;
+    });
+    list.parentElement.classList.add('tabs-on');
+    tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => pick(tab));
+        tab.addEventListener('keydown', (e) => {
+            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            if (!step) return;
+            const next = tabs[(i + step + tabs.length) % tabs.length];
+            pick(next);
+            next.focus();
+        });
+    });
+    pick(tabs[0]);
+});
+
+// Model form: the hint under "Depreciation, % per year" names the chosen category's rate.
+document.querySelectorAll('[data-rate-hint]').forEach((box) => {
+    const rates = JSON.parse(box.dataset.rates || '{}');
+    const text = box.querySelector('[data-rate-text]');
+    const category = box.closest('form')?.querySelector('[name=category_id]');
+    const input = box.querySelector('input');
+    if (!category) return;
+    const show = () => {
+        const rate = rates[category.value];
+        text.textContent = rate == null ? text.dataset.none : text.dataset.set.replace(':rate', rate);
+        input.placeholder = rate == null ? '' : rate;
+    };
+    category.addEventListener('change', show);
+    show();
+});

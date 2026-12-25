@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\DirectoryController;
 use App\Http\Controllers\Admin\MaintenanceTemplateController as AdminMaintenance;
 use App\Http\Controllers\Admin\MarketController as AdminMarket;
 use App\Http\Controllers\Admin\ServiceCenterController as AdminCenters;
+use App\Http\Controllers\Admin\SiteController as AdminSite;
 use App\Http\Controllers\Admin\SupportController as AdminSupport;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TranslationController;
@@ -17,6 +19,7 @@ use App\Http\Controllers\ConsumableController;
 use App\Http\Controllers\ConsumableReceiptController;
 use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\CoverageController;
+use App\Http\Controllers\DepreciationController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ErpNumberController;
 use App\Http\Controllers\HandoverController;
@@ -42,6 +45,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\ServiceAgreementController;
 use App\Http\Controllers\ServiceCenterController;
 use App\Http\Controllers\ServiceRequestController;
+use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockImportController;
 use App\Http\Controllers\StocktakeController;
@@ -58,8 +62,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+// The public site: home, Marketplace, Sellers, Articles, Contacts (App\Http\Controllers\SiteController).
+Route::middleware('throttle:120,1')->name('site.')->group(function () {
+    Route::get('/', [SiteController::class, 'home'])->name('home');
+    Route::get('/marketplace', [SiteController::class, 'market'])->name('market');
+    Route::get('/sellers', [SiteController::class, 'sellerList'])->name('sellers');
+    Route::get('/sellers/{holding}', [SiteController::class, 'seller'])->name('seller');
+    Route::get('/articles', [SiteController::class, 'articles'])->name('articles');
+    Route::get('/articles/{slug}', [SiteController::class, 'article'])->name('article');
+    Route::get('/contacts', [SiteController::class, 'contacts'])->name('contacts');
+    Route::post('/contacts', [SiteController::class, 'send'])->middleware('throttle:5,1,contact')->name('contacts.send');
 });
 
 // Open tenders on the public site: anyone reads them; approved suppliers answer.
@@ -137,6 +149,12 @@ Route::middleware('auth')->group(function () {
         // Marketplace: who lists items, free and paid periods, payments received (App\Services\Marketplace).
         Route::get('/market', [AdminMarket::class, 'index'])->name('market.index');
         Route::post('/market/{holding}/pay', [AdminMarket::class, 'pay'])->name('market.pay');
+
+        // The public site: articles, contact details, messages from guests.
+        Route::resource('articles', ArticleController::class)->except('show');
+        Route::get('/site', [AdminSite::class, 'index'])->name('site.index');
+        Route::put('/site', [AdminSite::class, 'update'])->name('site.update');
+        Route::post('/site/messages/{message}/handle', [AdminSite::class, 'handle'])->name('site.handle');
 
         // Interface texts in every language (override lang/*.json).
         Route::get('/translations', [TranslationController::class, 'index'])->name('translations.index');
@@ -230,6 +248,8 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::get('/movements', [MovementController::class, 'index'])->name('movements.index');
+        // Depreciation of devices: a management report (App\Services\Depreciation).
+        Route::get('/depreciation', [DepreciationController::class, 'index'])->middleware('can:depreciation.view')->name('depreciation.index');
 
         // Regions, branches and installed base (module 03).
         Route::get('/regions', [RegionController::class, 'index'])->name('regions.index');

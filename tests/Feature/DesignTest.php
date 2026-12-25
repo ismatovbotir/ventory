@@ -20,9 +20,11 @@ class DesignTest extends TestCase
 
     public function test_guest_pages_render_in_new_design(): void
     {
-        foreach (['/', '/login', '/register', '/password/reset'] as $url) {
+        foreach (['/login', '/register', '/password/reset'] as $url) {
             $this->get($url)->assertOk()->assertSee('Ventory')->assertSee('class="auth"', false);
         }
+        // The home page is the public site, with its own layout (SiteTest).
+        $this->get('/')->assertOk()->assertSee('Ventory')->assertSee('class="site"', false);
     }
 
     public function test_user_can_log_in_and_see_dashboard(): void
